@@ -187,11 +187,31 @@
       document.head.appendChild(st);
     }
     document.documentElement.classList.toggle('pengu-ro', on);
-    if (on && isTwitch) markTopBars();
+    if (on) markTopBars();
   }
   // Twitch: mesaj listesinin üstündeki her şeyi (abone hedefi, öne çıkanlar, sabit mesaj bandı) işaretle;
   // sadece okuma modunda gizlenir
+  // Kick: mesaj listesinin üstündeki sıralama (hediye/Kicks liderleri) ve sabit mesaj bandı
+  function markKickTopBars() {
+    const first = document.querySelector('[data-index]');
+    if (!first || !first.parentElement) return;
+    for (let sib = first.previousElementSibling; sib; sib = sib.previousElementSibling) {
+      if (sib.tagName !== 'STYLE' && sib.tagName !== 'SCRIPT' && !sib.querySelector('[data-index]')) sib.classList.add('pengu-top');
+    }
+    // Liste kutusunu bul (kaydırılan kutu), onun üstündekileri işaretle
+    let el = first.parentElement;
+    for (let i = 0; i < 6 && el && el !== document.body; i++, el = el.parentElement) {
+      const ov = getComputedStyle(el).overflowY;
+      if (ov === 'auto' || ov === 'scroll') break;
+    }
+    for (let depth = 0; el && depth < 3 && el.parentElement && el.parentElement !== document.body; depth++, el = el.parentElement) {
+      for (let sib = el.previousElementSibling; sib; sib = sib.previousElementSibling) {
+        if (sib.tagName !== 'STYLE' && sib.tagName !== 'SCRIPT' && !sib.querySelector('[data-index], input, textarea, [contenteditable="true"]')) sib.classList.add('pengu-top');
+      }
+    }
+  }
   function markTopBars() {
+    if (!isTwitch) return markKickTopBars();
     const list = document.querySelector('.chat-scrollable-area__message-container, [data-test-selector="chat-scrollable-area__message-container"]');
     if (!list) return;
     let el = list;

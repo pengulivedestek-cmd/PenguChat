@@ -1221,16 +1221,17 @@ function PaneHeader({ k, channel, viewers, cat, compose, onAction }) {
   return (
     <View style={[styles.paneHead, { borderBottomColor: PLATFORMS[k].color }]}>
       <Image source={PLAT_IMG[k]} style={styles.platLogo} />
-      <Text style={styles.paneTitle}>{PLATFORMS[k].label}</Text>
-      <View style={{ flexShrink: 1 }}>
-        <Text style={styles.paneChan} numberOfLines={1}>
-          {channel ? `· ${channel}` : ''}
-          {channel ? viewerText(viewers) : ''}
-        </Text>
-        {/* Kategori ayrı satırda: tam sığsın, kesilmesin */}
-        {!!(channel && cat && viewers != null) && <Text style={styles.paneCat}>🎮 {cat}</Text>}
+      {/* Kanal yoksa platform adı; varsa logo yeter, yer kanal + izleyici + kategoriye kalsın (hepsi tek satır, kesilmez) */}
+      {!channel && <Text style={styles.paneTitle}>{PLATFORMS[k].label}</Text>}
+      <View style={{ flex: 1, minWidth: 0 }}>
+        {!!channel && (
+          <Text style={styles.paneChan} numberOfLines={1}>
+            {channel}
+            {viewerText(viewers)}
+          </Text>
+        )}
+        {!!(channel && cat && viewers != null) && <Text style={styles.paneCat} numberOfLines={1}>🎮 {cat}</Text>}
       </View>
-      <View style={{ flex: 1 }} />
       <PaneButtons k={k} compose={compose} onAction={onAction} />
     </View>
   );
@@ -1239,7 +1240,7 @@ function PaneHeader({ k, channel, viewers, cat, compose, onAction }) {
 function PaneToolbar({ k, cat, compose, onAction }) {
   return (
     <View style={[styles.paneHead, { borderBottomColor: PLATFORMS[k].color, justifyContent: 'flex-end' }]}>
-      <Text style={[styles.paneCat, { flex: 1 }]}>{cat ? `🎮 ${cat}` : ''}</Text>
+      <Text style={[styles.paneCat, { flex: 1 }]} numberOfLines={1}>{cat ? `🎮 ${cat}` : ''}</Text>
       <PaneButtons k={k} compose={compose} onAction={onAction} />
     </View>
   );
@@ -1505,8 +1506,8 @@ function makeStyles() {
     borderBottomWidth: 2,
   },
   paneTitle: { color: C.text, fontWeight: '700' },
-  paneChan: { color: C.muted, flexShrink: 1 },
-  paneCat: { color: C.text, fontSize: 12, fontWeight: '600' },
+  paneChan: { color: C.muted, fontSize: 12 },
+  paneCat: { color: C.text, fontSize: 11, fontWeight: '600' },
   mini: {
     paddingHorizontal: 9,
     height: 26,
