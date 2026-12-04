@@ -4,8 +4,14 @@ name: PenguLive - iPhone TestFlight
 # Gerekenler (GitHub → Settings → Secrets → Actions): ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8
 # (App Store Connect API anahtarı). Anahtarlar sadece bu adımda geçici bir dosyaya yazılır.
 # Şimdilik sadece elle çalıştırılır (TestFlight davetleri Apple tarafında takılı; iPhone kurulumu iphone-adhoc.yml ile)
+# .github/testflight-go dosyası değişince de çalışır (Actions sayfasına girmeden yeni TestFlight sürümü göndermek için)
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - ".github/testflight-go"
 
 concurrency:
   group: penguchat-testflight
