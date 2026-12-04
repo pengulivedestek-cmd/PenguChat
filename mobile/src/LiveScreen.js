@@ -987,28 +987,35 @@ async function kk(path,method,body){var t=ck('session_token'); if(!t) throw new 
   if(r.status===401) throw new Error('login'); if(!r.ok) throw new Error('Kick kabul etmedi ('+r.status+')');
   var tx=await r.text(); return tx?JSON.parse(tx):{};}
 var me=null;
+function noPerm(ch){return new Error(ch+' kanalının başlığını değiştirme yetkin yok. Yayıncı seni '+(TW?"Twitch'te":"Kick'te")+' "Editör" yapmalı.');}
 async function twMe(){ if(me) return me; var d=await gql('query{currentUser{id login}}'); if(!d.currentUser) throw new Error('login'); me=d.currentUser; return me; }
 async function kkMe(){ if(me) return me; var u=await kk('/api/v1/user'); if(!u||!u.username) throw new Error('login'); me={slug:String(u.username).toLowerCase().replace(/_/g,'-')}; return me; }
 var ops={
-  get: async function(){
-    if(TW){ var u=await twMe(); var d=await gql('query($id:ID!){user(id:$id){broadcastSettings{title game{id displayName}}}}',{id:u.id}); var b=(d.user&&d.user.broadcastSettings)||{}; return {title:b.title||'',cat:b.game?{id:b.game.id,name:b.game.displayName}:null}; }
-    var s=await kkMe(); var i=await kk('/api/v2/channels/'+s.slug+'/stream-info'); return {title:i.stream_title||'',cat:i.category?{id:i.category.id,name:i.category.name}:null}; },
+  get: async function(a){
+    if(TW){ var l=a.ch||(await twMe()).login; var d=await gql('query($l:String!){user(login:$l){id login broadcastSettings{title game{id displayName}}}}',{l:l}); if(!d.user) throw new Error('Kanal bulunamadı: '+l); var b=d.user.broadcastSettings||{}; return {title:b.title||'',cat:b.game?{id:b.game.id,name:b.game.displayName}:null,ch:d.user.login}; }
+    var sl=a.ch||(await kkMe()).slug;
+    try{ var i=await kk('/api/v2/channels/'+sl+'/stream-info'); return {title:i.stream_title||'',cat:i.category?{id:i.category.id,name:i.category.name}:null,ch:sl}; }
+    catch(e){ if(e.message==='login') throw e; var r=await fetch('/api/v2/channels/'+sl,{credentials:'include',headers:{Accept:'application/json'}}); var j=r.ok?await r.json():null; if(!j) throw e;
+      var ls=j.livestream||{}; var c=(ls.categories||[])[0]||(j.recent_categories||[])[0]; return {title:ls.session_title||'',cat:c?{id:c.id,name:c.name}:null,ch:sl}; } },
   search: async function(a){
     if(TW){ var d=await gql('query($q:String!){searchCategories(query:$q,first:8){edges{node{id displayName}}}}',{q:a.q}); return ((d.searchCategories&&d.searchCategories.edges)||[]).map(function(e){return {id:e.node.id,name:e.node.displayName};}); }
     var r=await fetch('https://search.kick.com/collections/subcategory_index/documents/search?q='+encodeURIComponent(a.q)+'&query_by=name',{headers:{Accept:'application/json','X-Typesense-Api-Key':'nXIMW0iEN6sMujFYjFuhdrSwVow3pDQu'}});
     var j=await r.json(); return (j.hits||[]).slice(0,8).map(function(h){return {id:h.document.id,name:h.document.name};}); },
   save: async function(a){
-    if(TW){ var u=await twMe(); var inp={userID:u.id,status:a.title}; if(a.cat){inp.categoryID=String(a.cat.id); inp.game=a.cat.name;}
-      var d=await gql('mutation($input:UpdateBroadcastSettingsInput!){updateBroadcastSettings(input:$input){error}}',{input:inp});
-      var e=d.updateBroadcastSettings&&d.updateBroadcastSettings.error; if(e) throw new Error(String(e)); return true; }
-    var s=await kkMe(); var body={stream_title:a.title}; if(a.cat) body.category_id=Number(a.cat.id);
-    await kk('/api/v2/channels/'+s.slug+'/stream-info','PATCH',body); return true; }
+    if(TW){ var u=await twMe(); var l=a.ch||u.login; var d0=await gql('query($l:String!){user(login:$l){id login}}',{l:l}); if(!d0.user) throw new Error('Kanal bulunamadı: '+l);
+      var inp={userID:d0.user.id,status:a.title}; if(a.cat){inp.categoryID=String(a.cat.id); inp.game=a.cat.name;}
+      var e=null; try{ var d=await gql('mutation($input:UpdateBroadcastSettingsInput!){updateBroadcastSettings(input:$input){error}}',{input:inp}); e=d.updateBroadcastSettings&&d.updateBroadcastSettings.error; }catch(er){ if(er.message==='login') throw er; e=er.message; }
+      if(e) throw (d0.user.id!==u.id?noPerm(d0.user.login):new Error(String(e))); return true; }
+    var sl=a.ch||(await kkMe()).slug; var body={stream_title:a.title}; if(a.cat) body.category_id=Number(a.cat.id);
+    try{ await kk('/api/v2/channels/'+sl+'/stream-info','PATCH',body); }catch(er){ if(/\\((401|403)\\)/.test(er.message)) throw noPerm(sl); throw er; }
+    return true; }
 };
 window.__penguInfo=function(id,op,a){ ops[op](a||{}).then(function(r){send({id:id,ok:true,data:r});},function(e){send({id:id,ok:false,err:String((e&&e.message)||e)});}); };
 send({ready:true});
 })(); true;`;
 
-export function InfoSheet({ C, ins, platform, setPlatform, userAgent, onClose, onWeb }) {
+export function InfoSheet({ C, ins, platform, setPlatform, userAgent, onClose, onWeb, channels }) {
+  const ch = String((channels && channels[platform]) || '').trim().toLowerCase();
   const view = useRef(null);
   const ready = useRef(false);
   const queue = useRef([]);
@@ -1047,7 +1054,7 @@ export function InfoSheet({ C, ins, platform, setPlatform, userAgent, onClose, o
     setHits([]);
     setMsg(null);
     setBusy(true);
-    call('get')
+    call('get', { ch })
       .then((d) => {
         setTitle(d.title || '');
         setCat(d.cat || null);
@@ -1073,7 +1080,7 @@ export function InfoSheet({ C, ins, platform, setPlatform, userAgent, onClose, o
     setBusy(true);
     setMsg(null);
     try {
-      await call('save', { title: title.trim(), cat });
+      await call('save', { title: title.trim(), cat, ch });
       setMsg({ t: `✓ ${LABEL[platform]}'te kaydedildi`, ok: true });
     } catch (e) {
       setMsg({ t: errText(e), ok: false });
@@ -1123,6 +1130,7 @@ export function InfoSheet({ C, ins, platform, setPlatform, userAgent, onClose, o
           ))}
         </View>
 
+        {!!ch && <Text style={{ color: C.muted, fontSize: 12 }}>Kanal: {ch}</Text>}
         <Text style={{ color: C.muted, fontSize: 13 }}>Başlık</Text>
         <TextInput style={input} value={title} onChangeText={setTitle} placeholder="Yayın başlığı" placeholderTextColor={C.muted} maxLength={140} editable={!busy} />
 

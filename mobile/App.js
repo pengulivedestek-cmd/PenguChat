@@ -987,7 +987,7 @@ function PenguChat() {
         })}
       </View>
       {/* 🏷️ Yayın başlığı / kategori (en üstte, chat'lerin üstünde) */}
-      {!!infoFor && <InfoSheet C={C} ins={{ top: 0, bottom: 0, left: 0, right: 0 }} platform={infoFor} setPlatform={setInfoFor} userAgent={USER_AGENT} onClose={() => setInfoFor(null)} />}
+      {!!infoFor && <InfoSheet C={C} ins={{ top: 0, bottom: 0, left: 0, right: 0 }} platform={infoFor} setPlatform={setInfoFor} userAgent={USER_AGENT} onClose={() => setInfoFor(null)} channels={{ twitch: s.twitch || '', kick: String(s.kick || '').replace(/_/g, '-') }} />}
     </View>
   );
 }

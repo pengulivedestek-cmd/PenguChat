@@ -296,17 +296,33 @@
       if (!u || !u.username) throw new Error('login');
       return (infoMe = { slug: String(u.username).toLowerCase().replace(/_/g, '-'), login: u.username });
     };
+    // Açık olan chat'in kanalı (popout/<kanal>/chat); bulunamazsa giriş yapılan hesabın kendi kanalı
+    const chanOf = () => ((location.pathname.match(/^\/(?:popout\/)?([A-Za-z0-9_-]+)/) || [])[1] || '').toLowerCase();
+    const noPerm = (ch) => new Error(`${ch} kanalının başlığını değiştirme yetkin yok. Yayıncı seni ${isTwitch ? "Twitch'te" : "Kick'te"} "Editör" yapmalı.`);
     const ops = {
       async get() {
         if (isTwitch) {
-          const u = await twMe();
-          const d = await gql('query($id:ID!){user(id:$id){broadcastSettings{title game{id displayName}}}}', { id: u.id });
-          const b = (d.user && d.user.broadcastSettings) || {};
-          return { title: b.title || '', cat: b.game ? { id: b.game.id, name: b.game.displayName } : null, me: u.login };
+          let login = chanOf();
+          if (!login) login = (await twMe()).login;
+          const d = await gql('query($l:String!){user(login:$l){id login broadcastSettings{title game{id displayName}}}}', { l: login });
+          if (!d.user) throw new Error('Kanal bulunamadı: ' + login);
+          const b = d.user.broadcastSettings || {};
+          return { title: b.title || '', cat: b.game ? { id: b.game.id, name: b.game.displayName } : null, me: d.user.login };
         }
-        const m = await kkMe();
-        const i = await kk('/api/v2/channels/' + m.slug + '/stream-info');
-        return { title: i.stream_title || '', cat: i.category ? { id: i.category.id, name: i.category.name } : null, me: m.login };
+        let sl = chanOf();
+        if (!sl) sl = (await kkMe()).slug;
+        try {
+          const i = await kk('/api/v2/channels/' + sl + '/stream-info');
+          return { title: i.stream_title || '', cat: i.category ? { id: i.category.id, name: i.category.name } : null, me: sl };
+        } catch (e) {
+          // Düzenleme yetkisi yoksa herkese açık kanal bilgisinden oku
+          const r = await fetch('/api/v2/channels/' + sl, { credentials: 'include', headers: { Accept: 'application/json' } });
+          const j = r.ok ? await r.json() : null;
+          if (!j) throw e;
+          const ls = j.livestream || {};
+          const c = (ls.categories || [])[0] || (j.recent_categories || [])[0];
+          return { title: ls.session_title || '', cat: c ? { id: c.id, name: c.name } : null, me: sl };
+        }
       },
       async search(a) {
         if (isTwitch) {
@@ -319,18 +335,32 @@
       },
       async save(a) {
         if (isTwitch) {
-          const u = await twMe();
-          const inp = { userID: u.id, status: a.title };
+          const me = await twMe();
+          let login = chanOf() || me.login;
+          const d0 = await gql('query($l:String!){user(login:$l){id login}}', { l: login });
+          if (!d0.user) throw new Error('Kanal bulunamadı: ' + login);
+          const inp = { userID: d0.user.id, status: a.title };
           if (a.cat) { inp.categoryID = String(a.cat.id); inp.game = a.cat.name; }
-          const d = await gql('mutation($input:UpdateBroadcastSettingsInput!){updateBroadcastSettings(input:$input){error}}', { input: inp });
-          const e = d.updateBroadcastSettings && d.updateBroadcastSettings.error;
-          if (e) throw new Error(String(e));
+          let e = null;
+          try {
+            const d = await gql('mutation($input:UpdateBroadcastSettingsInput!){updateBroadcastSettings(input:$input){error}}', { input: inp });
+            e = d.updateBroadcastSettings && d.updateBroadcastSettings.error;
+          } catch (er) {
+            if (er.message === 'login') throw er;
+            e = er.message;
+          }
+          if (e) throw d0.user.id !== me.id ? noPerm(d0.user.login) : new Error(String(e));
           return true;
         }
-        const m = await kkMe();
+        const sl = chanOf() || (await kkMe()).slug;
         const body = { stream_title: a.title };
         if (a.cat) body.category_id = Number(a.cat.id);
-        await kk('/api/v2/channels/' + m.slug + '/stream-info', 'PATCH', body);
+        try {
+          await kk('/api/v2/channels/' + sl + '/stream-info', 'PATCH', body);
+        } catch (er) {
+          if (/\((401|403)\)/.test(er.message)) throw noPerm(sl);
+          throw er;
+        }
         return true;
       },
     };
