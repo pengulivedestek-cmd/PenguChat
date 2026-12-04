@@ -31,10 +31,20 @@ platform :ios do
     pass = ENV["CERT_PASS"].to_s
     saved = nil
     enc = File.join(store, "cert.enc")
+    migrate = false
     if File.exist?(enc) && !pass.empty?
-      ok = system("openssl", "enc", "-d", "-aes-256-cbc", "-pbkdf2", "-iter", "200000", "-pass", "env:CERT_PASS",
-                  "-in", enc, "-out", File.join(work, "cert.tgz")) &&
-           system("tar", "-xzf", File.join(work, "cert.tgz"), "-C", work)
+      dec = lambda do |var|
+        system("openssl", "enc", "-d", "-aes-256-cbc", "-pbkdf2", "-iter", "200000", "-pass", "env:#{var}",
+               "-in", enc, "-out", File.join(work, "cert.tgz"), err: File::NULL) &&
+          system("tar", "-xzf", File.join(work, "cert.tgz"), "-C", work)
+      end
+      ok = dec.call("CERT_PASS")
+      if !ok && !ENV["CERT_PASS_OLD"].to_s.empty?
+        # Eski şifreyle (API anahtarından türetilen) saklanmış: aç, aşağıda yeni şifreyle tekrar saklanacak
+        ok = dec.call("CERT_PASS_OLD")
+        migrate = ok
+        UI.message("Sertifika eski şifreyle açıldı, yeni şifreyle tekrar saklanacak") if ok
+      end
       saved = File.read(File.join(work, "id")).strip if ok && File.exist?(File.join(work, "id"))
       if saved
         [".cer", ".p12"].each do |ext|
@@ -56,8 +66,8 @@ platform :ios do
       get_certificates(cert_opts)
     end
     cid = lane_context[SharedValues::CERT_CERTIFICATE_ID].to_s
-    if cid != saved.to_s && !pass.empty? && File.exist?(File.join(work, cid + ".p12"))
-      # Yeni sertifika oluştu: şifreleyip sakla (workflow önbelleğe kaydeder)
+    if (cid != saved.to_s || migrate) && !pass.empty? && File.exist?(File.join(work, cid + ".p12"))
+      # Yeni sertifika oluştu (ya da eski şifreden taşınıyor): şifreleyip sakla (workflow önbelleğe kaydeder)
       File.write(File.join(work, "id"), cid)
       system("tar", "-czf", File.join(work, "cert.tgz"), "-C", work, "id", cid + ".cer", cid + ".p12") &&
         system("openssl", "enc", "-aes-256-cbc", "-pbkdf2", "-iter", "200000", "-salt", "-pass", "env:CERT_PASS",

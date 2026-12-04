@@ -61,10 +61,14 @@ jobs:
           echo "ASC_KEY_PATH=$RUNNER_TEMP/asc/AuthKey_$KEY_ID.p8" >> "$GITHUB_ENV"
           echo "ASC_KID=$KEY_ID" >> "$GITHUB_ENV"
           echo "ASC_ISS=$(printf '%s' "$ASC_ISSUER_ID" | tr -d '[:space:]')" >> "$GITHUB_ENV"
-          # Saklanan sertifikanın şifresi (API anahtarından türetilir, kayıtlarda gizlenir)
-          CP=$(printf '%s' "$ASC_KEY_P8" | shasum -a 256 | cut -d' ' -f1)
+          # Saklanan sertifikanın şifresi: Issuer ID'den türetilir (API anahtarı değişse de aynı kalır, kayıtlarda gizlenir).
+          # Eski yöntem (anahtardan türetilen) yedek olarak denenir; eski şifreli sertifika açılırsa yeni şifreyle tekrar saklanır.
+          CP=$(printf 'pengulive-cert:%s' "$(printf '%s' "$ASC_ISSUER_ID" | tr -d '[:space:]')" | shasum -a 256 | cut -d' ' -f1)
+          CPO=$(printf '%s' "$ASC_KEY_P8" | shasum -a 256 | cut -d' ' -f1)
           echo "::add-mask::$CP"
+          echo "::add-mask::$CPO"
           echo "CERT_PASS=$CP" >> "$GITHUB_ENV"
+          echo "CERT_PASS_OLD=$CPO" >> "$GITHUB_ENV"
 
       - name: Kayıtlı sertifika (önbellek)
         uses: actions/cache/restore@v4
