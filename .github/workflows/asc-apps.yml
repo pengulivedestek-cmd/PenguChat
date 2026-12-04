@@ -1,0 +1,43 @@
+name: PenguLive - App Store uygulama listesi
+
+# App Store Connect'teki uygulamaları (ad, Bundle ID, derleme sayısı) yazar; hangisinin bizim olduğunu görmek için.
+on:
+  push:
+    branches: [main]
+    paths: [".github/workflows/asc-apps.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  apps:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Uygulamaları yaz
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          sudo gem install jwt --no-document -q
+          cat > /tmp/apps.rb <<'RUBY'
+          require 'jwt'; require 'openssl'; require 'net/http'; require 'json'
+          key = OpenSSL::PKey::EC.new(ENV['ASC_KEY_P8'])
+          now = Time.now.to_i
+          tok = JWT.encode({ iss: ENV['ASC_ISSUER_ID'].strip, iat: now, exp: now + 1100, aud: 'appstoreconnect-v1' }, key, 'ES256', { kid: ENV['ASC_KEY_ID'].strip })
+          def get(path, tok)
+            uri = URI('https://api.appstoreconnect.apple.com' + path)
+            res = Net::HTTP.start(uri.host, uri.port, use_ssl: true) { |h| h.get(uri.request_uri, 'Authorization' => "Bearer #{tok}") }
+            [res.code.to_i, (JSON.parse(res.body) rescue {})]
+          end
+          c, a = get('/v1/apps?limit=20', tok)
+          puts "Uygulamalar (#{c}):"
+          (a['data'] || []).each do |x|
+            at = x['attributes']
+            c2, b = get("/v1/builds?filter[app]=#{x['id']}&limit=50", tok)
+            puts "  #{at['name']} · Bundle ID #{at['bundleId']} · id #{x['id']} · derleme #{(b['data'] || []).size}"
+          end
+          RUBY
+          ruby /tmp/apps.rb
