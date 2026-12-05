@@ -4,7 +4,7 @@ name: PenguLive - iPhone Ad Hoc (linkten kurulum)
 # telefondan https://pengulivedestek-cmd.github.io/PenguChat/ios/ sayfasındaki düğmeyle doğrudan kurulur (TestFlight gerekmez).
 # Gerekenler (GitHub → Settings → Secrets → Actions): ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8
 # (App Store Connect API anahtarı). Anahtarlar sadece bu adımda geçici bir dosyaya yazılır.
-# Mac makinesi gelmezse iş ~15 dk sırada bekleyip iptal olabilir: Actions sayfasından "Re-run" ile tekrar başlatılır (sabah saatlerinde genelde gelir).
+# Mac makinesi gelmezse iş ~15 dk sırada bekleyip iptal olabilir: Actions sayfasından "Re-run" ile tekrar başlatılır (sabah saatlerinde genelde gelir)
 on:
   push:
     branches:
