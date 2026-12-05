@@ -7,7 +7,7 @@
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "dark",
     "ios": {
-      "supportsTablet": true,
+      "supportsTablet": false,
       "bundleIdentifier": "com.dualchat.mobile",
       "infoPlist": {
         "NSCameraUsageDescription": "Telefondan Twitch ve Kick'e yayın yapmak için kamera gerekiyor.",

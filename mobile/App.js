@@ -28,6 +28,8 @@ import ReportModal, { applyModalTheme, countNew, hasMineNews, loadAdmin, storeAd
 const { themeFrom, PRESETS: THEME_PRESETS, DEFAULT: THEME_DEFAULT } = require('./src/theme');
 const EV = require('./src/events');
 const { PRO_TEXT } = require('./src/LiveScreen');
+// iPhone (App Store): ücretli özellik yalnızca Apple ödemesiyle açılabilir; Apple ödemesi eklenene kadar iPhone'da her şey ücretsiz ve herkese açık
+const IOS_FREE = Platform.OS === 'ios';
 const EV_KEY = 'penguchat:events';
 const SL_KEY = 'penguchat:slToken';
 // Gerçek platform logoları
@@ -784,7 +786,7 @@ function PenguChat() {
           />
         )}
         {/* 📡 Yayın: sadece Yetkiler'den "Yayın" yetkisi verilenler (ve sahip) görür */}
-        {(Platform.OS === 'android' || Platform.OS === 'ios') && (roles.stream || !!admin || ownerOn.twitch || ownerOn.kick) && <Act label="📡 Yayın" onPress={() => setLiveOpen(true)} />}
+        {(Platform.OS === 'android' || Platform.OS === 'ios') && (IOS_FREE || roles.stream || !!admin || ownerOn.twitch || ownerOn.kick) && <Act label="📡 Yayın" onPress={() => setLiveOpen(true)} />}
         <Act label="🔧 Ayarlar" dot={!!newVersion} onPress={() => setSettingsOpen(true)} />
         <Act label="▲ Gizle" onPress={() => update({ topCollapsed: true })} />
       </ScrollView>
@@ -812,14 +814,15 @@ function PenguChat() {
           <Text style={styles.maintSmall}>Her 30 saniyede bir kontrol ediliyor…</Text>
         </View>
       )}
-      {liveOpen && <LiveScreen C={C} userAgent={USER_AGENT} unlocked={pro.open || pro.pro} chatChannels={{ twitch: accounts.twitch || s.twitch || '', kick: String(accounts.kick || s.kick || '').toLowerCase().replace(/_/g, '-') }} liveChat={liveChat} viewers={viewers} onClose={() => setLiveOpen(false)} />}
+      {liveOpen && <LiveScreen C={C} userAgent={USER_AGENT} unlocked={IOS_FREE || pro.open || pro.pro} chatChannels={{ twitch: accounts.twitch || s.twitch || '', kick: String(accounts.kick || s.kick || '').toLowerCase().replace(/_/g, '-') }} liveChat={liveChat} viewers={viewers} onClose={() => setLiveOpen(false)} />}
       {settingsOpen && (
         <SettingsSheet
           onClose={() => setSettingsOpen(false)}
           items={[
             { label: '🎨 Renk', sub: 'Uygulamanın rengini değiştir', onPress: () => setThemeOpen(true) },
             { label: '🔒 Gizlilik', sub: 'Hangi verilerin neden toplandığı', onPress: () => setPrivacyOpen(true) },
-            { label: proLabel, sub: pro.pro || pro.open ? 'Bütün özellikler açık' : 'Twitch + Kick aynı anda yayın, logo, dual cam… Pro\'da', onPress: () => Alert.alert('⭐ PenguLive Pro', pro.pro ? proLabel.replace('⭐ Pro: ', 'Pro hesabın: ') : pro.open ? 'Test döneminde bütün özellikler herkese ücretsiz açık.' : PRO_TEXT) },
+            { label: '🚩 Şikayet et / engelle', sub: 'Kötü mesaj yazan kişiyi bildir ya da engelle', onPress: () => Alert.alert('🚩 Şikayet et / engelle', "Chat'te mesaj yazan kişinin adına dokun. Açılan Twitch / Kick kartında:\n\n• Şikayet Et (Report): kişiyi platforma bildirir\n• Engelle (Block): o kişinin mesajlarını artık görmezsin\n\nModeratörsen mod araçlarıyla mesajı silebilir, kişiyi susturabilir ya da banlayabilirsin.\n\nUygulamayla ilgili bir sorunu 🐞 Sorun bildir ile bize iletebilirsin.") },
+            !IOS_FREE && { label: proLabel, sub: pro.pro || pro.open ? 'Bütün özellikler açık' : 'Twitch + Kick aynı anda yayın, logo, dual cam… Pro\'da', onPress: () => Alert.alert('⭐ PenguLive Pro', pro.pro ? proLabel.replace('⭐ Pro: ', 'Pro hesabın: ') : pro.open ? 'Test döneminde bütün özellikler herkese ücretsiz açık.' : PRO_TEXT) },
             Platform.OS === 'android' && { label: checking ? '⬆ Bakılıyor…' : '⬆ Güncelleme', sub: newVersion ? 'Yeni sürüm var!' : 'Yeni sürüm var mı bak', dot: !!newVersion, onPress: checkUpdateNow },
           ].filter(Boolean)}
         />
