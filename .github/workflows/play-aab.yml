@@ -1,0 +1,91 @@
+name: PenguLive - Google Play (AAB)
+
+# Google Play'e yüklenecek .aab dosyasını yükleme anahtarıyla (upload key) imzalayıp üretir.
+# Yükleme anahtarı ilk çalışmada oluşturulur, şifrelenip depoya (mobile/play/upload.keystore.enc) kaydedilir;
+# şifresi mevcut ASC_ISSUER_ID gizli anahtarından türetilir (kayıtlarda gizlenir). Çıkan dosya "play-aab" sürümüne yüklenir.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [".github/play-go"]
+
+concurrency:
+  group: penguchat-play
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+jobs:
+  aab:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Yükleme anahtarı şifresi
+        env:
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+        run: |
+          [ -n "$ASC_ISSUER_ID" ] || { echo "::error::ASC_ISSUER_ID yok"; exit 1; }
+          UP=$(printf 'pengulive-upload:%s' "$(printf '%s' "$ASC_ISSUER_ID" | tr -d '[:space:]')" | sha256sum | cut -c1-40)
+          echo "::add-mask::$UP"
+          echo "UPLOAD_PASS=$UP" >> "$GITHUB_ENV"
+          echo "UPLOAD_KS=$RUNNER_TEMP/upload.jks" >> "$GITHUB_ENV"
+      - name: Yükleme anahtarı (varsa aç, yoksa oluştur ve sakla)
+        run: |
+          ENC=play/upload.keystore.enc
+          if [ -f "$ENC" ]; then
+            openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass env:UPLOAD_PASS -in "$ENC" -out "$UPLOAD_KS"
+            echo "Kayıtlı yükleme anahtarı açıldı"
+          else
+            keytool -genkeypair -v -keystore "$UPLOAD_KS" -storetype PKCS12 -alias upload -keyalg RSA -keysize 4096 -validity 10000 \
+              -storepass "$UPLOAD_PASS" -keypass "$UPLOAD_PASS" -dname "CN=PenguLive, O=PenguLive, C=TR"
+            openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -salt -pass env:UPLOAD_PASS -in "$UPLOAD_KS" -out "$ENC"
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add "$ENC" && git commit -m "Google Play yükleme anahtarı (şifreli)" && git push
+            echo "Yeni yükleme anahtarı oluşturuldu ve şifreli olarak kaydedildi"
+          fi
+          keytool -list -v -keystore "$UPLOAD_KS" -storepass "$UPLOAD_PASS" -alias upload | grep -E "SHA256:" | head -1
+      - name: npm ci
+        run: |
+          for i in 1 2 3 4; do npm ci --no-audit --no-fund && exit 0; echo "Deneme $i başarısız, 30 sn sonra tekrar"; sleep 30; done; exit 1
+      - name: Sürüm
+        run: |
+          node -e "
+            const fs = require('fs');
+            const j = JSON.parse(fs.readFileSync('app.json', 'utf8'));
+            j.expo.android.versionCode = 3000000 + Number(process.env.GITHUB_RUN_NUMBER); // Play için hep artan numara
+            fs.writeFileSync('app.json', JSON.stringify(j, null, 2));
+            console.log(j.expo.version, j.expo.android.versionCode);
+          "
+      - run: npx expo prebuild --platform android --no-install
+      - run: python3 play/sign-gradle.py android/app/build.gradle
+      - name: ./gradlew bundleRelease
+        working-directory: mobile/android
+        run: |
+          for i in 1 2 3; do ./gradlew bundleRelease --no-daemon && exit 0; echo "Deneme $i başarısız, 30 sn sonra tekrar"; sleep 30; done; exit 1
+      - name: AAB'yi yayınla (play-aab)
+        working-directory: .
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp mobile/android/app/build/outputs/bundle/release/app-release.aab PenguLive.aab
+          ls -la PenguLive.aab
+          gh release view play-aab >/dev/null 2>&1 || gh release create play-aab --prerelease --latest=false \
+            --title "PenguLive Google Play dosyası (.aab)" --notes "Google Play Console'a yüklemek için. Telefona kurulmaz."
+          gh release upload play-aab PenguLive.aab --clobber
+          echo "✅ https://github.com/${{ github.repository }}/releases/download/play-aab/PenguLive.aab"
+      - name: Anahtarı sil
+        if: always()
+        run: rm -f "$UPLOAD_KS"
