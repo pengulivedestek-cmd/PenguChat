@@ -69,20 +69,6 @@ jobs:
             fs.writeFileSync('app.json', JSON.stringify(j, null, 2));
             console.log(j.expo.version, j.expo.android.versionCode);
           "
-      - name: Arka plan yayın iznini kapat (kapalı test; Google video istiyor)
-        # Yayın sürerken uygulamadan çıkılınca kamera/mikrofonun sürmesini sağlayan ön plan hizmeti Play sürümünden çıkarılır.
-        # Uygulama hizmeti başlatamazsa sessizce devam eder (runCatching); yayın uygulama açıkken normal çalışır.
-        # Geri açmak için bu adımı silin ve Play Console'daki "Ön plan hizmeti izinleri" formunu videoyla doldurun.
-        run: |
-          M=modules/pengu-live/android/src/main/AndroidManifest.xml
-          python3 - "$M" <<'PY'
-          import re, sys
-          p = sys.argv[1]; s = open(p).read()
-          s = re.sub(r'\s*<uses-permission android:name="android\.permission\.FOREGROUND_SERVICE[A-Z_]*" />', '', s)
-          s = re.sub(r'\s*<service[^>]*PenguLiveService[^>]*/>', '', s, flags=re.S)
-          open(p, 'w').write(s); print(s)
-          PY
-          ! grep -q FOREGROUND_SERVICE "$M"
       - run: npx expo prebuild --platform android --no-install
       - run: python3 play/sign-gradle.py android/app/build.gradle
       - name: ./gradlew bundleRelease

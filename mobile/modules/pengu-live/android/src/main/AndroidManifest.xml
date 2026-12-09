@@ -1,12 +1,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-  <!-- Yayın sürerken uygulamadan çıkılsa da kamera + mikrofon çalışmaya devam etsin -->
-  <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
-  <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CAMERA" />
-  <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
-  <application>
-    <service
-      android:name="expo.modules.pengulive.PenguLiveService"
-      android:exported="false"
-      android:foregroundServiceType="camera|microphone" />
-  </application>
+  <!-- Arka planda yayın (ön plan hizmeti) kapalı: yayın sadece uygulama açıkken sürer.
+       Google Play bu izin için video istediğinden kaldırıldı. Geri açmak için FOREGROUND_SERVICE(_CAMERA/_MICROPHONE)
+       izinleri ve PenguLiveService (foregroundServiceType="camera|microphone") buraya eklenmeli. -->
+  <application />
 </manifest>
