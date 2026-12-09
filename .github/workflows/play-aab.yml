@@ -69,12 +69,32 @@ jobs:
             fs.writeFileSync('app.json', JSON.stringify(j, null, 2));
             console.log(j.expo.version, j.expo.android.versionCode);
           "
+      - name: Arka plan yayın iznini kapat (kapalı test; Google video istiyor)
+        # Yayın sürerken uygulamadan çıkılınca kamera/mikrofonun sürmesini sağlayan ön plan hizmeti Play sürümünden çıkarılır.
+        # Uygulama hizmeti başlatamazsa sessizce devam eder (runCatching); yayın uygulama açıkken normal çalışır.
+        # Geri açmak için bu adımı silin ve Play Console'daki "Ön plan hizmeti izinleri" formunu videoyla doldurun.
+        run: |
+          M=modules/pengu-live/android/src/main/AndroidManifest.xml
+          python3 - "$M" <<'PY'
+          import re, sys
+          p = sys.argv[1]; s = open(p).read()
+          s = re.sub(r'\s*<uses-permission android:name="android\.permission\.FOREGROUND_SERVICE[A-Z_]*" />', '', s)
+          s = re.sub(r'\s*<service[^>]*PenguLiveService[^>]*/>', '', s, flags=re.S)
+          open(p, 'w').write(s); print(s)
+          PY
+          ! grep -q FOREGROUND_SERVICE "$M"
       - run: npx expo prebuild --platform android --no-install
       - run: python3 play/sign-gradle.py android/app/build.gradle
       - name: ./gradlew bundleRelease
         working-directory: mobile/android
         run: |
           for i in 1 2 3; do ./gradlew bundleRelease --no-daemon && exit 0; echo "Deneme $i başarısız, 30 sn sonra tekrar"; sleep 30; done; exit 1
+      - name: Birleşik manifestte ön plan hizmeti kalmadı mı
+        run: |
+          F=$(find android/app/build/intermediates -name AndroidManifest.xml -path "*release*" | head -5)
+          echo "$F"
+          if grep -l "FOREGROUND_SERVICE_CAMERA\|FOREGROUND_SERVICE_MICROPHONE" $F; then echo "::error::Ön plan hizmeti izni hâlâ var"; exit 1; fi
+          echo "Ön plan hizmeti izni yok ✓"
       - name: AAB'yi yayınla (play-aab)
         working-directory: .
         env:
