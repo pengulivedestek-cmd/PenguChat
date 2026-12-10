@@ -1,0 +1,99 @@
+name: PenguLive sunucusu (Cloudflare)
+
+# cloud/worker değişince: önce deneme sunucusuna (pengulive-dev) kurar ve bütün işlemleri dener,
+# hepsi geçerse asıl sunucuya (pengulive) kurar. Sonuç cloud/durum.txt dosyasına yazılır.
+# Gerekenler (GitHub gizli ayarları): CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID.
+# Asıl sunucunun yönetici şifresi ayrıca ADMIN_HASH olarak verilir (taşınma sırasında).
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["cloud/worker/**", ".github/workflows/cloudflare-deploy.yml"]
+
+concurrency:
+  group: pengulive-cloudflare
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+env:
+  CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+  CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+  WR: npx -y wrangler@3.114.0
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: cloud/worker
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Bilgisayarda test
+        run: node --no-warnings test/rpc-test.mjs | tee /tmp/local.txt; ! grep -q FAIL /tmp/local.txt
+
+      - name: workers.dev adresi (yoksa al)
+        run: |
+          API=https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/subdomain
+          SUB=$(curl -s -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" $API | jq -r '.result.subdomain // empty')
+          if [ -z "$SUB" ]; then
+            for c in pengulive pengulive-app pengulive-$RANDOM; do
+              R=$(curl -s -X PUT -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" -H "content-type: application/json" -d "{\"subdomain\":\"$c\"}" $API)
+              if [ "$(echo "$R" | jq -r .success)" = "true" ]; then SUB=$c; break; fi
+              echo "$c alınamadı: $(echo "$R" | jq -c .errors)"
+            done
+          fi
+          [ -n "$SUB" ] || { echo "::error::workers.dev adresi alınamadı"; exit 1; }
+          echo "SUB=$SUB" >> $GITHUB_ENV
+          echo "workers.dev: $SUB"
+
+      - name: Deneme veritabanı (yoksa oluştur)
+        run: |
+          ID=$($WR d1 list --json | jq -r '.[] | select(.name=="pengulive-dev") | .uuid')
+          if [ -z "$ID" ]; then $WR d1 create pengulive-dev --location weur; ID=$($WR d1 list --json | jq -r '.[] | select(.name=="pengulive-dev") | .uuid'); fi
+          [ -n "$ID" ] || { echo "::error::deneme veritabanı yok"; exit 1; }
+          sed -i "s/DEV_DB_ID/$ID/" wrangler.toml
+
+      - name: Deneme sunucusunu kur ve test et
+        run: |
+          $WR d1 execute pengulive-dev --env dev --remote --file test/reset.sql -y
+          $WR d1 execute pengulive-dev --env dev --remote --file schema.sql -y
+          $WR deploy --env dev
+          TP=$(openssl rand -hex 16); echo "::add-mask::$TP"
+          printf '%s' "$(printf 'pengulive-admin:%s' "$TP" | sha256sum | cut -d' ' -f1)" | $WR secret put ADMIN_HASH --env dev
+          sleep 15
+          TEST_URL=https://pengulive-dev.$SUB.workers.dev TEST_PW=$TP node --no-warnings test/rpc-test.mjs | tee /tmp/remote.txt
+          ! grep -q FAIL /tmp/remote.txt
+
+      - name: Asıl sunucuyu kur
+        run: |
+          $WR d1 execute pengulive --remote --file schema.sql -y
+          $WR deploy
+          sleep 10
+          curl -s -X POST https://pengulive.$SUB.workers.dev/rest/v1/rpc/app_status -d '{}' | tee /tmp/prod.txt
+          grep -q maintenance /tmp/prod.txt
+
+      - name: Sonucu yaz
+        if: always()
+        working-directory: .
+        run: |
+          OUT=cloud/durum.txt
+          {
+            echo "Tarih: $(date -u +%Y-%m-%dT%H:%MZ)"
+            echo "Sonuç: ${{ job.status }}"
+            echo "Asıl sunucu: https://pengulive.${SUB}.workers.dev"
+            echo "Deneme sunucusu: https://pengulive-dev.${SUB}.workers.dev"
+            echo "Bilgisayarda test: $(grep -c '^ok' /tmp/local.txt 2>/dev/null) geçti, $(grep -c FAIL /tmp/local.txt 2>/dev/null) hata"
+            echo "Sunucuda test: $(grep -c '^ok' /tmp/remote.txt 2>/dev/null) geçti, $(grep -c FAIL /tmp/remote.txt 2>/dev/null) hata"
+            grep FAIL /tmp/remote.txt 2>/dev/null
+            echo "Asıl sunucu cevabı: $(cat /tmp/prod.txt 2>/dev/null)"
+          } > $OUT
+          cat $OUT
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add $OUT && git commit -m "Cloudflare kurulum sonucu" && (git pull --rebase -q && git push)

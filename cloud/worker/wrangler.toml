@@ -1,0 +1,18 @@
+# PenguLive sunucusu (Cloudflare Workers + D1). Kurulum .github/workflows/cloudflare-deploy.yml ile yapılır.
+name = "pengulive"
+main = "src/index.js"
+compatibility_date = "2025-01-01"
+workers_dev = true
+
+[[d1_databases]]
+binding = "DB"
+database_name = "pengulive"
+database_id = "97ef6351-0ef7-4775-b01f-d2a40121713e"
+
+# Deneme sunucusu: ayrı veritabanı, testler burada çalışır
+[env.dev]
+name = "pengulive-dev"
+[[env.dev.d1_databases]]
+binding = "DB"
+database_name = "pengulive-dev"
+database_id = "DEV_DB_ID"

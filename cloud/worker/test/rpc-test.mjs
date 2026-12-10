@@ -1,0 +1,68 @@
+// PenguLive sunucu testi. TEST_URL verilirse o sunucuda (TEST_PW yönetici şifresiyle), verilmezse
+// bilgisayarda Node'un SQLite'ı ile çalışır:  node --no-warnings test/rpc-test.mjs
+import { DatabaseSync } from 'node:sqlite';
+import { readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+const W = new URL('../', import.meta.url).pathname;
+const REMOTE = process.env.TEST_URL;
+const PW = process.env.TEST_PW || 'test-pw-123';
+let call;
+if (REMOTE) {
+  call = (fn, args) => fetch(REMOTE.replace(/\/$/, '') + '/rest/v1/rpc/' + fn, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(args) });
+} else {
+  const raw = new DatabaseSync(':memory:');
+  raw.exec(readFileSync(W + 'schema.sql', 'utf8'));
+  class Stmt { constructor(sql){this.sql=sql;this.args=[]} bind(...a){this.args=a;return this}
+    _s(){return raw.prepare(this.sql)}
+    async all(){return {results:this._s().all(...this.args)}} async first(){return this._s().get(...this.args) ?? null}
+    async run(){const r=this._s().run(...this.args);return {meta:{last_row_id:Number(r.lastInsertRowid)}}} }
+  const DB = { prepare:(s)=>new Stmt(s), batch: async (arr)=>{for(const s of arr) await s.run()} };
+  const worker = (await import(W + 'src/index.js')).default;
+  const env = { DB, ADMIN_HASH: createHash('sha256').update('pengulive-admin:' + PW).digest('hex') };
+  call = (fn, args) => worker.fetch(new Request('https://x/rest/v1/rpc/' + fn, { method: 'POST', body: JSON.stringify(args), headers: { 'cf-connecting-ip': '1.2.3.4' } }), env);
+}
+async function rpc(fn,args={}){const r=await call(fn,args);const t=await r.text();let b=null;try{b=t?JSON.parse(t):null}catch{b=t}return {s:r.status,b}}
+const ok=(c,m)=>{if(!c){console.log('FAIL',m);process.exitCode=1}else console.log('ok  ',m)};
+let r;
+const TOK = 'tok' + Date.now().toString(16) + 'x'.repeat(16);
+const U = 'mod' + Math.floor(Math.random()*1e6);
+r=await rpc('app_status'); ok(r.s===200&&r.b.maintenance===false,'app_status');
+ok((await rpc('is_admin',{p_password:PW})).b===true,'is_admin true');
+ok((await rpc('is_admin',{p_password:'x'})).b===false,'is_admin false');
+r=await rpc('get_reports',{p_password:'x'}); ok(r.s===400&&/yetkisiz/.test(JSON.stringify(r.b)),'get_reports deny');
+ok((await rpc('nope')).s===404,'404 unknown');
+await rpc('submit_report',{p_message:'merhaba',p_contact:'Twitch: a',p_version:'2.0.1',p_platform:'ios 18',p_token:TOK});
+r=await rpc('my_reports',{p_token:TOK}); ok(r.b.length===1&&r.b[0].status==='bekliyor','my_reports');
+const id=r.b[0].id;
+r=await rpc('set_report_status',{p_password:PW,p_id:id,p_status:'cozuldu'}); ok(r.s===400,'bad transition blocked');
+r=await rpc('set_report_status',{p_password:PW,p_id:id,p_status:'onaylandi',p_note:''}); ok(r.s===200,'onaylandi');
+r=await rpc('get_reports',{p_password:PW}); ok(r.b[0].status==='onaylandi'&&r.b[0].app_version==='2.0.1','get_reports');
+r=await rpc('get_log',{p_password:PW}); ok(r.b.length===2&&r.b[0].kind==='onaylandi','get_log');
+ok((await rpc('role_reports',{p_twitch:U})).s===400,'role_reports deny');
+await rpc('set_role',{p_password:PW,p_platform:'twitch',p_username:U.toUpperCase(),p_modlog:true,p_reports:true,p_stats:false,p_stream:true});
+r=await rpc('my_roles',{p_twitch:U,p_kick:''}); ok(r.b.modlog&&r.b.reports&&r.b.stream&&!r.b.stats,'my_roles');
+r=await rpc('list_roles',{p_password:PW}); ok(r.b.some(x=>x.username===U&&x.can_stream===true),'list_roles');
+ok((await rpc('role_reports',{p_twitch:U,p_kick:''})).b.length===1,'role_reports ok');
+r=await rpc('role_set_status',{p_twitch:U,p_kick:'',p_id:id,p_status:'cozuldu',p_note:''}); ok(r.s===200,'role_set_status');
+await rpc('log_mod_action',{p_client:'c1',p_mod_twitch:U,p_mod_kick:'',p_platform:'twitch',p_action:'timeout',p_target:'Kotu',p_secs:600,p_ok:true,p_source:'tel-app'});
+await rpc('log_mod_action',{p_client:'c1',p_mod_twitch:U,p_platform:'twitch',p_action:'ban',p_target:'kotu',p_secs:null,p_ok:true});
+await rpc('log_mod_action',{p_client:'c1',p_mod_twitch:U,p_platform:'twitch',p_action:'ban',p_target:'kotu',p_ok:false});
+r=await rpc('target_record',{p_target:'KOTU'}); ok(r.b.timeouts===1&&r.b.bans===1,'target_record');
+r=await rpc('role_mod_log',{p_twitch:U,p_kick:''}); ok(r.b.length===3&&r.b[0].ok===false&&r.b[2].secs===600,'role_mod_log');
+r=await rpc('get_mod_log',{p_password:PW}); ok(r.b.length===3,'get_mod_log');
+await rpc('log_error',{p_client:'c1',p_platform:'ios',p_version:'1',p_account:'',p_kind:'k',p_detail:'d'});
+r=await rpc('get_errors',{p_password:PW}); ok(r.b.length===1&&r.b[0].kind==='k','get_errors');
+await rpc('clear_errors',{p_password:PW}); ok((await rpc('get_errors',{p_password:PW})).b.length===0,'clear_errors');
+await rpc('set_announcement',{p_password:PW,p_text:'Duyuru!'}); await rpc('set_maintenance',{p_password:PW,p_on:true,p_message:'bakım',p_eta:'1 saat'});
+r=await rpc('app_status'); ok(r.b.announcement==='Duyuru!'&&r.b.announcement_at&&r.b.maintenance&&r.b.eta==='1 saat','announce+maint');
+await rpc('set_pro',{p_password:PW,p_platform:'kick',p_username:'feyzaskk',p_months:0,p_note:'yayıncı'});
+await rpc('set_pro',{p_password:PW,p_platform:'twitch',p_username:'abc',p_months:1,p_note:''});
+r=await rpc('my_pro',{p_twitch:'',p_kick:'feyzaskk'}); ok(r.b.pro&&r.b.forever&&r.b.open,'my_pro forever');
+r=await rpc('my_pro',{p_twitch:'abc',p_kick:''}); ok(r.b.pro&&!r.b.forever&&r.b.until,'my_pro until');
+await rpc('set_pro_open',{p_password:PW,p_open:false});
+r=await rpc('list_pro',{p_password:PW}); ok(r.b.open===false&&r.b.users.length===2&&r.b.users[0].until===null,'list_pro');
+await rpc('remove_pro',{p_password:PW,p_platform:'twitch',p_username:'abc'}); ok((await rpc('list_pro',{p_password:PW})).b.users.length===1,'remove_pro');
+await rpc('delete_report',{p_password:PW,p_id:id}); ok((await rpc('get_reports',{p_password:PW})).b.length===0,'delete_report');
+await rpc('set_role',{p_password:PW,p_platform:'twitch',p_username:U}); ok((await rpc('list_roles',{p_password:PW})).b.length===0,'set_role remove');
+for(let i=0;i<10;i++) await rpc('submit_report',{p_message:'x'}); r=await rpc('submit_report',{p_message:'x'}); ok(r.s===429,'rate limit');
+ok((await rpc('ping',{})).s===200,'ping');

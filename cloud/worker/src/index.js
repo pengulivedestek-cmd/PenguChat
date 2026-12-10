@@ -1,0 +1,357 @@
+// PenguLive sunucusu (Cloudflare Workers + D1).
+// Eski Supabase sunucusuyla aynı adresi ve cevapları verir: POST /rest/v1/rpc/<işlem> { p_... }
+// Böylece uygulamada sadece sunucu adresi değişir.
+// Yönetici şifresi sunucuda düz yazı olarak tutulmaz: ADMIN_HASH = sha256("pengulive-admin:" + şifre) (Cloudflare gizli ayarı).
+
+const STATUSES = ['bekliyor', 'onaylandi', 'cozuldu', 'reddedildi'];
+const NEXT = { bekliyor: ['onaylandi', 'reddedildi'], onaylandi: ['cozuldu'], cozuldu: [], reddedildi: [] };
+const MOD_ACTIONS = ['timeout', 'ban', 'untimeout', 'unban', 'delete'];
+const PLATFORMS = ['twitch', 'kick'];
+
+class Fail extends Error {
+  constructor(message, status = 400) {
+    super(message);
+    this.status = status;
+  }
+}
+const deny = () => new Fail('yetkisiz');
+
+const now = () => new Date().toISOString();
+const str = (v, max = 200) => String(v ?? '').slice(0, max);
+const low = (v, max = 60) => str(v, max).trim().toLowerCase().replace(/^@/, '');
+const bool = (v) => v === true || v === 1 || v === '1' || v === 'true';
+const NAME_RE = /^[a-z0-9_-]{2,30}$/;
+
+async function sha256Hex(s) {
+  const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s));
+  return [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, '0')).join('');
+}
+function sameText(a, b) {
+  if (a.length !== b.length) return false;
+  let d = 0;
+  for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return d === 0;
+}
+async function isAdmin(env, pw) {
+  const want = String(env.ADMIN_HASH || '').trim().toLowerCase();
+  if (!want || !pw) return false;
+  return sameText(await sha256Hex('pengulive-admin:' + String(pw)), want);
+}
+async function needAdmin(env, a) {
+  if (!(await isAdmin(env, a.p_password))) throw deny();
+}
+
+// Twitch / Kick adına verilen uygulama içi yetkiler
+async function rolesOf(db, a) {
+  const tw = low(a.p_twitch);
+  const kk = low(a.p_kick);
+  const r = { modlog: false, reports: false, stats: false, stream: false };
+  if (!tw && !kk) return r;
+  const { results } = await db
+    .prepare('SELECT * FROM roles WHERE (platform = ? AND username = ?) OR (platform = ? AND username = ?)')
+    .bind('twitch', tw, 'kick', kk)
+    .all();
+  for (const x of results) {
+    r.modlog ||= !!x.can_modlog;
+    r.reports ||= !!x.can_reports;
+    r.stats ||= !!x.can_stats;
+    r.stream ||= !!x.can_stream;
+  }
+  return r;
+}
+async function needRole(db, a, key) {
+  if (!(await rolesOf(db, a))[key]) throw deny();
+}
+
+// Basit kötüye kullanım sınırı: aynı anahtar için pencere başına en fazla max istek
+async function limit(db, key, max, windowSecs) {
+  const t = Math.floor(Date.now() / 1000);
+  const row = await db.prepare('SELECT n, until FROM hits WHERE k = ?').bind(key).first();
+  if (!row || row.until < t) {
+    await db.prepare('INSERT OR REPLACE INTO hits (k, n, until) VALUES (?, 1, ?)').bind(key, t + windowSecs).run();
+    if (Math.random() < 0.02) await db.prepare('DELETE FROM hits WHERE until < ?').bind(t).run();
+    return;
+  }
+  if (row.n >= max) throw new Fail('çok fazla istek, biraz sonra tekrar dene', 429);
+  await db.prepare('UPDATE hits SET n = n + 1 WHERE k = ?').bind(key).run();
+}
+
+const REPORT_COLS = 'id, created_at, updated_at, message, contact, platform, app_version, status, admin_note';
+const MOD_COLS = 'id, at, platform, action, target, secs, ok, source, mod_twitch, mod_kick';
+const fixMod = (rows) => rows.map((x) => ({ ...x, ok: !!x.ok }));
+
+async function changeStatus(db, a) {
+  const id = Number(a.p_id);
+  const st = str(a.p_status, 20);
+  const note = str(a.p_note, 1000).trim();
+  if (!STATUSES.includes(st)) throw new Fail('durum hatalı');
+  const r = await db.prepare('SELECT * FROM reports WHERE id = ?').bind(id).first();
+  if (!r) throw new Fail('sorun bulunamadı');
+  if (!(NEXT[r.status] || []).includes(st)) throw new Fail('bu durum değiştirilemez');
+  const t = now();
+  await db.batch([
+    db.prepare('UPDATE reports SET status = ?, admin_note = ?, updated_at = ? WHERE id = ?').bind(st, note || null, t, id),
+    db.prepare('INSERT INTO report_log (at, kind, report_id, contact, message, note) VALUES (?, ?, ?, ?, ?, ?)').bind(t, st, id, r.contact, r.message, note || null),
+  ]);
+  return null;
+}
+
+const OPS = {
+  // ---- Herkes ----
+  async app_status(db) {
+    const c = await db.prepare('SELECT * FROM app_config WHERE id = 1').first();
+    return {
+      maintenance: !!c?.maintenance,
+      message: c?.message || '',
+      eta: c?.eta || '',
+      announcement: c?.announcement || '',
+      announcement_at: c?.announcement_at || null,
+    };
+  },
+  async ping() {
+    return null; // eski sürümler: istatistik artık tutulmuyor
+  },
+  async submit_report(db, a, env, ip) {
+    const message = str(a.p_message, 2000).trim();
+    if (!message) throw new Fail('mesaj boş');
+    await limit(db, 'rep:' + ip, 10, 3600);
+    const t = now();
+    const ins = await db
+      .prepare('INSERT INTO reports (created_at, updated_at, message, contact, platform, app_version, token) VALUES (?, ?, ?, ?, ?, ?, ?)')
+      .bind(t, t, message, str(a.p_contact, 100), str(a.p_platform, 30), str(a.p_version, 20), str(a.p_token, 64) || null)
+      .run();
+    await db
+      .prepare('INSERT INTO report_log (at, kind, report_id, contact, message) VALUES (?, ?, ?, ?, ?)')
+      .bind(t, 'gonderildi', ins.meta.last_row_id, str(a.p_contact, 100), message)
+      .run();
+    return null;
+  },
+  async my_reports(db, a) {
+    const tok = str(a.p_token, 64);
+    if (tok.length < 16) return [];
+    const { results } = await db
+      .prepare('SELECT id, created_at, updated_at, message, status, admin_note FROM reports WHERE token = ? ORDER BY id DESC LIMIT 50')
+      .bind(tok)
+      .all();
+    return results;
+  },
+  async log_mod_action(db, a, env, ip) {
+    const platform = str(a.p_platform, 10);
+    const action = str(a.p_action, 20);
+    if (!PLATFORMS.includes(platform) || !MOD_ACTIONS.includes(action)) throw new Fail('işlem hatalı');
+    await limit(db, 'mod:' + (str(a.p_client, 64) || ip), 600, 3600);
+    await db
+      .prepare('INSERT INTO mod_log (at, client, platform, action, target, secs, ok, source, mod_twitch, mod_kick) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+      .bind(now(), str(a.p_client, 64), platform, action, low(a.p_target, 40) || '?', a.p_secs == null ? null : Number(a.p_secs) || null,
+        a.p_ok === false ? 0 : 1, str(a.p_source, 20) || null, low(a.p_mod_twitch) || null, low(a.p_mod_kick) || null)
+      .run();
+    return null;
+  },
+  async target_record(db, a) {
+    const tg = low(a.p_target, 40);
+    if (!tg) return { timeouts: 0, bans: 0 };
+    const r = await db
+      .prepare("SELECT SUM(action = 'timeout') AS timeouts, SUM(action = 'ban') AS bans FROM mod_log WHERE target = ? AND ok = 1")
+      .bind(tg)
+      .first();
+    return { timeouts: Number(r?.timeouts) || 0, bans: Number(r?.bans) || 0 };
+  },
+  async log_error(db, a, env, ip) {
+    await limit(db, 'err:' + (str(a.p_client, 64) || ip), 120, 3600);
+    await db
+      .prepare('INSERT INTO errors (at, client, platform, version, account, kind, detail) VALUES (?, ?, ?, ?, ?, ?, ?)')
+      .bind(now(), str(a.p_client, 64), str(a.p_platform, 40), str(a.p_version, 20), str(a.p_account, 100), str(a.p_kind, 40), str(a.p_detail, 500))
+      .run();
+    if (Math.random() < 0.05) await db.prepare('DELETE FROM errors WHERE id NOT IN (SELECT id FROM errors ORDER BY id DESC LIMIT 1000)').run();
+    return null;
+  },
+  async my_roles(db, a) {
+    return rolesOf(db, a);
+  },
+  async my_pro(db, a) {
+    const t = now();
+    const { results } = await db
+      .prepare('SELECT until FROM pro_users WHERE ((platform = ? AND username = ?) OR (platform = ? AND username = ?)) AND (until IS NULL OR until > ?)')
+      .bind('twitch', low(a.p_twitch), 'kick', low(a.p_kick), t)
+      .all();
+    const cfg = await db.prepare('SELECT open FROM pro_config WHERE id = 1').first();
+    const dates = results.map((x) => x.until).filter(Boolean).sort();
+    return {
+      open: cfg ? !!cfg.open : true,
+      pro: results.length > 0,
+      forever: results.some((x) => !x.until),
+      until: dates.length ? dates[dates.length - 1] : null,
+    };
+  },
+
+  // ---- Yetkili (Twitch / Kick adına verilen yetkiler) ----
+  async role_reports(db, a) {
+    await needRole(db, a, 'reports');
+    return (await db.prepare(`SELECT ${REPORT_COLS} FROM reports ORDER BY id DESC LIMIT 300`).all()).results;
+  },
+  async role_set_status(db, a) {
+    await needRole(db, a, 'reports');
+    return changeStatus(db, a);
+  },
+  async role_mod_log(db, a) {
+    await needRole(db, a, 'modlog');
+    return fixMod((await db.prepare(`SELECT ${MOD_COLS} FROM mod_log ORDER BY id DESC LIMIT 500`).all()).results);
+  },
+
+  // ---- Yönetici ----
+  async is_admin(db, a, env) {
+    return isAdmin(env, a.p_password);
+  },
+  async get_reports(db, a, env) {
+    await needAdmin(env, a);
+    return (await db.prepare(`SELECT ${REPORT_COLS} FROM reports ORDER BY id DESC LIMIT 500`).all()).results;
+  },
+  async set_report_status(db, a, env) {
+    await needAdmin(env, a);
+    return changeStatus(db, a);
+  },
+  async delete_report(db, a, env) {
+    await needAdmin(env, a);
+    const id = Number(a.p_id);
+    const r = await db.prepare('SELECT * FROM reports WHERE id = ?').bind(id).first();
+    if (!r) return null;
+    await db.batch([
+      db.prepare('DELETE FROM reports WHERE id = ?').bind(id),
+      db.prepare('INSERT INTO report_log (at, kind, report_id, contact, message) VALUES (?, ?, ?, ?, ?)').bind(now(), 'silindi', id, r.contact, r.message),
+    ]);
+    return null;
+  },
+  async get_log(db, a, env) {
+    await needAdmin(env, a);
+    return (await db.prepare('SELECT id, at, kind, contact, message, note FROM report_log ORDER BY id DESC LIMIT 300').all()).results;
+  },
+  async get_mod_log(db, a, env) {
+    await needAdmin(env, a);
+    return fixMod((await db.prepare(`SELECT ${MOD_COLS} FROM mod_log ORDER BY id DESC LIMIT 1000`).all()).results);
+  },
+  async list_roles(db, a, env) {
+    await needAdmin(env, a);
+    const { results } = await db.prepare('SELECT * FROM roles ORDER BY platform, username').all();
+    return results.map((x) => ({
+      platform: x.platform,
+      username: x.username,
+      can_modlog: !!x.can_modlog,
+      can_reports: !!x.can_reports,
+      can_stats: !!x.can_stats,
+      can_stream: !!x.can_stream,
+    }));
+  },
+  async set_role(db, a, env) {
+    await needAdmin(env, a);
+    const p = str(a.p_platform, 10);
+    const u = low(a.p_username, 30);
+    if (!PLATFORMS.includes(p) || !NAME_RE.test(u)) throw new Fail('kullanıcı adı hatalı');
+    const r = [bool(a.p_modlog), bool(a.p_reports), bool(a.p_stats), bool(a.p_stream)];
+    if (!r.some(Boolean)) {
+      await db.prepare('DELETE FROM roles WHERE platform = ? AND username = ?').bind(p, u).run();
+      return null;
+    }
+    await db
+      .prepare('INSERT OR REPLACE INTO roles (platform, username, can_modlog, can_reports, can_stats, can_stream) VALUES (?, ?, ?, ?, ?, ?)')
+      .bind(p, u, ...r.map(Number))
+      .run();
+    return null;
+  },
+  async get_errors(db, a, env) {
+    await needAdmin(env, a);
+    return (await db.prepare('SELECT id, at, kind, detail, account, platform, version FROM errors ORDER BY id DESC LIMIT 300').all()).results;
+  },
+  async clear_errors(db, a, env) {
+    await needAdmin(env, a);
+    await db.prepare('DELETE FROM errors').run();
+    return null;
+  },
+  async set_announcement(db, a, env) {
+    await needAdmin(env, a);
+    const text = str(a.p_text, 500).trim();
+    await db.prepare('UPDATE app_config SET announcement = ?, announcement_at = ? WHERE id = 1').bind(text, text ? now() : null).run();
+    return null;
+  },
+  async set_maintenance(db, a, env) {
+    await needAdmin(env, a);
+    const on = bool(a.p_on);
+    await db
+      .prepare('UPDATE app_config SET maintenance = ?, message = ?, eta = ? WHERE id = 1')
+      .bind(on ? 1 : 0, on ? str(a.p_message, 500) : '', on ? str(a.p_eta, 100) : '')
+      .run();
+    return null;
+  },
+  async list_pro(db, a, env) {
+    await needAdmin(env, a);
+    const cfg = await db.prepare('SELECT open FROM pro_config WHERE id = 1').first();
+    const { results } = await db
+      .prepare('SELECT platform, username, until, note, source, added_at FROM pro_users ORDER BY until IS NOT NULL, until, username')
+      .all();
+    return { open: cfg ? !!cfg.open : true, users: results };
+  },
+  async set_pro(db, a, env) {
+    await needAdmin(env, a);
+    const p = str(a.p_platform, 10);
+    const u = low(a.p_username, 30);
+    if (!PLATFORMS.includes(p) || !NAME_RE.test(u)) throw new Fail('kullanıcı adı hatalı');
+    const months = Math.max(0, Math.floor(Number(a.p_months) || 0));
+    const cur = await db.prepare('SELECT until, note FROM pro_users WHERE platform = ? AND username = ?').bind(p, u).first();
+    let until = null;
+    if (months > 0) {
+      const base = new Date(Math.max(Date.now(), cur?.until ? Date.parse(cur.until) : 0));
+      base.setUTCMonth(base.getUTCMonth() + months);
+      until = base.toISOString();
+    }
+    const note = str(a.p_note, 200).trim() || cur?.note || null;
+    await db
+      .prepare('INSERT OR REPLACE INTO pro_users (platform, username, until, note, source, added_at) VALUES (?, ?, ?, ?, ?, COALESCE((SELECT added_at FROM pro_users WHERE platform = ? AND username = ?), ?))')
+      .bind(p, u, until, note, 'elle', p, u, now())
+      .run();
+    return null;
+  },
+  async remove_pro(db, a, env) {
+    await needAdmin(env, a);
+    await db.prepare('DELETE FROM pro_users WHERE platform = ? AND username = ?').bind(str(a.p_platform, 10), low(a.p_username, 30)).run();
+    return null;
+  },
+  async set_pro_open(db, a, env) {
+    await needAdmin(env, a);
+    await db.prepare('UPDATE pro_config SET open = ? WHERE id = 1').bind(a.p_open === false ? 0 : 1).run();
+    return null;
+  },
+};
+
+const CORS = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Methods': 'POST, GET, OPTIONS',
+  'Access-Control-Allow-Headers': 'content-type, apikey, authorization',
+};
+const json = (body, status = 200) =>
+  new Response(body === undefined ? 'null' : JSON.stringify(body), { status, headers: { 'content-type': 'application/json; charset=utf-8', ...CORS } });
+
+export default {
+  async fetch(req, env) {
+    if (req.method === 'OPTIONS') return new Response(null, { headers: CORS });
+    const url = new URL(req.url);
+    if (url.pathname === '/' || url.pathname === '/health') return json({ ok: true, name: 'pengulive' });
+    const m = url.pathname.match(/^\/rest\/v1\/rpc\/([a-z_]+)$/);
+    if (!m || req.method !== 'POST') return json({ message: 'bulunamadı' }, 404);
+    const op = OPS[m[1]];
+    if (!op) return json({ code: 'PGRST202', message: 'işlem bulunamadı: ' + m[1] }, 404);
+    let args = {};
+    try {
+      const text = await req.text();
+      args = text ? JSON.parse(text) : {};
+      if (!args || typeof args !== 'object' || Array.isArray(args)) args = {};
+    } catch {
+      return json({ message: 'istek okunamadı' }, 400);
+    }
+    const ip = req.headers.get('cf-connecting-ip') || 'x';
+    try {
+      return json(await op(env.DB, args, env, ip));
+    } catch (e) {
+      if (e instanceof Fail) return json({ code: 'P0001', message: e.message }, e.status);
+      return json({ message: 'sunucu hatası' }, 500);
+    }
+  },
+};
