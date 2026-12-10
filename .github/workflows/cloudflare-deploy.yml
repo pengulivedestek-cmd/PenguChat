@@ -90,7 +90,7 @@ jobs:
             echo "Deneme sunucusu: https://pengulive-dev.${SUB}.workers.dev"
             echo "Bilgisayarda test: $(grep -c '^ok' /tmp/local.txt 2>/dev/null) geçti, $(grep -c FAIL /tmp/local.txt 2>/dev/null) hata"
             echo "Sunucuda test: $(grep -c '^ok' /tmp/remote.txt 2>/dev/null) geçti, $(grep -c FAIL /tmp/remote.txt 2>/dev/null) hata"
-            grep FAIL /tmp/remote.txt 2>/dev/null
+            grep FAIL /tmp/remote.txt 2>/dev/null || true
             echo "Asıl sunucu cevabı: $(cat /tmp/prod.txt 2>/dev/null)"
           } > $OUT
           cat $OUT
