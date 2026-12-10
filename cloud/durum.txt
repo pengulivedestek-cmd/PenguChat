@@ -1,0 +1,6 @@
+Tarih: 2026-12-10T06:50Z
+Anahtar: var
+Hesap numarası: var (32 karakter)
+Anahtar geçerli: true
+Veritabanı: yeni oluşturuldu
+D1 kimliği: 97ef6351-0ef7-4775-b01f-d2a40121713e
