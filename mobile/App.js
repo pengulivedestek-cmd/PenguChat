@@ -28,8 +28,9 @@ import ReportModal, { applyModalTheme, countNew, hasMineNews, loadAdmin, storeAd
 const { themeFrom, PRESETS: THEME_PRESETS, DEFAULT: THEME_DEFAULT } = require('./src/theme');
 const EV = require('./src/events');
 const { PRO_TEXT } = require('./src/LiveScreen');
-// iPhone (App Store): ücretli özellik yalnızca Apple ödemesiyle açılabilir; Apple ödemesi eklenene kadar iPhone'da her şey ücretsiz ve herkese açık
-const IOS_FREE = Platform.OS === 'ios';
+// Telefon (App Store / Google Play): ücretli özellik yalnızca mağazanın kendi ödemesiyle açılabilir.
+// Mağaza ödemesi eklenene kadar telefonda her şey ücretsiz ve herkese açık, Pro yazısı görünmez.
+const IOS_FREE = Platform.OS === 'ios' || Platform.OS === 'android';
 const EV_KEY = 'penguchat:events';
 const SL_KEY = 'penguchat:slToken';
 // Gerçek platform logoları
