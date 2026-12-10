@@ -94,6 +94,7 @@ jobs:
             echo "Asıl sunucu cevabı: $(cat /tmp/prod.txt 2>/dev/null)"
           } > $OUT
           cat $OUT
+          git checkout -- cloud/worker/wrangler.toml   # deneme veritabanı numarası yazılmıştı, geri al
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add $OUT && git commit -m "Cloudflare kurulum sonucu" && (git pull --rebase -q && git push)
+          git add $OUT && git commit -m "Cloudflare kurulum sonucu" && git pull --rebase -q && git push
