@@ -1,0 +1,55 @@
+name: Cloudflare bağlantı testi
+
+# Cloudflare anahtarının çalıştığını dener ve PenguLive veritabanını (D1) yoksa oluşturur.
+# Sonucu cloud/durum.txt dosyasına yazar (anahtar ya da hesap numarası yazılmaz).
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [".github/cf-go"]
+
+permissions:
+  contents: write
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Dene
+        run: |
+          set +e
+          OUT=cloud/durum.txt
+          mkdir -p cloud
+          echo "Tarih: $(date -u +%Y-%m-%dT%H:%MZ)" > $OUT
+          [ -n "$CLOUDFLARE_API_TOKEN" ] && echo "Anahtar: var" >> $OUT || echo "Anahtar: YOK" >> $OUT
+          [ -n "$CLOUDFLARE_ACCOUNT_ID" ] && echo "Hesap numarası: var (${#CLOUDFLARE_ACCOUNT_ID} karakter)" >> $OUT || echo "Hesap numarası: YOK" >> $OUT
+          V=$(curl -s -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" https://api.cloudflare.com/client/v4/user/tokens/verify | jq -r '.success')
+          echo "Anahtar geçerli: $V" >> $OUT
+          L=$(npx -y wrangler@3.114.0 d1 list --json 2>/tmp/err)
+          if echo "$L" | jq -e . >/dev/null 2>&1; then
+            ID=$(echo "$L" | jq -r '.[] | select(.name=="pengulive") | .uuid')
+            if [ -z "$ID" ]; then
+              npx -y wrangler@3.114.0 d1 create pengulive --location weur > /tmp/c 2>&1
+              L=$(npx -y wrangler@3.114.0 d1 list --json 2>/dev/null)
+              ID=$(echo "$L" | jq -r '.[] | select(.name=="pengulive") | .uuid')
+              echo "Veritabanı: yeni oluşturuldu" >> $OUT
+            else
+              echo "Veritabanı: zaten var" >> $OUT
+            fi
+            echo "D1 kimliği: $ID" >> $OUT
+          else
+            echo "D1 listesi alınamadı:" >> $OUT
+            tail -5 /tmp/err | sed "s/$CLOUDFLARE_ACCOUNT_ID/<hesap>/g" >> $OUT
+          fi
+          cat $OUT
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add $OUT && git commit -m "Cloudflare test sonucu" && git push
