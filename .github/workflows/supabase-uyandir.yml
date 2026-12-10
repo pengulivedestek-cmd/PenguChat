@@ -1,0 +1,30 @@
+name: Sunucuyu uyanık tut
+
+# Supabase ücretsiz planı 7 gün istek gelmeyen projeyi uyutur. Bu görev 2 günde bir herkese açık
+# app_status çağrısını yapar (sadece uygulamadaki herkese açık "publishable" anahtar kullanılır, şifre yok).
+on:
+  schedule:
+    - cron: "17 6 */2 * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: app_status
+        run: |
+          URL=https://squocugdzebbfovvibmq.supabase.co
+          KEY=sb_publishable_vn8KFF_4jSrzvIa9jPNUIw_YC4dtKjq
+          for i in 1 2 3; do
+            CODE=$(curl -s -o /tmp/out -w '%{http_code}' -X POST "$URL/rest/v1/rpc/app_status" \
+              -H "apikey: $KEY" -H "Authorization: Bearer $KEY" -H "Content-Type: application/json" -d '{}')
+            echo "Deneme $i: HTTP $CODE"
+            [ "$CODE" = "200" ] && exit 0
+            sleep 20
+          done
+          echo "::error::Sunucu cevap vermedi (HTTP $CODE). Supabase projesi uyumuş olabilir: supabase.com'dan Restore'a basın."
+          exit 1
