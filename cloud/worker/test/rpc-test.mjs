@@ -66,3 +66,4 @@ await rpc('delete_report',{p_password:PW,p_id:id}); ok((await rpc('get_reports',
 await rpc('set_role',{p_password:PW,p_platform:'twitch',p_username:U}); ok((await rpc('list_roles',{p_password:PW})).b.length===0,'set_role remove');
 for(let i=0;i<10;i++) await rpc('submit_report',{p_message:'x'}); r=await rpc('submit_report',{p_message:'x'}); ok(r.s===429,'rate limit');
 ok((await rpc('ping',{})).s===200,'ping');
+if (!REMOTE) { for(let i=0;i<20;i++) await rpc('is_admin',{p_password:'yanlis'+i}); r=await rpc('is_admin',{p_password:PW}); ok(r.s===429,'şifre deneme kilidi'); }

@@ -37,8 +37,18 @@ async function isAdmin(env, pw) {
   if (!want || !pw) return false;
   return sameText(await sha256Hex('pengulive-admin:' + String(pw)), want);
 }
-async function needAdmin(env, a) {
-  if (!(await isAdmin(env, a.p_password))) throw deny();
+// Şifre deneme sınırı: aynı yerden saatte en fazla 20 yanlış şifre, sonra 1 saat kilit
+async function adminCheck(db, env, a, ip) {
+  const key = 'adm:' + ip;
+  const t = Math.floor(Date.now() / 1000);
+  const row = await db.prepare('SELECT n, until FROM hits WHERE k = ?').bind(key).first();
+  if (row && row.until >= t && row.n >= 20) throw new Fail('çok fazla yanlış şifre, 1 saat sonra tekrar dene', 429);
+  if (await isAdmin(env, a.p_password)) return true;
+  if (a.p_password) await limit(db, key, 1000, 3600);
+  return false;
+}
+async function needAdmin(db, env, a, ip) {
+  if (!(await adminCheck(db, env, a, ip))) throw deny();
 }
 
 // Twitch / Kick adına verilen uygulama içi yetkiler
@@ -199,19 +209,19 @@ const OPS = {
   },
 
   // ---- Yönetici ----
-  async is_admin(db, a, env) {
-    return isAdmin(env, a.p_password);
+  async is_admin(db, a, env, ip) {
+    return adminCheck(db, env, a, ip);
   },
-  async get_reports(db, a, env) {
-    await needAdmin(env, a);
+  async get_reports(db, a, env, ip) {
+    await needAdmin(db, env, a, ip);
     return (await db.prepare(`SELECT ${REPORT_COLS} FROM reports ORDER BY id DESC LIMIT 500`).all()).results;
   },
-  async set_report_status(db, a, env) {
-    await needAdmin(env, a);
+  async set_report_status(db, a, env, ip) {
+    await needAdmin(db, env, a, ip);
     return changeStatus(db, a);
   },
-  async delete_report(db, a, env) {
-    await needAdmin(env, a);
+  async delete_report(db, a, env, ip) {
+    await needAdmin(db, env, a, ip);
     const id = Number(a.p_id);
     const r = await db.prepare('SELECT * FROM reports WHERE id = ?').bind(id).first();
     if (!r) return null;
@@ -221,16 +231,16 @@ const OPS = {
     ]);
     return null;
   },
-  async get_log(db, a, env) {
-    await needAdmin(env, a);
+  async get_log(db, a, env, ip) {
+    await needAdmin(db, env, a, ip);
     return (await db.prepare('SELECT id, at, kind, contact, message, note FROM report_log ORDER BY id DESC LIMIT 300').all()).results;
   },
-  async get_mod_log(db, a, env) {
-    await needAdmin(env, a);
+  async get_mod_log(db, a, env, ip) {
+    await needAdmin(db, env, a, ip);
     return fixMod((await db.prepare(`SELECT ${MOD_COLS} FROM mod_log ORDER BY id DESC LIMIT 1000`).all()).results);
   },
-  async list_roles(db, a, env) {
-    await needAdmin(env, a);
+  async list_roles(db, a, env, ip) {
+    await needAdmin(db, env, a, ip);
     const { results } = await db.prepare('SELECT * FROM roles ORDER BY platform, username').all();
     return results.map((x) => ({
       platform: x.platform,
@@ -241,8 +251,8 @@ const OPS = {
       can_stream: !!x.can_stream,
     }));
   },
-  async set_role(db, a, env) {
-    await needAdmin(env, a);
+  async set_role(db, a, env, ip) {
+    await needAdmin(db, env, a, ip);
     const p = str(a.p_platform, 10);
     const u = low(a.p_username, 30);
     if (!PLATFORMS.includes(p) || !NAME_RE.test(u)) throw new Fail('kullanıcı adı hatalı');
@@ -257,23 +267,23 @@ const OPS = {
       .run();
     return null;
   },
-  async get_errors(db, a, env) {
-    await needAdmin(env, a);
+  async get_errors(db, a, env, ip) {
+    await needAdmin(db, env, a, ip);
     return (await db.prepare('SELECT id, at, kind, detail, account, platform, version FROM errors ORDER BY id DESC LIMIT 300').all()).results;
   },
-  async clear_errors(db, a, env) {
-    await needAdmin(env, a);
+  async clear_errors(db, a, env, ip) {
+    await needAdmin(db, env, a, ip);
     await db.prepare('DELETE FROM errors').run();
     return null;
   },
-  async set_announcement(db, a, env) {
-    await needAdmin(env, a);
+  async set_announcement(db, a, env, ip) {
+    await needAdmin(db, env, a, ip);
     const text = str(a.p_text, 500).trim();
     await db.prepare('UPDATE app_config SET announcement = ?, announcement_at = ? WHERE id = 1').bind(text, text ? now() : null).run();
     return null;
   },
-  async set_maintenance(db, a, env) {
-    await needAdmin(env, a);
+  async set_maintenance(db, a, env, ip) {
+    await needAdmin(db, env, a, ip);
     const on = bool(a.p_on);
     await db
       .prepare('UPDATE app_config SET maintenance = ?, message = ?, eta = ? WHERE id = 1')
@@ -281,16 +291,16 @@ const OPS = {
       .run();
     return null;
   },
-  async list_pro(db, a, env) {
-    await needAdmin(env, a);
+  async list_pro(db, a, env, ip) {
+    await needAdmin(db, env, a, ip);
     const cfg = await db.prepare('SELECT open FROM pro_config WHERE id = 1').first();
     const { results } = await db
       .prepare('SELECT platform, username, until, note, source, added_at FROM pro_users ORDER BY until IS NOT NULL, until, username')
       .all();
     return { open: cfg ? !!cfg.open : true, users: results };
   },
-  async set_pro(db, a, env) {
-    await needAdmin(env, a);
+  async set_pro(db, a, env, ip) {
+    await needAdmin(db, env, a, ip);
     const p = str(a.p_platform, 10);
     const u = low(a.p_username, 30);
     if (!PLATFORMS.includes(p) || !NAME_RE.test(u)) throw new Fail('kullanıcı adı hatalı');
@@ -309,13 +319,13 @@ const OPS = {
       .run();
     return null;
   },
-  async remove_pro(db, a, env) {
-    await needAdmin(env, a);
+  async remove_pro(db, a, env, ip) {
+    await needAdmin(db, env, a, ip);
     await db.prepare('DELETE FROM pro_users WHERE platform = ? AND username = ?').bind(str(a.p_platform, 10), low(a.p_username, 30)).run();
     return null;
   },
-  async set_pro_open(db, a, env) {
-    await needAdmin(env, a);
+  async set_pro_open(db, a, env, ip) {
+    await needAdmin(db, env, a, ip);
     await db.prepare('UPDATE pro_config SET open = ? WHERE id = 1').bind(a.p_open === false ? 0 : 1).run();
     return null;
   },
