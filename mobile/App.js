@@ -31,6 +31,7 @@ const { PRO_TEXT } = require('./src/LiveScreen');
 // Telefon (App Store / Google Play): ücretli özellik yalnızca mağazanın kendi ödemesiyle açılabilir.
 // Mağaza ödemesi eklenene kadar telefonda her şey ücretsiz ve herkese açık, Pro yazısı görünmez.
 const IOS_FREE = Platform.OS === 'ios' || Platform.OS === 'android';
+const { FROM_PLAY, PLAY_URL } = require('./src/store');
 const EV_KEY = 'penguchat:events';
 const SL_KEY = 'penguchat:slToken';
 // Gerçek platform logoları
@@ -322,7 +323,7 @@ function PenguChat() {
   // Güncelleme sadece "⬆ Güncelleme" tuşuna basınca: yeni sürüm varsa sorar, onaylanınca indirir
   // (kendiliğinden çıkan güncelleme yazısı yok). Yeni sürüm varsa tuşta küçük bir nokta görünür.
   useEffect(() => {
-    if (Platform.OS !== 'android') return;
+    if (Platform.OS !== 'android' || FROM_PLAY) return; // Play'den kurulduysa güncellemeyi Play Store yapar
     const check = () =>
       fetchLatestVersion()
         .then((v) => setNewVersion(v && isNewer(v, APP_VERSION) ? v : null))
@@ -333,6 +334,7 @@ function PenguChat() {
   }, []);
   const [checking, setChecking] = useState(false);
   const checkUpdateNow = async () => {
+    if (FROM_PLAY) return Linking.openURL('market://details?id=com.dualchat.mobile').catch(() => Linking.openURL(PLAY_URL));
     if (checking) return;
     setChecking(true);
     let v = null;
@@ -824,7 +826,7 @@ function PenguChat() {
             { label: '🔒 Gizlilik', sub: 'Hangi verilerin neden toplandığı', onPress: () => setPrivacyOpen(true) },
             { label: '🚩 Şikayet et / engelle', sub: 'Kötü mesaj yazan kişiyi bildir ya da engelle', onPress: () => Alert.alert('🚩 Şikayet et / engelle', "Chat'te mesaj yazan kişinin adına dokun. Açılan Twitch / Kick kartında:\n\n• Şikayet Et (Report): kişiyi platforma bildirir\n• Engelle (Block): o kişinin mesajlarını artık görmezsin\n\nModeratörsen mod araçlarıyla mesajı silebilir, kişiyi susturabilir ya da banlayabilirsin.\n\nUygulamayla ilgili bir sorunu 🐞 Sorun bildir ile bize iletebilirsin.") },
             !IOS_FREE && { label: proLabel, sub: pro.pro || pro.open ? 'Bütün özellikler açık' : 'Twitch + Kick aynı anda yayın, logo, dual cam… Pro\'da', onPress: () => Alert.alert('⭐ PenguLive Pro', pro.pro ? proLabel.replace('⭐ Pro: ', 'Pro hesabın: ') : pro.open ? 'Test döneminde bütün özellikler herkese ücretsiz açık.' : PRO_TEXT) },
-            Platform.OS === 'android' && { label: checking ? '⬆ Bakılıyor…' : '⬆ Güncelleme', sub: newVersion ? 'Yeni sürüm var!' : 'Yeni sürüm var mı bak', dot: !!newVersion, onPress: checkUpdateNow },
+            Platform.OS === 'android' && { label: checking ? '⬆ Bakılıyor…' : '⬆ Güncelleme', sub: FROM_PLAY ? 'Google Play Store\'da aç' : newVersion ? 'Yeni sürüm var!' : 'Yeni sürüm var mı bak', dot: !!newVersion, onPress: checkUpdateNow },
           ].filter(Boolean)}
         />
       )}

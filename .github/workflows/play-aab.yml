@@ -69,6 +69,10 @@ jobs:
             fs.writeFileSync('app.json', JSON.stringify(j, null, 2));
             console.log(j.expo.version, j.expo.android.versionCode);
           "
+      - name: Play sürümü işareti (kendi kendini güncelleme kapalı, güncelleme Play Store'dan)
+        run: |
+          sed -i 's/export const FROM_PLAY = false;/export const FROM_PLAY = true;/' src/store.js
+          grep -q "FROM_PLAY = true" src/store.js
       - run: npx expo prebuild --platform android --no-install
       - run: python3 play/sign-gradle.py android/app/build.gradle
       - name: ./gradlew bundleRelease
