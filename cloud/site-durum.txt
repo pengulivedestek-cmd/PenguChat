@@ -1,6 +1,6 @@
-Tarih: 2026-12-14T11:44:12Z
+Tarih: 2026-12-14T12:22:52Z
 Adres: https://pengulive.pages.dev
-Kurulum: ✨ Success! Uploaded 1 files (22 already uploaded) (0.62 sec) ✨ Uploading Functions bundle ✨ Deployment complete! Take a peek over at https://dc5b737e.pengulive.pages.dev 
+Kurulum: ✨ Success! Uploaded 3 files (20 already uploaded) (1.35 sec) ✨ Uploading Functions bundle ✨ Deployment complete! Take a peek over at https://1272deaa.pengulive.pages.dev 
 Ana sayfa: 200
 Vitrin listesi: 200
 Site API: {"maintenance":true,"message":"YAPIM AŞAMASINDA","streamers":[{"id":1,"ad":"feyzask","isim":"","twitch":"feyzask","kick":"feyzaskk","foto":"https://static-cdn.
@@ -10,6 +10,6 @@ QR (iPhone): 302 https://pengulive.pages.dev/#indir
 QR (Android): 302 https://pengulive.pages.dev/#indir
 Yenilikler API: [{"id":1,"at":"2026-12-10","surum":"1.0.1","baslik":"iPhone ve Android mağaza sürümleri","metin":"PenguLive App Store
 Canlı API: {}
-latest.yml: version: 2.0.159
-APK: HTTP/2 200   content-length: 70955457  
-EXE: HTTP/2 200   content-length: 96138551  
+latest.yml: version: 2.0.160
+APK: HTTP/2 200   content-length: 70954937  
+EXE: HTTP/2 200   content-length: 96138496  
