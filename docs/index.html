@@ -473,7 +473,7 @@
     // Yönetici cihazı: panele bir kez giriş yapılan cihazda üst menüde "⚙️ Panel" tuşu görünür (başkalarında görünmez; panel yine şifre ister)
     var ADMIN = false;
     try { ADMIN = localStorage.getItem('penguAdminDevice') === '1'; } catch (e) {}
-    if (ADMIN) { document.getElementById('navAdmin').style.display = ''; if (window.innerWidth <= 860) burger.style.marginLeft = '8px'; }
+    if (ADMIN) { document.querySelectorAll('a[href*="/indir/"]').forEach(function (a) { a.href += (a.href.indexOf('?') < 0 ? '?' : '&') + 'ben=1'; }); document.getElementById('navAdmin').style.display = ''; if (window.innerWidth <= 860) burger.style.marginLeft = '8px'; }
 
     // Bakım modu: kontrol panelinden açılır, sitenin üstüne tam ekran "Bakımdayız" çıkar (yönetici cihazında sadece uyarı bandı)
     function maint(msg) {

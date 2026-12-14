@@ -447,7 +447,15 @@ const OPS = {
   async site_hit(db, a, env, ip) {
     const kind = str(a.p_kind, 20);
     if (!HIT_KINDS.includes(kind)) throw new Fail('tür hatalı');
-    await limit(db, 'hit:' + (await sha256Hex('pl-hit:' + ip)).slice(0, 24), 200, 3600); // IP saklanmaz, sadece özeti
+    const who = (await sha256Hex('pl-hit:' + ip)).slice(0, 24); // IP saklanmaz, sadece özeti
+    await limit(db, 'hit:' + who, 200, 3600);
+    if (kind.startsWith('dl_')) {
+      // Aynı kişi aynı dosyayı gün içinde tekrar indirirse (tarayıcı iki kere isterse vs.) bir kez sayılır
+      const k = 'dl:' + kind + ':' + who, t = Math.floor(Date.now() / 1000);
+      const row = await db.prepare('SELECT until FROM hits WHERE k = ?').bind(k).first();
+      if (row && row.until >= t) return null;
+      await db.prepare('INSERT OR REPLACE INTO hits (k, n, until) VALUES (?, 1, ?)').bind(k, t + 86400).run();
+    }
     await bump(db, kind);
     if (kind === 'view' && bool(a.p_new)) {
       await bump(db, 'visitor');

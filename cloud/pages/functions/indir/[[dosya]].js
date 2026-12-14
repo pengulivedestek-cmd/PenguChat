@@ -19,8 +19,8 @@ export async function onRequest({ request, params, waitUntil }) {
   const url = name === 'PenguLive.ipa' ? IPA : SRC + name;
   const up = await fetch(url, { method: request.method === 'HEAD' ? 'HEAD' : 'GET', redirect: 'follow', cf: { cacheTtl: name === 'latest.yml' ? 60 : 600 } });
   if (!up.ok) return new Response('Dosya şu an alınamadı, biraz sonra tekrar dene', { status: 502 });
-  // İndirme sayacı (sadece sayı; güncelleme kontrolleri ve HEAD istekleri sayılmaz)
-  if (COUNT[name] && request.method === 'GET' && !request.headers.get('range')) {
+  // İndirme sayacı (sadece sayı; güncelleme kontrolleri ve HEAD istekleri ve yönetici cihazı (?ben=1) sayılmaz)
+  if (COUNT[name] && request.method === 'GET' && !request.headers.get('range') && !new URL(request.url).searchParams.has('ben')) {
     waitUntil(fetch('https://pengulive.pengulive-destek.workers.dev/rest/v1/rpc/site_hit', {
       method: 'POST', headers: { 'content-type': 'application/json', 'cf-connecting-ip': request.headers.get('cf-connecting-ip') || '' },
       body: JSON.stringify({ p_kind: COUNT[name] }),
