@@ -1,11 +1,11 @@
-Tarih: 2026-12-14T10:44Z
+Tarih: 2026-12-14T10:48Z
 Sonuç: success
 Asıl sunucu: https://pengulive.pengulive-destek.workers.dev
 Deneme sunucusu: https://pengulive-dev.pengulive-destek.workers.dev
-Bilgisayarda test: 75 geçti, 0 hata
+Bilgisayarda test: 76 geçti, 0 hata
 Sunucuda test: 70 geçti, 0 hata
 Asıl sunucu cevabı: {"maintenance":false,"message":"","eta":"","announcement":"","announcement_at":null}
 Yönetici şifresi: var
 Gmail uygulama şifresi: var
-Mail denemesi: "ok"
+Mail denemesi: yapılmadı
 Site durumu: {"maintenance":true,"message":"YAPIM AŞAMASINDA","streamers":[{"id":1,"ad":"feyzask","isim":"","twitch":"feyzask","kick":"feyzaskk","foto":"https://static-cdn.jtvnw.net/jtv_user_pictures/9fb72780-760
