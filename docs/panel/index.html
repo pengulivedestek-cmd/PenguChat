@@ -41,7 +41,7 @@
     .s-item .acts { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
     .s-item .acts button { padding: 7px 10px; font-size: 13px; }
     .preview { width: 96px; height: 96px; border-radius: 18px; object-fit: cover; background: #0e8f8a; border: 1px solid var(--line); }
-    .img-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; }
+    .img-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
     @media (max-width: 700px) { .img-grid { grid-template-columns: repeat(2, 1fr); } }
     .img-slot { border: 1px solid var(--line); border-radius: 14px; padding: 10px; background: rgba(0,0,0,.15); display: flex; flex-direction: column; gap: 8px; }
     .img-slot .th { height: 160px; border-radius: 10px; background: #0b0f12; display: grid; place-items: center; overflow: hidden; }
@@ -428,8 +428,6 @@
     };
     // ---- Ana sayfa görselleri ----
     var SLOTS = [
-      { key: 'hero1', ad: 'Üst · sol telefon', def: '../media/ekran/sohbet.webp', w: 900 },
-      { key: 'hero2', ad: 'Üst · sağ telefon', def: '../media/ekran/mod.webp', w: 900 },
       { key: 'f_sohbet', ad: 'Sohbet bölümü', def: '../media/ekran/sohbet.webp', w: 900 },
       { key: 'f_mod', ad: 'Mod araçları bölümü', def: '../media/ekran/mod.webp', w: 900 },
       { key: 'f_yayin', ad: 'Mobil yayın (yatay)', def: '../media/ekran/yayin.webp', w: 1400 }

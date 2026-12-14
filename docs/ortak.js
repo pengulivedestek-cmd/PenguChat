@@ -24,6 +24,19 @@
   }
   window.PL_STATUS = fetch('/api/site_status', { method: 'POST', body: '{}' }).then(function (r) { if (!r.ok) throw 0; return r.json(); })
     .then(function (d) { if (d.maintenance) maint(d.message); return d; }).catch(function () { return null; });
+  // Vitrindeki bir yayıncı canlıysa menüde "Şu an yayında" tuşu
+  window.PL_STATUS.then(function (st) {
+    if (!st || !st.streamers || !st.streamers.length) return;
+    return fetch('/api/site_live', { method: 'POST', body: '{}' }).then(function (r) { return r.ok ? r.json() : {}; }).then(function (d) {
+      var y = null; st.streamers.some(function (x) { if (d[x.id]) { y = x; return true; } return false; });
+      if (!y) return;
+      var v = d[y.id], tw = v.twitch !== null && y.twitch, a = document.createElement('a');
+      a.className = 'nav-live'; a.target = '_blank'; a.rel = 'noopener'; a.style.display = 'inline-flex';
+      a.href = tw ? 'https://www.twitch.tv/' + y.twitch : 'https://kick.com/' + y.kick;
+      a.innerHTML = '<i></i><span></span>'; a.querySelector('span').textContent = y.ad + ' yayında';
+      var na = document.getElementById('navAdmin'); if (na) na.parentNode.insertBefore(a, na);
+    });
+  }).catch(function () {});
 
   // Ziyaret sayacı (sadece sayı; kim olduğun, IP ya da çerez kaydedilmez). Yönetici cihazı sayılmaz.
   if (!ADMIN && !navigator.webdriver) {

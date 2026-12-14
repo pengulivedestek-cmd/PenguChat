@@ -12,7 +12,7 @@
   <link rel="icon" href="media/icon.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Caveat:wght@600;700&display=swap" rel="stylesheet" />
   <style>
     :root {
       --bg: #071c1b; --bg2: #0a2928; --card: rgba(255,255,255,.045); --line: rgba(255,255,255,.10);
@@ -214,6 +214,126 @@
     .legal { margin-top: 30px; padding-top: 20px; border-top: 1px solid var(--line); font-size: 13px; }
     @media (max-width: 760px) { .foot { grid-template-columns: 1fr; } }
 
+    /* El yazısı süs başlık */
+    .kicker { font-family: Caveat, cursive; font-size: 26px; font-weight: 700; letter-spacing: 0; text-transform: none; color: #7ee8df; }
+    /* Giriş sahnesi */
+    .scene-wrap { position: relative; }
+    .scene { width: 100%; height: auto; display: block; border-radius: 34px; box-shadow: 0 40px 80px rgba(0,0,0,.5); border: 1px solid var(--line); }
+    .scene .scroll { animation: chatUp 8s linear infinite; }
+    @keyframes chatUp { to { transform: translateY(-171px); } }
+    .scene .bulbs circle { animation: bulb 2.4s ease-in-out infinite; }
+    @keyframes bulb { 50% { opacity: .35; } }
+    .scene .tw1, .scene .tw2, .scene .tw3 { animation: bulb 3s ease-in-out infinite; } .scene .tw2 { animation-delay: 1s; } .scene .tw3 { animation-delay: 2s; }
+    .scene .neon { animation: neon 4s infinite; }
+    @keyframes neon { 0%, 18%, 22%, 60%, 100% { opacity: 1; filter: drop-shadow(0 0 6px #ff4d4d); } 20%, 61% { opacity: .55; filter: none; } }
+    .scene .eyes { transform-box: fill-box; transform-origin: center; animation: blink 5s infinite; }
+    @keyframes blink { 0%, 94%, 100% { transform: scaleY(1); } 96% { transform: scaleY(.1); } }
+    .scene .flip { transform-box: fill-box; transform-origin: 20% 90%; animation: wave 2.6s ease-in-out infinite; }
+    @keyframes wave { 0%, 60%, 100% { transform: rotate(0); } 70% { transform: rotate(-16deg); } 80% { transform: rotate(6deg); } 90% { transform: rotate(-12deg); } }
+    .scene .pengu { animation: bob 4s ease-in-out infinite; }
+    @keyframes bob { 50% { transform: translateY(-4px); } }
+    .scene .bub { animation: bub 6s ease-in-out infinite; opacity: 0; } .scene .b2 { animation-delay: 2s; } .scene .b3 { animation-delay: 4s; }
+    @keyframes bub { 0% { opacity: 0; transform: translateY(14px); } 12%, 60% { opacity: 1; transform: translateY(0); } 80%, 100% { opacity: 0; transform: translateY(-26px); } }
+    .scene .steam path { animation: steam 3s ease-in-out infinite; } .scene .steam path + path { animation-delay: 1.2s; }
+    @keyframes steam { 0% { opacity: 0; transform: translateY(6px); } 40% { opacity: .7; } 100% { opacity: 0; transform: translateY(-10px); } }
+    .scene-wrap .floater.f1 { left: -14px; bottom: 34px; } .scene-wrap .floater.f2 { right: -10px; top: auto; bottom: 120px; }
+    @media (max-width: 960px) { .scene-wrap { max-width: 560px; margin: 0 auto; width: 100%; } }
+    @media (max-width: 520px) { .scene-wrap .floater.f1 { left: 6px; bottom: 10px; } .scene-wrap .floater.f2 { right: 6px; bottom: 90px; } }
+
+    /* Akan yazı bandı */
+    .marquee { position: relative; z-index: 2; overflow: hidden; background: var(--accent); color: #032b28; transform: rotate(-1.2deg); margin: 10px -20px 0; box-shadow: 0 10px 30px rgba(0,0,0,.35); }
+    .marquee .m-in { display: flex; width: max-content; animation: marq 32s linear infinite; }
+    .marquee span { padding: 14px 0; font-weight: 900; font-size: 20px; letter-spacing: .5px; white-space: nowrap; display: flex; align-items: center; }
+    .marquee span::after { content: "✱"; margin: 0 26px; font-size: 22px; }
+    @keyframes marq { to { transform: translateX(-50%); } }
+    @media (max-width: 600px) { .marquee span { font-size: 15px; padding: 11px 0; } .marquee span::after { margin: 0 16px; } }
+
+    /* Uygulamayı dene */
+    .demo { display: grid; grid-template-columns: 1.35fr .9fr; gap: 26px; margin-top: 36px; align-items: start; }
+    @media (max-width: 960px) { .demo { grid-template-columns: 1fr; } }
+    .app { position: relative; border-radius: 24px; border: 1px solid rgba(255,255,255,.14); background: #0b0f12; overflow: hidden; box-shadow: 0 40px 80px rgba(0,0,0,.5); }
+    .app-top { display: flex; align-items: center; gap: 10px; padding: 12px 16px; background: #0f1a1a; border-bottom: 1px solid var(--line); font-weight: 800; font-size: 14px; }
+    .app-top img { width: 24px; height: 24px; border-radius: 7px; }
+    .app-top .ch { margin-left: auto; color: var(--muted); font-weight: 600; font-size: 13px; }
+    .app-top .rec { width: 8px; height: 8px; border-radius: 50%; background: #ff4d4d; box-shadow: 0 0 8px #ff4d4d; animation: bulb 1.4s infinite; }
+    .panes { display: grid; grid-template-columns: 1fr 1fr; }
+    @media (max-width: 600px) { .panes { grid-template-columns: 1fr; } .pane { height: 210px !important; } }
+    .pane { height: 360px; display: flex; flex-direction: column; border-right: 1px solid var(--line); min-width: 0; }
+    .pane:last-child { border-right: 0; }
+    .pane h5 { margin: 0; padding: 8px 12px; font-size: 13px; display: flex; align-items: center; gap: 8px; border-bottom: 1px solid var(--line); }
+    .pane h5 i { width: 9px; height: 9px; border-radius: 50%; }
+    .msgs { flex: 1; overflow: hidden; padding: 6px 10px; display: flex; flex-direction: column; justify-content: flex-end; gap: 3px; font-size: 14px; }
+    .msg { line-height: 1.45; animation: msgIn .25s ease; word-break: break-word; }
+    @keyframes msgIn { from { opacity: 0; transform: translateY(6px); } }
+    .msg b { cursor: pointer; border-radius: 4px; padding: 0 2px; }
+    .msg b:hover { background: rgba(255,255,255,.12); }
+    .msg.gone { opacity: .45; text-decoration: line-through; }
+    .msg.del span { font-style: italic; color: var(--muted); }
+    .hintbar { padding: 9px 14px; font-size: 13px; color: var(--muted); border-top: 1px solid var(--line); background: #0f1a1a; display: flex; gap: 8px; align-items: center; }
+    .hintbar .pt { animation: point 1.2s ease-in-out infinite; display: inline-block; }
+    @keyframes point { 50% { transform: translateY(-4px); } }
+    .mod-pop { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%) scale(.96); width: min(320px, calc(100% - 28px)); z-index: 5; padding: 16px; border-radius: 18px;
+      background: #13201f; border: 1px solid rgba(25,195,184,.5); box-shadow: 0 30px 60px rgba(0,0,0,.6); opacity: 0; pointer-events: none; transition: .15s ease; }
+    .mod-pop.open { opacity: 1; pointer-events: auto; transform: translate(-50%, -50%) scale(1); }
+    .mod-pop h4 { margin: 0 0 2px; font-size: 18px; } .mod-pop small { color: var(--muted); }
+    .mod-pop .btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 12px 0 10px; }
+    .mod-pop button { font: inherit; font-weight: 800; font-size: 14px; padding: 10px; border-radius: 10px; border: 1px solid var(--line); background: rgba(255,255,255,.07); color: var(--text); cursor: pointer; }
+    .mod-pop button:hover { background: rgba(255,255,255,.14); }
+    .mod-pop button.ban { background: rgba(239,68,68,.18); border-color: rgba(239,68,68,.5); color: #fecaca; }
+    .mod-pop .plats { display: flex; gap: 14px; font-size: 13px; font-weight: 700; } .mod-pop .plats label { display: flex; gap: 6px; align-items: center; cursor: pointer; }
+    .mod-pop .x { position: absolute; right: 10px; top: 8px; padding: 2px 8px; background: none; border: 0; font-size: 18px; color: var(--muted); }
+    .demo-side h3 { font-size: clamp(24px, 3vw, 32px); line-height: 1.15; letter-spacing: -.6px; margin: 6px 0 10px; }
+    .demo-side p { color: var(--muted); margin: 0 0 16px; }
+    .log { border-radius: 18px; border: 1px solid var(--line); background: var(--card); padding: 14px; }
+    .log h5 { margin: 0 0 8px; font-size: 14px; display: flex; justify-content: space-between; } .log h5 small { color: var(--muted); font-weight: 600; }
+    .log ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: 14px; max-height: 210px; overflow: hidden; }
+    .log li { padding: 8px 10px; border-radius: 10px; background: rgba(0,0,0,.2); animation: msgIn .25s ease; display: flex; gap: 8px; }
+    .log li em { margin-left: auto; color: var(--muted); font-style: normal; font-size: 12px; white-space: nowrap; }
+    .log .empty { color: var(--muted); font-size: 14px; }
+    .toast { position: absolute; left: 50%; bottom: 52px; transform: translateX(-50%) translateY(10px); background: #10302d; border: 1px solid var(--accent); padding: 8px 14px; border-radius: 999px;
+      font-weight: 700; font-size: 13px; opacity: 0; transition: .2s; z-index: 6; white-space: nowrap; max-width: calc(100% - 20px); overflow: hidden; text-overflow: ellipsis; }
+    .toast.show { opacity: 1; transform: translateX(-50%); }
+
+    /* Yol haritası */
+    .road { margin-top: 30px; }
+    .road svg { width: 100%; height: auto; display: block; overflow: visible; }
+    .road .done { stroke-dasharray: 100; stroke-dashoffset: 100; transition: stroke-dashoffset 2.2s ease; }
+    .road.in .done { stroke-dashoffset: 28; }
+    .steps4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-top: 18px; }
+    @media (max-width: 900px) { .steps4 { grid-template-columns: 1fr 1fr; } } @media (max-width: 520px) { .steps4 { grid-template-columns: 1fr; } }
+    .step4 small { color: var(--accent); font-weight: 800; font-size: 13px; }
+    .step4 h4 { margin: 4px 0 6px; font-size: 18px; } .step4 p { margin: 0 0 10px; color: var(--muted); font-size: 15px; }
+    .step4 .chip { display: inline-block; font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 8px; background: rgba(25,195,184,.12); color: #bff3ee; }
+    .step4.next .chip { background: rgba(255,255,255,.07); color: var(--muted); }
+
+    /* Canlı yayın odası */
+    #canli { display: none; } #canli.on { display: block; }
+    .room { display: grid; grid-template-columns: 1fr 340px; gap: 16px; margin-top: 30px; }
+    @media (max-width: 960px) { .room { grid-template-columns: 1fr; } }
+    .player { position: relative; aspect-ratio: 16 / 9; border-radius: 22px; overflow: hidden; border: 1px solid var(--line); background: radial-gradient(500px 260px at 50% 40%, rgba(145,70,255,.35), transparent 70%), #0b0f12; }
+    .player iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+    .player .gate { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; padding: 20px; }
+    .player .gate img { width: 110px; height: 110px; border-radius: 50%; margin: 0 auto 12px; border: 4px solid #ff3b3b; object-fit: cover; }
+    .player .gate h3 { margin: 0 0 12px; font-size: 22px; }
+    .player .gate button { font: inherit; font-weight: 800; padding: 12px 20px; border-radius: 12px; border: 0; background: #ff3b3b; color: #fff; cursor: pointer; }
+    .player .gate small { display: block; margin-top: 10px; color: var(--muted); font-size: 12px; }
+    .room-chat { border-radius: 22px; border: 1px solid var(--line); background: var(--card); overflow: hidden; min-height: 300px; display: flex; flex-direction: column; }
+    .room-chat iframe { flex: 1; width: 100%; border: 0; min-height: 420px; }
+    .room-chat .rc-empty { margin: auto; padding: 24px; text-align: center; color: var(--muted); }
+    .room-bar { display: flex; align-items: center; gap: 10px; margin-top: 12px; flex-wrap: wrap; }
+    .room-bar .live-dot { padding: 4px 10px; border-radius: 8px; background: #e91916; color: #fff; font-weight: 900; font-size: 12px; }
+    .room-bar a { margin-left: auto; font-weight: 800; color: var(--accent); }
+
+    /* Menüde "Şu an yayında" */
+    .nav-live { display: none; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 999px; background: rgba(233,25,22,.15); border: 1px solid rgba(255,59,59,.6); color: #ffd4d4; font-weight: 800; font-size: 14px; white-space: nowrap; }
+    .nav-live i { width: 9px; height: 9px; border-radius: 50%; background: #ff3b3b; box-shadow: 0 0 0 0 rgba(255,59,59,.7); animation: pulse 1.6s infinite; }
+    @keyframes pulse { 70% { box-shadow: 0 0 0 9px rgba(255,59,59,0); } 100% { box-shadow: 0 0 0 0 rgba(255,59,59,0); } }
+    @media (max-width: 860px) { .nav-live { margin-left: auto; padding: 7px 11px; font-size: 13px; } .nav-live + .nav-admin, .nav-live ~ .burger { margin-left: 8px; } }
+    @media (max-width: 420px) { .nav-live span { display: none; } .nav-live::after { content: "CANLI"; } }
+
+    /* Dev yazı */
+    .bigword { overflow: hidden; text-align: center; font-weight: 900; letter-spacing: -.04em; line-height: .85; font-size: clamp(52px, 12.4vw, 168px); margin: 30px 0 -6px; user-select: none; white-space: nowrap; }
+    .bigword span { color: rgba(255,255,255,.06); } .bigword b { color: var(--accent); font-weight: 900; opacity: .9; }
     .maint { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; text-align: center; padding: 24px;
       background: radial-gradient(600px 400px at 50% 30%, rgba(25,195,184,.25), transparent 70%), var(--bg); }
     .maint img { width: 96px; height: 96px; border-radius: 24px; margin: 0 auto 16px; }
@@ -252,6 +372,7 @@
         <a href="#sss">SSS</a>
         <a href="/iletisim/">İletişim</a>
       </div>
+      <a class="nav-live" id="navLive" target="_blank" rel="noopener"><i></i><span>Şu an yayında</span></a>
       <a class="nav-admin" id="navAdmin" href="/panel/" style="display:none" title="Sadece bu cihazda görünür">⚙️ Panel</a>
       <a class="nav-cta" href="#indir">Ücretsiz indir</a>
       <button class="burger" id="burger" aria-label="Menü">☰</button>
@@ -275,22 +396,94 @@
           <span><svg><use href="#i-check" /></svg>Hesap açmak gerekmez</span>
         </div>
       </div>
-      <div class="phones reveal">
-        <div class="phone a"><img data-img="hero1" src="media/ekran/sohbet.webp" alt="PenguLive sohbet ekranı: Twitch ve Kick alt alta" /></div>
-        <div class="phone b"><img data-img="hero2" src="media/ekran/mod.webp" alt="PenguLive mod araçları: timeout, ban, mesaj sil" /></div>
+      <div class="scene-wrap reveal">
+        <svg class="scene" viewBox="0 0 600 520" role="img" aria-label="Kulaklıklı bir penguen, arkasındaki iki ekranda Twitch ve Kick sohbeti akarken yayın yapıyor">
+  <defs>
+    <linearGradient id="wall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#103a37"/><stop offset="1" stop-color="#0a2624"/></linearGradient>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#14204a"/><stop offset="1" stop-color="#2b2f6b"/></linearGradient>
+    <radialGradient id="lamp" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#19c3b8" stop-opacity=".35"/><stop offset="1" stop-color="#19c3b8" stop-opacity="0"/></radialGradient>
+  </defs>
+  <rect width="600" height="520" rx="34" fill="url(#wall)"/>
+  <circle cx="300" cy="300" r="260" fill="url(#lamp)"/>
+  <!-- pencere -->
+  <g>
+    <rect x="38" y="62" width="140" height="124" rx="12" fill="#0d1f1e"/>
+    <rect x="46" y="70" width="124" height="108" rx="8" fill="url(#sky)"/>
+    <circle cx="130" cy="104" r="18" fill="#fff4c2"/><circle cx="138" cy="98" r="16" fill="url(#sky)"/>
+    <g fill="#fff"><circle class="tw1" cx="66" cy="90" r="1.8"/><circle class="tw2" cx="92" cy="122" r="1.4"/><circle class="tw3" cx="150" cy="150" r="1.6"/><circle class="tw1" cx="72" cy="158" r="1.3"/><circle class="tw2" cx="110" cy="84" r="1.2"/></g>
+    <path d="M108 70v108M46 124h124" stroke="#0d1f1e" stroke-width="6"/>
+  </g>
+  <!-- ışık zinciri -->
+  <path d="M200 26 Q390 92 584 30" stroke="#0d1f1e" stroke-width="2" fill="none"/>
+  <g class="bulbs"><circle cx="232" cy="38" r="5" fill="#ffd166" style="animation-delay:0.0s"/><circle cx="272" cy="50" r="5" fill="#bf94ff" style="animation-delay:0.3s"/><circle cx="312" cy="59" r="5" fill="#53fc18" style="animation-delay:0.6s"/><circle cx="352" cy="64" r="5" fill="#ff7eb6" style="animation-delay:0.9s"/><circle cx="392" cy="66" r="5" fill="#ffd166" style="animation-delay:1.2s"/><circle cx="432" cy="64" r="5" fill="#7ee8df" style="animation-delay:1.5s"/><circle cx="472" cy="58" r="5" fill="#bf94ff" style="animation-delay:1.8s"/><circle cx="512" cy="49" r="5" fill="#53fc18" style="animation-delay:2.1s"/><circle cx="552" cy="38" r="5" fill="#ff7eb6" style="animation-delay:2.4s"/></g>
+  <!-- ekranlar -->
+  <g>
+    <rect x="204" y="110" width="182" height="206" rx="14" fill="#0b0f12" stroke="#2a3138" stroke-width="2"/>
+    <rect x="212" y="118" width="166" height="190" rx="8" fill="#18122b"/>
+    <rect x="212" y="118" width="166" height="22" rx="8" fill="#9146ff"/><rect x="212" y="130" width="166" height="10" fill="#9146ff"/>
+    <text x="222" y="134" font-family="Inter,sans-serif" font-size="12" font-weight="800" fill="#fff">Twitch</text>
+    <clipPath id="cTw"><rect x="212" y="144" width="166" height="160" rx="4"/></clipPath>
+      <g clip-path="url(#cTw)"><g class="scroll" style="animation-duration:7s"><g transform="translate(0 152)"><rect x="222" y="0" width="26" height="7" rx="3.5" fill="#ffd166"/><rect x="254" y="0" width="80" height="7" rx="3.5" fill="#cfe3e1" opacity=".55"/><rect x="222" y="19" width="24" height="7" rx="3.5" fill="#bf94ff"/><rect x="252" y="19" width="98" height="7" rx="3.5" fill="#cfe3e1" opacity=".55"/><rect x="222" y="38" width="33" height="7" rx="3.5" fill="#bf94ff"/><rect x="261" y="38" width="37" height="7" rx="3.5" fill="#cfe3e1" opacity=".55"/><rect x="222" y="57" width="23" height="7" rx="3.5" fill="#ff7eb6"/><rect x="251" y="57" width="41" height="7" rx="3.5" fill="#cfe3e1" opacity=".55"/><rect x="222" y="76" width="35" height="7" rx="3.5" fill="#7ee8df"/><rect x="263" y="76" width="38" height="7" rx="3.5" fill="#cfe3e1" opacity=".55"/><rect x="222" y="95" width="24" height="7" rx="3.5" fill="#ff7eb6"/><rect x="252" y="95" width="100" height="7" rx="3.5" fill="#cfe3e1" opacity=".55"/><rect x="222" y="114" width="23" height="7" rx="3.5" fill="#7ee8df"/><rect x="251" y="114" width="102" height="7" rx="3.5" fill="#cfe3e1" opacity=".55"/><rect x="222" y="133" width="29" height="7" rx="3.5" fill="#bf94ff"/><rect x="257" y="133" width="37" height="7" rx="3.5" fill="#cfe3e1" opacity=".55"/><rect x="222" y="152" width="23" height="7" rx="3.5" fill="#7ee8df"/><rect x="251" y="152" width="58" height="7" rx="3.5" fill="#cfe3e1" opacity=".55"/></g><g transform="translate(0 323)"><rect x="222" y="0" width="26" height="7" rx="3.5" fill="#ffd166"/><rect x="254" y="0" width="80" height="7" rx="3.5" fill="#cfe3e1" opacity=".55"/><rect x="222" y="19" width="24" height="7" rx="3.5" fill="#bf94ff"/><rect x="252" y="19" width="98" height="7" rx="3.5" fill="#cfe3e1" opacity=".55"/><rect x="222" y="38" width="33" height="7" rx="3.5" fill="#bf94ff"/><rect x="261" y="38" width="37" height="7" rx="3.5" fill="#cfe3e1" opacity=".55"/><rect x="222" y="57" width="23" height="7" rx="3.5" fill="#ff7eb6"/><rect x="251" y="57" width="41" height="7" rx="3.5" fill="#cfe3e1" opacity=".55"/><rect x="222" y="76" width="35" height="7" rx="3.5" fill="#7ee8df"/><rect x="263" y="76" width="38" height="7" rx="3.5" fill="#cfe3e1" opacity=".55"/><rect x="222" y="95" width="24" height="7" rx="3.5" fill="#ff7eb6"/><rect x="252" y="95" width="100" height="7" rx="3.5" fill="#cfe3e1" opacity=".55"/><rect x="222" y="114" width="23" height="7" rx="3.5" fill="#7ee8df"/><rect x="251" y="114" width="102" height="7" rx="3.5" fill="#cfe3e1" opacity=".55"/><rect x="222" y="133" width="29" height="7" rx="3.5" fill="#bf94ff"/><rect x="257" y="133" width="37" height="7" rx="3.5" fill="#cfe3e1" opacity=".55"/><rect x="222" y="152" width="23" height="7" rx="3.5" fill="#7ee8df"/><rect x="251" y="152" width="58" height="7" rx="3.5" fill="#cfe3e1" opacity=".55"/></g></g></g>
+    <rect x="390" y="142" width="182" height="206" rx="14" fill="#0b0f12" stroke="#2a3138" stroke-width="2"/>
+    <rect x="398" y="150" width="166" height="190" rx="8" fill="#0d1a0d"/>
+    <rect x="398" y="150" width="166" height="22" rx="8" fill="#53fc18"/><rect x="398" y="162" width="166" height="10" fill="#53fc18"/>
+    <text x="408" y="166" font-family="Inter,sans-serif" font-size="12" font-weight="800" fill="#062306">Kick</text>
+    <clipPath id="cKk"><rect x="398" y="176" width="166" height="160" rx="4"/></clipPath>
+      <g clip-path="url(#cKk)"><g class="scroll" style="animation-duration:7s"><g transform="translate(0 184)"><rect x="408" y="0" width="31" height="7" rx="3.5" fill="#9be15d"/><rect x="445" y="0" width="83" height="7" rx="3.5" fill="#cfe3e1" opacity=".55"/><rect x="408" y="19" width="39" height="7" rx="3.5" fill="#9be15d"/><rect x="453" y="19" width="45" height="7" rx="3.5" fill="#cfe3e1" opacity=".55"/><rect x="408" y="38" width="39" height="7" rx="3.5" fill="#ffd166"/><rect x="453" y="38" width="53" height="7" rx="3.5" fill="#cfe3e1" opacity=".55"/><rect x="408" y="57" width="40" height="7" rx="3.5" fill="#53fc18"/><rect x="454" y="57" width="66" height="7" rx="3.5" fill="#cfe3e1" opacity=".55"/><rect x="408" y="76" width="33" height="7" rx="3.5" fill="#9be15d"/><rect x="447" y="76" width="42" height="7" rx="3.5" fill="#cfe3e1" opacity=".55"/><rect x="408" y="95" width="40" height="7" rx="3.5" fill="#53fc18"/><rect x="454" y="95" width="33" height="7" rx="3.5" fill="#cfe3e1" opacity=".55"/><rect x="408" y="114" width="37" height="7" rx="3.5" fill="#9be15d"/><rect x="451" y="114" width="84" height="7" rx="3.5" fill="#cfe3e1" opacity=".55"/><rect x="408" y="133" width="36" height="7" rx="3.5" fill="#ffd166"/><rect x="450" y="133" width="88" height="7" rx="3.5" fill="#cfe3e1" opacity=".55"/><rect x="408" y="152" width="31" height="7" rx="3.5" fill="#ffd166"/><rect x="445" y="152" width="61" height="7" rx="3.5" fill="#cfe3e1" opacity=".55"/></g><g transform="translate(0 355)"><rect x="408" y="0" width="31" height="7" rx="3.5" fill="#9be15d"/><rect x="445" y="0" width="83" height="7" rx="3.5" fill="#cfe3e1" opacity=".55"/><rect x="408" y="19" width="39" height="7" rx="3.5" fill="#9be15d"/><rect x="453" y="19" width="45" height="7" rx="3.5" fill="#cfe3e1" opacity=".55"/><rect x="408" y="38" width="39" height="7" rx="3.5" fill="#ffd166"/><rect x="453" y="38" width="53" height="7" rx="3.5" fill="#cfe3e1" opacity=".55"/><rect x="408" y="57" width="40" height="7" rx="3.5" fill="#53fc18"/><rect x="454" y="57" width="66" height="7" rx="3.5" fill="#cfe3e1" opacity=".55"/><rect x="408" y="76" width="33" height="7" rx="3.5" fill="#9be15d"/><rect x="447" y="76" width="42" height="7" rx="3.5" fill="#cfe3e1" opacity=".55"/><rect x="408" y="95" width="40" height="7" rx="3.5" fill="#53fc18"/><rect x="454" y="95" width="33" height="7" rx="3.5" fill="#cfe3e1" opacity=".55"/><rect x="408" y="114" width="37" height="7" rx="3.5" fill="#9be15d"/><rect x="451" y="114" width="84" height="7" rx="3.5" fill="#cfe3e1" opacity=".55"/><rect x="408" y="133" width="36" height="7" rx="3.5" fill="#ffd166"/><rect x="450" y="133" width="88" height="7" rx="3.5" fill="#cfe3e1" opacity=".55"/><rect x="408" y="152" width="31" height="7" rx="3.5" fill="#ffd166"/><rect x="445" y="152" width="61" height="7" rx="3.5" fill="#cfe3e1" opacity=".55"/></g></g></g>
+  </g>
+  <!-- CANLI tabelası -->
+  <g class="neon">
+    <rect x="424" y="84" width="112" height="40" rx="10" fill="#1a0a0a" stroke="#ff4d4d" stroke-width="2.5"/>
+    <circle cx="446" cy="104" r="6" fill="#ff4d4d"/>
+    <text x="458" y="110" font-family="Inter,sans-serif" font-size="17" font-weight="900" fill="#ff6b6b" letter-spacing="1.5">CANLI</text>
+  </g>
+  <!-- uçuşan sohbet balonları -->
+  <g class="bub b1"><rect x="150" y="250" width="46" height="26" rx="13" fill="#9146ff"/><text x="173" y="268" text-anchor="middle" font-family="Inter,sans-serif" font-size="12" font-weight="800" fill="#fff">GG</text></g>
+  <g class="bub b2"><rect x="476" y="270" width="40" height="26" rx="13" fill="#53fc18"/><text x="496" y="288" text-anchor="middle" font-size="13">💚</text></g>
+  <g class="bub b3"><rect x="120" y="300" width="58" height="26" rx="13" fill="#19c3b8"/><text x="149" y="318" text-anchor="middle" font-family="Inter,sans-serif" font-size="12" font-weight="800" fill="#032b28">selam!</text></g>
+  <!-- bitki -->
+  <g><ellipse cx="560" cy="380" rx="10" ry="26" fill="#2fa36b" transform="rotate(-20 560 380)"/><ellipse cx="578" cy="384" rx="9" ry="22" fill="#38c27d" transform="rotate(22 578 384)"/><ellipse cx="568" cy="372" rx="8" ry="24" fill="#47d38c"/><path d="M548 400h40l-6 36h-28z" fill="#c86b3c"/></g>
+  <!-- penguen -->
+  <g class="pengu">
+    <ellipse cx="300" cy="420" rx="96" ry="112" fill="#1c2633"/>
+    <ellipse cx="300" cy="432" rx="64" ry="88" fill="#f4f1ea"/>
+    <g class="flip"><ellipse cx="404" cy="352" rx="18" ry="46" fill="#1c2633" transform="rotate(38 404 352)"/></g>
+    <circle cx="300" cy="300" r="72" fill="#1c2633"/>
+    <circle cx="276" cy="306" r="34" fill="#f4f1ea"/><circle cx="324" cy="306" r="34" fill="#f4f1ea"/><ellipse cx="300" cy="328" rx="50" ry="30" fill="#f4f1ea"/>
+    <g class="eyes"><circle cx="280" cy="300" r="9" fill="#111"/><circle cx="320" cy="300" r="9" fill="#111"/><circle cx="283" cy="297" r="3" fill="#fff"/><circle cx="323" cy="297" r="3" fill="#fff"/></g>
+    <ellipse cx="262" cy="324" rx="9" ry="5" fill="#ff9aa8" opacity=".65"/><ellipse cx="338" cy="324" rx="9" ry="5" fill="#ff9aa8" opacity=".65"/>
+    <path d="M287 318 Q300 311 313 318 Q300 336 287 318Z" fill="#ffa531"/>
+    <path d="M232 300 A68 68 0 0 1 368 300" stroke="#19c3b8" stroke-width="10" fill="none" stroke-linecap="round"/>
+    <rect x="220" y="284" width="22" height="42" rx="9" fill="#19c3b8"/><rect x="358" y="284" width="22" height="42" rx="9" fill="#19c3b8"/>
+    <path d="M232 322 Q238 350 272 344" stroke="#19c3b8" stroke-width="5" fill="none" stroke-linecap="round"/><circle cx="275" cy="343" r="6" fill="#0e8f8a"/>
+  </g>
+  <!-- masa -->
+  <rect x="18" y="444" width="564" height="76" rx="12" fill="#5e3d2a"/>
+  <rect x="18" y="438" width="564" height="14" rx="7" fill="#8a5a3d"/>
+  <ellipse cx="214" cy="430" rx="20" ry="44" fill="#1c2633" transform="rotate(62 214 430)"/>
+  <!-- telefon (sehpada) -->
+  <g><rect x="120" y="372" width="44" height="74" rx="8" fill="#0b0f12" stroke="#2a3138" stroke-width="2"/><rect x="125" y="380" width="34" height="58" rx="4" fill="#0a2928"/>
+    <rect x="128" y="384" width="28" height="12" rx="2" fill="#9146ff" opacity=".8"/><rect x="128" y="400" width="28" height="12" rx="2" fill="#53fc18" opacity=".8"/><rect x="128" y="416" width="20" height="5" rx="2.5" fill="#cfe3e1" opacity=".5"/><rect x="128" y="425" width="24" height="5" rx="2.5" fill="#cfe3e1" opacity=".5"/>
+    <path d="M132 446l-8 0 6-10M152 446l8 0-6-10" stroke="#2a3138" stroke-width="3" fill="none"/></g>
+  <!-- kupa -->
+  <g><rect x="446" y="404" width="38" height="36" rx="7" fill="#19c3b8"/><path d="M484 412h7a8 8 0 0 1 0 16h-7" stroke="#19c3b8" stroke-width="5" fill="none"/>
+    <g class="steam" stroke="#cfe3e1" stroke-width="3" fill="none" stroke-linecap="round" opacity=".6"><path d="M456 396q-6-8 0-16t0-16"/><path d="M472 396q-6-8 0-16t0-16"/></g></g>
+</svg>
         <div class="floater f2"><span class="dot" style="background:var(--twitch)"></span>Twitch <span class="dot" style="background:var(--kick)"></span>Kick</div>
         <div class="floater f1">🛡️ Tek dokunuşla timeout</div>
       </div>
     </div>
   </header>
 
-  <section style="padding-top:10px">
+  <div class="marquee" aria-hidden="true"><div class="m-in"><span>TWITCH + KICK TEK EKRANDA</span><span>TEK DOKUNUŞLA MOD</span><span>TELEFONDAN YAYIN</span><span>TAMAMEN ÜCRETSİZ</span><span>REKLAM YOK</span><span>ŞİFREN BİZE GELMEZ</span><span>TWITCH + KICK TEK EKRANDA</span><span>TEK DOKUNUŞLA MOD</span><span>TELEFONDAN YAYIN</span><span>TAMAMEN ÜCRETSİZ</span><span>REKLAM YOK</span><span>ŞİFREN BİZE GELMEZ</span></div></div>
+
+  <section style="padding-top:40px">
     <div class="wrap">
       <div class="stats reveal">
-        <div class="stat"><b>2 → 1</b><span>Twitch + Kick tek ekranda</span></div>
-        <div class="stat"><b>1 dokunuş</b><span>Timeout, ban, mesaj silme</span></div>
-        <div class="stat"><b>3 cihaz</b><span>Android, iPhone ve PC</span></div>
-        <div class="stat"><b>0 ₺</b><span>Tamamen ücretsiz</span></div>
+        <div class="stat"><b data-count="2" data-suf=" → 1">2 → 1</b><span>Twitch + Kick tek ekranda</span></div>
+        <div class="stat"><b data-count="1" data-suf=" dokunuş">1 dokunuş</b><span>Timeout, ban, mesaj silme</span></div>
+        <div class="stat"><b data-count="3" data-suf=" cihaz">3 cihaz</b><span>Android, iPhone ve PC</span></div>
+        <div class="stat"><b data-count="100" data-pre="%">%100</b><span>Ücretsiz, reklamsız</span></div>
       </div>
     </div>
   </section>
@@ -298,7 +491,7 @@
   <section id="ozellikler">
     <div class="wrap">
       <div class="center reveal">
-        <div class="kicker">Özellikler</div>
+        <div class="kicker">Neler yapabiliyor?</div>
         <h2>Yayında ihtiyacın olan her şey</h2>
         <p class="sub">Sekme sekme dolaşmaya son. Sohbet, modlama ve yayın tek uygulamada.</p>
       </div>
@@ -306,7 +499,7 @@
       <div class="feature reveal" style="--glowc: var(--twitch)">
         <div class="f-media"><div class="phone"><img loading="lazy" data-img="f_sohbet" src="media/ekran/sohbet.webp" alt="Twitch ve Kick sohbeti alt alta" /></div></div>
         <div class="f-text">
-          <div class="kicker">Sohbet</div>
+          <div class="kicker">Sohbet hiç bu kadar rahat olmamıştı</div>
           <h3>İki platform, tek sohbet ekranı</h3>
           <p>Kanal adını yaz; Twitch ve Kick sohbeti alt alta ya da sekmeli açılsın. Platformların kendi sohbeti olduğu için her şey tanıdık görünür.</p>
           <ul class="checks">
@@ -320,7 +513,7 @@
       <div class="feature rev reveal" style="--glowc: #ff5a5a">
         <div class="f-media"><div class="phone"><img loading="lazy" data-img="f_mod" src="media/ekran/mod.webp" alt="Mod araçları" /></div></div>
         <div class="f-text">
-          <div class="kicker">Moderatör araçları</div>
+          <div class="kicker">Modlar için hız demek</div>
           <h3>İsme dokun, gerisi tek tuş</h3>
           <p>Bir kullanıcının adına dokun; timeout, ban ya da mesaj silme aynı anda Twitch ve Kick'e gitsin. Kişinin daha önce kaç ceza aldığını da gör.</p>
           <ul class="checks">
@@ -334,7 +527,7 @@
       <div class="feature reveal" style="--glowc: var(--kick)">
         <div class="f-media"><div class="land"><img loading="lazy" data-img="f_yayin" src="media/ekran/yayin.webp" alt="Telefondan yayın ekranı" /></div></div>
         <div class="f-text">
-          <div class="kicker">Mobil yayın</div>
+          <div class="kicker">Bilgisayar şart değil</div>
           <h3>Telefonundan canlı yayın</h3>
           <p>Twitch'e, Kick'e ya da Restream'e telefonundan yayın aç. Yayın sırasında iki sohbet de ekranda, sesin gidiyor mu anında gör.</p>
           <ul class="checks">
@@ -356,10 +549,59 @@
     </div>
   </section>
 
+  <section id="dene">
+    <div class="wrap">
+      <div class="center reveal">
+        <div class="kicker">İndirmeden önce bir dene</div>
+        <h2>Sohbet akıyor, mod sensin</h2>
+        <p class="sub">Aşağıdaki sohbetlerde bir kullanıcının <b>adına tıkla</b>. Timeout, ban ya da mesaj silme; Twitch ve Kick'e aynı anda.</p>
+      </div>
+      <div class="demo reveal">
+        <div class="app" id="demoApp">
+          <div class="app-top"><img src="media/icon.png" alt="" />PenguLive <span class="ch"><span class="rec" style="display:inline-block;margin-right:6px"></span>demo_kanal · canlı</span></div>
+          <div class="panes">
+            <div class="pane"><h5><i style="background:var(--twitch)"></i>Twitch</h5><div class="msgs" id="dmTw"></div></div>
+            <div class="pane"><h5><i style="background:var(--kick)"></i>Kick</h5><div class="msgs" id="dmKk"></div></div>
+          </div>
+          <div class="hintbar"><span class="pt">👆</span> Bir isme tıkla · Bu bir deneme, kimseye gerçekten ceza gitmez 🙂</div>
+          <div class="mod-pop" id="modPop" role="dialog" aria-label="Mod işlemi">
+            <button class="x" id="mpX" aria-label="Kapat">×</button>
+            <h4 id="mpName">kullanıcı</h4><small id="mpSicil">📋 Temiz sicil</small>
+            <div class="btns"><button data-m="1dk">⏱️ 1 dk</button><button data-m="10dk">⏱️ 10 dk</button><button data-m="sil">🗑️ Mesajları sil</button><button class="ban" data-m="ban">⛔ Ban</button></div>
+            <div class="plats"><label><input type="checkbox" id="mpTw" checked /> Twitch</label><label><input type="checkbox" id="mpKk" checked /> Kick</label></div>
+          </div>
+          <div class="toast" id="dmToast"></div>
+        </div>
+        <div class="demo-side">
+          <div class="kicker">Gerçek uygulamada da böyle</div>
+          <h3>İsme dokun, gerisi tek tuş.</h3>
+          <p>Kişinin daha önce kaç ceza aldığını gör, cezayı iki platforma birden at. Yanlışlıkla mı oldu? Mod log'dan tek tuşla geri al.</p>
+          <div class="log"><h5>🛡️ Mod log <small>bu oturum</small></h5><ul id="dmLog"><li class="empty">Henüz işlem yok. Sohbette bir isme tıkla.</li></ul></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="canli">
+    <div class="wrap">
+      <div class="reveal in">
+        <div class="kicker">Kapı açık, sohbet hazır</div>
+        <h2 id="roomTitle">Şu an yayında</h2>
+      </div>
+      <div class="room">
+        <div>
+          <div class="player" id="player"><div class="gate"><div><img id="roomImg" alt="" /><h3 id="roomName"></h3><button id="roomPlay" type="button">▶ Canlı yayını aç</button><small id="roomNote">Tıklayınca yayıncının oynatıcısı açılır. Ses kapalı başlar.</small></div></div></div>
+          <div class="room-bar"><span class="live-dot">● CANLI</span><b id="roomViewers"></b><a id="roomLink" target="_blank" rel="noopener">Kanala git ↗</a></div>
+        </div>
+        <div class="room-chat" id="roomChat"><div class="rc-empty">💬 Yayını açınca sohbet burada görünür.</div></div>
+      </div>
+    </div>
+  </section>
+
   <section id="yayincilar">
     <div class="wrap">
       <div class="center reveal">
-        <div class="kicker">Partnerlerimiz</div>
+        <div class="kicker">Onlar zaten kullanıyor</div>
         <h2>Yayıncılarımız</h2>
         <p class="sub">PenguLive'ı tercih eden yayıncılar.</p>
       </div>
@@ -371,10 +613,34 @@
     </div>
   </section>
 
+  <section id="yol">
+    <div class="wrap">
+      <div class="reveal">
+        <div class="kicker">Daha yolun başındayız</div>
+        <h2>Küçük bir fikir,<br />koca bir yol.</h2>
+      </div>
+      <div class="road" id="road">
+        <svg viewBox="0 0 1000 130" aria-hidden="true">
+          <defs><symbol id="i-pengu" viewBox="0 0 64 64"><ellipse cx="32" cy="38" rx="20" ry="24" fill="#1c2633"/><ellipse cx="32" cy="41" rx="13" ry="18" fill="#f4f1ea"/><circle cx="32" cy="20" r="15" fill="#1c2633"/><circle cx="27" cy="22" r="7" fill="#f4f1ea"/><circle cx="37" cy="22" r="7" fill="#f4f1ea"/><circle cx="28" cy="21" r="2.2" fill="#111"/><circle cx="36" cy="21" r="2.2" fill="#111"/><path d="M29 26q3-2 6 0-3 4-6 0z" fill="#ffa531"/><path d="M18 20a14 14 0 0 1 28 0" stroke="#19c3b8" stroke-width="3" fill="none"/><ellipse cx="25" cy="61" rx="6" ry="2.5" fill="#ffa531"/><ellipse cx="39" cy="61" rx="6" ry="2.5" fill="#ffa531"/></symbol></defs>
+          <path id="roadPath" d="M20 84 C 180 24, 330 124, 500 74 S 820 34, 980 74" stroke="#14302e" stroke-width="22" fill="none" stroke-linecap="round"/>
+          <path class="done" d="M20 84 C 180 24, 330 124, 500 74 S 820 34, 980 74" pathLength="100" stroke="#19c3b8" stroke-width="22" fill="none" stroke-linecap="round"/>
+          <path d="M20 84 C 180 24, 330 124, 500 74 S 820 34, 980 74" pathLength="100" stroke="#fff" stroke-opacity=".55" stroke-width="2" stroke-dasharray="1.4 1.6" fill="none"/>
+          <g id="roadPengu"><use href="#i-pengu" x="-26" y="-58" width="52" height="52"/><animateMotion id="pgMove" dur="2.2s" begin="indefinite" fill="freeze" keyPoints="0;0.72" keyTimes="0;1" calcMode="linear"><mpath href="#roadPath"/></animateMotion></g>
+        </svg>
+        <div class="steps4">
+          <div class="step4 reveal"><small>İlk adım</small><h4>Bilgisayarda başladı</h4><p>Twitch ve Kick sohbeti tek pencerede. Mod araçları ilk günden beri var.</p><span class="chip">✓ PC uygulaması</span></div>
+          <div class="step4 reveal"><small>Sonra</small><h4>Telefona geldi</h4><p>Android ve iPhone uygulaması; mod log, sicil ve telefondan yayın.</p><span class="chip">✓ Android · iPhone</span></div>
+          <div class="step4 reveal"><small>Aralık 2026</small><h4>Mağazalara gönderildi</h4><p>App Store ve Google Play incelemesi, yeni sitemiz pengulive.com.</p><span class="chip">⏳ İncelemede</span></div>
+          <div class="step4 next reveal"><small>Sırada</small><h4>Senin fikrin</h4><p>Yeni özellikleri sizden gelen önerilerle seçiyoruz.</p><a class="chip" href="/iletisim/">💡 Öneri gönder →</a></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
   <section id="indir">
     <div class="wrap">
       <div class="center reveal">
-        <div class="kicker">İndir</div>
+        <div class="kicker">Hadi başlayalım</div>
         <h2>Her cihazda PenguLive</h2>
         <p class="sub">Ücretsiz. Kurduktan sonra güncellemeler kendiliğinden gelir.</p>
       </div>
@@ -414,7 +680,7 @@
   <section id="sss">
     <div class="wrap">
       <div class="center reveal">
-        <div class="kicker">SSS</div>
+        <div class="kicker">Aklına takılanlar</div>
         <h2>Sık sorulanlar</h2>
       </div>
       <div class="faq reveal">
@@ -466,6 +732,7 @@
           <a href="gizlilik/#veri-silme">Verilerimi sil</a>
         </div>
       </div>
+      <div class="bigword" aria-hidden="true"><span>PENGU</span><b>LIVE</b></div>
       <div class="legal">© 2026 PenguLive · Twitch, Twitch Interactive Inc.'in; Kick, Kick Streaming Pty Ltd'nin markasıdır. PenguLive bu şirketlerle bağlantılı değildir.</div>
     </div>
   </footer>
@@ -510,6 +777,84 @@
       fetch('/api/site_hit', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ p_kind: 'view', p_new: first }), keepalive: true }).catch(function () {});
     })();
 
+    // Sayılar ekrana gelince sayarak dolar
+    (function () {
+      var els = document.querySelectorAll('[data-count]');
+      function run(el) {
+        var to = Number(el.dataset.count), pre = el.dataset.pre || '', suf = el.dataset.suf || '', t0 = null, dur = to > 10 ? 1400 : 700;
+        (function step(t) { if (!t0) t0 = t; var k = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - k, 3);
+          el.textContent = pre + Math.round(to * e) + suf; if (k < 1) requestAnimationFrame(step); })(performance.now());
+      }
+      if (!('IntersectionObserver' in window)) return;
+      var o = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { run(e.target); o.unobserve(e.target); } }); }, { threshold: .6 });
+      els.forEach(function (el) { el.textContent = (el.dataset.pre || '') + '0' + (el.dataset.suf || ''); o.observe(el); });
+    })();
+
+    // Yol haritası: yol dolar, penguen yürür
+    (function () {
+      var road = document.getElementById('road'), mv = document.getElementById('pgMove');
+      if (!road) return;
+      var go = function () { road.classList.add('in'); try { mv.beginElement(); } catch (e) {} };
+      if (!('IntersectionObserver' in window)) return go();
+      var o = new IntersectionObserver(function (es) { if (es[0].isIntersecting) { go(); o.disconnect(); } }, { threshold: .4 });
+      o.observe(road);
+    })();
+
+    // Uygulamayı dene: sahte Twitch / Kick sohbeti ve mod araçları (hiçbir yere bir şey gönderilmez)
+    (function () {
+      var tw = document.getElementById('dmTw'), kk = document.getElementById('dmKk'), app = document.getElementById('demoApp');
+      if (!tw) return;
+      var NAMES = ['kahvesever', 'gececi_kus', 'turbo_kedi', 'baklava42', 'tostcu_ayi', 'sessiz_okur', 'mor_bulut', 'kral_cay', 'uykusuz_06', 'pixel_pengu', 'simit_ve_cay', 'yesil_isik'];
+      var SPAM = ['spamci_bot', 'BEDAVATAKIPCI'];
+      var COL = ['#bf94ff', '#ff7eb6', '#ffd166', '#7ee8df', '#53fc18', '#9be15d', '#ff9f43', '#74b9ff'];
+      var TXT = ['selam herkese 👋', 'GG', 'bu yayın efsane', 'sesin geliyor 👍', '😂😂😂', 'hadi bir tur daha', 'bugün kategori ne?', 'ilk defa izliyorum, selam', '❤️❤️', 'oha', 'bu müzik ne?', 'yarın da yayın var mı?', 'KEKW', 'takipteyiz 💜', "Kick'ten selamlar 💚", 'hahaha', 'efsane an', 'biri klip alsın!', 'mod abi çay ister misin ☕'];
+      var SPAMTXT = ['BEDAVA TAKİPÇİ → spam.link', 'AAAAAAAAAAAAAAAAAAAA', 'bana gelin bana gelin bana gelin'];
+      var color = {}, sicil = {}, banned = {}, n = 0, timer = null, who = null;
+      NAMES.concat(SPAM).forEach(function (x, i) { color[x] = COL[i % COL.length]; sicil[x] = SPAM.indexOf(x) >= 0 ? { t: 2, b: 0 } : { t: i % 4 === 0 ? 1 : 0, b: 0 }; });
+      function add(box) {
+        var spam = Math.random() < .14, name = spam ? SPAM[Math.floor(Math.random() * SPAM.length)] : NAMES[Math.floor(Math.random() * NAMES.length)];
+        if (banned[name]) return;
+        var t = spam ? SPAMTXT[Math.floor(Math.random() * SPAMTXT.length)] : TXT[Math.floor(Math.random() * TXT.length)];
+        var d = document.createElement('div'); d.className = 'msg'; d.dataset.u = name;
+        d.innerHTML = '<b style="color:' + color[name] + '">' + name + '</b>: <span></span>'; d.querySelector('span').textContent = t;
+        box.appendChild(d); while (box.children.length > 30) box.removeChild(box.firstChild);
+      }
+      function tick() { add(Math.random() < .5 ? tw : kk); }
+      function start() { if (!timer) timer = setInterval(tick, 900); }
+      function stop() { clearInterval(timer); timer = null; }
+      for (var i = 0; i < 9; i++) { add(tw); add(kk); }
+      if ('IntersectionObserver' in window) new IntersectionObserver(function (es) { es[0].isIntersecting && !document.hidden ? start() : stop(); }).observe(app); else start();
+      var pop = document.getElementById('modPop'), toastT;
+      function toast(t) { var el = document.getElementById('dmToast'); el.textContent = t; el.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(function () { el.classList.remove('show'); }, 2600); }
+      app.addEventListener('click', function (e) {
+        var b = e.target.closest('.msg b'); if (!b) return;
+        who = b.closest('.msg').dataset.u; var sc = sicil[who];
+        document.getElementById('mpName').textContent = who;
+        document.getElementById('mpName').style.color = color[who];
+        document.getElementById('mpSicil').textContent = sc.t || sc.b ? '📋 Sicil: ' + sc.t + ' timeout · ' + sc.b + ' ban' : '📋 Temiz sicil';
+        pop.classList.add('open'); stop();
+      });
+      function close() { pop.classList.remove('open'); start(); }
+      document.getElementById('mpX').onclick = close;
+      pop.querySelectorAll('[data-m]').forEach(function (btn) {
+        btn.onclick = function () {
+          var m = btn.dataset.m, pt = [document.getElementById('mpTw').checked ? 'Twitch' : '', document.getElementById('mpKk').checked ? 'Kick' : ''].filter(Boolean);
+          if (!pt.length) return toast('En az bir platform seç');
+          app.querySelectorAll('.msg').forEach(function (x) {
+            if (x.dataset.u !== who) return;
+            var onTw = x.parentNode === tw; if ((onTw && pt.indexOf('Twitch') < 0) || (!onTw && pt.indexOf('Kick') < 0)) return;
+            if (m === 'sil') { x.classList.add('del'); x.querySelector('span').textContent = '<mesaj silindi>'; } else x.classList.add('gone');
+          });
+          if (m === 'ban') { banned[who] = 1; sicil[who].b++; } else if (m !== 'sil') sicil[who].t++;
+          var label = { '1dk': '⏱️ 1 dk timeout', '10dk': '⏱️ 10 dk timeout', 'ban': '⛔ Ban', 'sil': '🗑️ Mesajlar silindi' }[m];
+          var log = document.getElementById('dmLog'), e1 = log.querySelector('.empty'); if (e1) e1.remove();
+          var li = document.createElement('li'); li.innerHTML = '<span></span><em>' + pt.join(' + ') + ' · şimdi</em>'; li.querySelector('span').textContent = label + ' · ' + who;
+          log.insertBefore(li, log.firstChild); while (log.children.length > 6) log.removeChild(log.lastChild);
+          toast('✅ ' + label + ' → ' + who + ' (' + pt.join(' + ') + ')');
+          close();
+        };
+      });
+    })();
     // Yayıncı vitrini
     (function () {
       var track = document.getElementById('pTrack');
@@ -523,7 +868,8 @@
                '<div class="p-name">' + esc(y.ad) + '</div>' + (y.isim ? '<div class="p-real">' + esc(y.isim) + '</div>' : '') + '</a>' +
                '<div class="p-links">' + l + '</div></div>';
       }
-      function show(list) { track.innerHTML = list.map(card).join(''); }
+      var LIST = [];
+      function show(list) { LIST = list || []; track.innerHTML = LIST.map(card).join(''); }
       // Vitrin ve bakım modu kontrol panelinden (pengulive.com/panel) yönetilir; sunucuya ulaşılamazsa yedek liste
       fetch('/api/site_status', { method: 'POST', body: '{}' }).then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (d) {
         if (d.maintenance) maint(d.message);
@@ -540,6 +886,7 @@
       // Şu an yayında olanlar: fotoğrafın üstünde kırmızı CANLI yazısı, en başa alınır (Twitch / Kick'ten, 1,5 dakikada bir yenilenir)
       function live() {
         fetch('/api/site_live', { method: 'POST', body: '{}' }).then(function (r) { return r.ok ? r.json() : {}; }).then(function (d) {
+          liveExtras(d);
           track.querySelectorAll('.p-item').forEach(function (it) {
             var v = d[it.dataset.id], old = it.querySelector('.p-live');
             if (old) old.remove();
@@ -557,6 +904,35 @@
         }).catch(function () {});
       }
       setInterval(function () { if (!document.hidden) live(); }, 90000);
+      // Menüdeki "Şu an yayında" tuşu ve canlı yayın odası
+      var roomFor = null;
+      function liveExtras(d) {
+        var y = null, v = null;
+        LIST.some(function (x) { if (d[x.id]) { y = x; v = d[x.id]; return true; } return false; });
+        var nl = document.getElementById('navLive'), sec = document.getElementById('canli');
+        if (!y) { nl.style.display = 'none'; sec.classList.remove('on'); roomFor = null; return; }
+        var tw = v.twitch !== null && y.twitch, url = tw ? 'https://www.twitch.tv/' + y.twitch : 'https://kick.com/' + y.kick;
+        var n = (v.twitch || 0) + (v.kick || 0);
+        nl.href = url; nl.style.display = 'inline-flex'; nl.title = y.ad + ' şu an yayında';
+        nl.querySelector('span').textContent = y.ad + ' yayında';
+        sec.classList.add('on');
+        document.getElementById('roomTitle').textContent = y.ad + ' şu an yayında';
+        document.getElementById('roomViewers').textContent = n ? n.toLocaleString('tr-TR') + ' izleyici' : '';
+        var ln = document.getElementById('roomLink'); ln.href = url; ln.textContent = (tw ? 'Twitch' : 'Kick') + "'te izle ↗";
+        if (roomFor === y.id) return;
+        roomFor = y.id;
+        var img = document.getElementById('roomImg'); if (y.foto) { img.src = y.foto; img.style.display = ''; } else img.style.display = 'none';
+        document.getElementById('roomName').textContent = y.ad;
+        document.getElementById('roomPlay').onclick = function () {
+          var host = location.hostname, f = document.createElement('iframe');
+          f.allow = 'autoplay; fullscreen'; f.allowFullscreen = true;
+          f.src = tw ? 'https://player.twitch.tv/?channel=' + encodeURIComponent(y.twitch) + '&parent=' + host + '&muted=true' : 'https://player.kick.com/' + encodeURIComponent(y.kick) + '?muted=true&autoplay=true';
+          var pl = document.getElementById('player'); pl.innerHTML = ''; pl.appendChild(f);
+          var rc = document.getElementById('roomChat');
+          if (tw) { rc.innerHTML = ''; var c = document.createElement('iframe'); c.src = 'https://www.twitch.tv/embed/' + encodeURIComponent(y.twitch) + '/chat?parent=' + host + '&darkpopout'; rc.appendChild(c); }
+          else rc.innerHTML = '<div class="rc-empty">💬 Kick sohbeti burada açılamıyor.<br><br><a style="color:var(--kick);font-weight:800" target="_blank" rel="noopener" href="https://kick.com/popout/' + esc(y.kick) + '/chat">Sohbete katıl ↗</a></div>';
+        };
+      }
       // Mağaza kartları: uygulamalar yayınlanınca panelden açılır
       function stores(st) {
         function on(id, url, btn, text) {

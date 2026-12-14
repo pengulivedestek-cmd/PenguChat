@@ -62,3 +62,10 @@ footer { border-top: 1px solid var(--line); margin-top: 20px; padding: 30px 0 40
 .admin-bar { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: 90; padding: 10px 16px; border-radius: 999px;
   background: #7f1d1d; border: 1px solid #ef4444; color: #fff; font-weight: 700; font-size: 14px; box-shadow: 0 10px 30px rgba(0,0,0,.4); text-align: center; width: max-content; max-width: calc(100% - 32px); }
 @media (max-width: 600px) { .admin-bar { border-radius: 16px; font-size: 13px; } }
+
+.nav-live { display: none; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 999px; background: rgba(233,25,22,.15); border: 1px solid rgba(255,59,59,.6); color: #ffd4d4; font-weight: 800; font-size: 14px; white-space: nowrap; }
+.nav-live i { width: 9px; height: 9px; border-radius: 50%; background: #ff3b3b; animation: plpulse 1.6s infinite; }
+@keyframes plpulse { 70% { box-shadow: 0 0 0 9px rgba(255,59,59,0); } 0% { box-shadow: 0 0 0 0 rgba(255,59,59,.7); } }
+@media (max-width: 860px) { .nav-live { margin-left: auto; padding: 7px 11px; font-size: 13px; } .nav-live ~ .nav-admin, .nav-live ~ .burger { margin-left: 8px; } }
+@media (max-width: 420px) { .nav-live span { display: none; } .nav-live::after { content: "CANLI"; } }
+.kicker { font-family: Caveat, cursive; font-size: 26px; font-weight: 700; letter-spacing: 0; text-transform: none; color: #7ee8df; }
