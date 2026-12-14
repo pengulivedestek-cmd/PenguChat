@@ -1,18 +1,10 @@
-Tarih: 2026-12-14T15:55Z
-Sonuç: failure
+Tarih: 2026-12-14T15:58Z
+Sonuç: success
 Asıl sunucu: https://pengulive.pengulive-destek.workers.dev
 Deneme sunucusu: https://pengulive-dev.pengulive-destek.workers.dev
 Bilgisayarda test: 107 geçti, 0 hata
-Sunucuda test: 93 geçti, 8 hata
-FAIL onaylandi
-FAIL get_reports
-FAIL get_log
-FAIL my_roles
-FAIL list_roles
-FAIL role_reports ok
-FAIL role_set_status
-FAIL role_mod_log
-Asıl sunucu cevabı: 
+Sunucuda test: 101 geçti, 0 hata
+Asıl sunucu cevabı: {"maintenance":false,"message":"","eta":"","announcement":"","announcement_at":null}
 Yönetici şifresi: var
 Gmail uygulama şifresi: var
 Mail denemesi: yapılmadı
