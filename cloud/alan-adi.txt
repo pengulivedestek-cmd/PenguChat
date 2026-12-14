@@ -1,0 +1,4 @@
+Tarih: 2026-12-14T09:34:22Z
+Alan adı (zone): {"ok":true,"adet":1,"durum":"active","err":[]}
+Site: 200 www: 000
+Bağlı adresler: [{"ad":"pengulive.com","durum":"active","dogrulama":"active","hata":null}]
