@@ -96,3 +96,13 @@ body.in-maint { overflow: hidden; min-height: 100vh; min-height: 100lvh; }
 :root[data-theme="light"] .nav-live { color: #b91c1c; background: rgba(233,25,22,.08); }
 :root[data-theme="light"] .btn { background: #fff; }
 :root[data-theme="light"] .btn.primary { background: var(--accent); color: #032b28; }
+
+/* Menü sığsın (dil ve tema düğmeleri, canlı tuşu) */
+.links a, .nav-cta, .nav-live, .nav-admin { white-space: nowrap; }
+
+
+
+.brand { flex: none; }
+.lang-link { display: none; }
+@media (max-width: 1320px) and (min-width: 861px) { nav.top .wrap { gap: 14px; } .links { gap: 14px; font-size: 14px; } .nav-cta { display: none; } }
+@media (max-width: 520px) { #langBtn { display: none; } .lang-link { display: block; } }

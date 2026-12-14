@@ -2,7 +2,9 @@
 // QR kodu sabittir: https://pengulive.com/qr (okutan kişi telefonuna göre doğru mağazaya gider).
 (function () {
   var QR = ["1111111000110100001111111","1000001001111111101000001","1011101011000001101011101","1011101011001111001011101","1011101010111000101011101","1000001011101101001000001","1111111010101010101111111","0000000010010010100000000","1011111001000111101111100","0001100000000100100100010","0101101110001111111001011","1101000010100011011000001","0001001100010110011110111","1101110001101100100101010","1001011011100011010111011","1000100101001011100110001","1010011101001100111110100","0000000011100101100011000","1111111000111110101010111","1000001010110010100011001","1011101011011111111110100","1011101010001010011011111","1011101010001000000001101","1000001000111010111111001","1111111011100110010111111"];
-  var DEF = { t: 'kart', bg: '#071c1b', bg2: '#0e8f8a', ac: '#19c3b8', fg: '#f2fbfa', qc: '#071c1b', h: '📱 Okut, ücretsiz indir', s: 'pengulive.com', ch: '', tw: '', kk: '', logo: 1, grad: 1, r: 28, plat: 1 };
+  var EN = window.PL_LANG === 'en';
+  var BASE = { h: '📱 Okut, ücretsiz indir', lg: 'tr' }; // OBS kartının kendi varsayılanı (linkte yazılmayan)
+  var DEF = { lg: EN ? 'en' : 'tr', t: 'kart', bg: '#071c1b', bg2: '#0e8f8a', ac: '#19c3b8', fg: '#f2fbfa', qc: '#071c1b', h: EN ? '📱 Scan to download free' : '📱 Okut, ücretsiz indir', s: 'pengulive.com', ch: '', tw: '', kk: '', logo: 1, grad: 1, r: 28, plat: 1 };
   var KEYS = Object.keys(DEF);
   function esc(t) { return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function color(v, d) { return /^#[0-9a-fA-F]{6}$/.test(v || '') ? v : d; }
@@ -10,6 +12,7 @@
     var x = {}; KEYS.forEach(function (k) { x[k] = o && o[k] != null && o[k] !== '' ? o[k] : DEF[k]; });
     ['bg', 'bg2', 'ac', 'fg', 'qc'].forEach(function (k) { x[k] = color(x[k], DEF[k]); });
     x.t = ['kart', 'serit', 'kare'].indexOf(x.t) >= 0 ? x.t : 'kart';
+    x.lg = x.lg === 'en' ? 'en' : 'tr';
     x.h = String(x.h).slice(0, 40); x.s = String(x.s).slice(0, 40); x.ch = String(o && o.ch != null ? o.ch : '').slice(0, 30);
     x.tw = /^[a-z0-9_]{2,30}$/i.test(x.tw) ? x.tw.toLowerCase() : ''; x.kk = /^[a-z0-9_-]{2,30}$/i.test(x.kk) ? x.kk.toLowerCase() : '';
     x.logo = Number(x.logo) ? 1 : 0; x.grad = Number(x.grad) ? 1 : 0; x.plat = Number(x.plat) ? 1 : 0;
@@ -60,7 +63,7 @@
       s += '<rect x="52" y="82" width="236" height="236" rx="20" fill="#fff"/>' + qr(64, 94, 212, x.qc);
       s += txt(W / 2, 354, 20, 800, x.fg, x.h, 'middle') + txt(W / 2, 380, 14, 700, x.ac, x.s, 'middle');
       s += chips(W / 2, 398, true);
-      if (x.ch && x.logo) s += txt(W / 2, 438, 11, 700, x.fg, 'PenguLive ile', 'middle').replace('fill="', 'fill-opacity=".55" fill="');
+      if (x.ch && x.logo) s += txt(W / 2, 438, 11, 700, x.fg, x.lg === 'en' ? 'with PenguLive' : 'PenguLive ile', 'middle').replace('fill="', 'fill-opacity=".55" fill="');
     } else if (x.t === 'serit') {
       s += '<rect x="18" y="18" width="144" height="144" rx="14" fill="#fff"/>' + qr(26, 26, 128, x.qc);
       var hx = 186;
@@ -80,7 +83,7 @@
   }
   function query(o) {
     var x = norm(o), p = new URLSearchParams();
-    KEYS.forEach(function (k) { if (String(x[k]) !== String(DEF[k])) p.set(k, x[k]); });
+    KEYS.forEach(function (k) { var d = k in BASE ? BASE[k] : DEF[k]; if (String(x[k]) !== String(d)) p.set(k, x[k]); });
     return p.toString();
   }
   function size(o) { var t = norm(o).t; return t === 'serit' ? [560, 180] : t === 'kare' ? [280, 330] : [340, 450]; }
