@@ -1,8 +1,10 @@
-Tarih: 2026-12-14T09:13:24Z
+Tarih: 2026-12-14T09:38:08Z
 Adres: https://pengulive.pages.dev
-Kurulum: ✨ Success! Uploaded 4 files (10 already uploaded) (0.95 sec) ✨ Uploading Functions bundle ✨ Deployment complete! Take a peek over at https://a8ca3c7d.pengulive.pages.dev 
+Kurulum: ✨ Success! Uploaded 2 files (13 already uploaded) (0.92 sec) ✨ Uploading Functions bundle ✨ Deployment complete! Take a peek over at https://a8774ee1.pengulive.pages.dev 
 Ana sayfa: 200
 Vitrin listesi: 200
+Site API: {"code":"PGRST202","message":"işlem bulunamadı: site_status"}
+Panel: 200
 latest.yml: version: 2.0.159
 APK: HTTP/2 200   content-length: 70955457  
 EXE: HTTP/2 200   content-length: 96138551  
