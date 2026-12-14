@@ -176,6 +176,36 @@ async function twitchLive(logins) {
   } catch {}
   return out;
 }
+// Kick'in resmi API'si (geliştirici uygulaması: KICK_CLIENT_ID / KICK_CLIENT_SECRET). Sadece herkese açık kanal bilgisi okunur.
+async function kickToken(db, env) {
+  if (!env.KICK_CLIENT_ID || !env.KICK_CLIENT_SECRET) return '';
+  const t = Math.floor(Date.now() / 1000);
+  try { const c = JSON.parse((await kvGet(db, 'kick_tok')) || 'null'); if (c && c.e > t + 60) return c.v; } catch {}
+  try {
+    const r = await fetch('https://id.kick.com/oauth/token', {
+      method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({ grant_type: 'client_credentials', client_id: env.KICK_CLIENT_ID, client_secret: env.KICK_CLIENT_SECRET }).toString(),
+    });
+    const j = await r.json();
+    if (!j.access_token) return '';
+    await kvSet(db, 'kick_tok', JSON.stringify({ v: j.access_token, e: t + (Number(j.expires_in) || 3600) }));
+    return j.access_token;
+  } catch { return ''; }
+}
+// slug listesi → { slug: izleyici sayısı } (sadece canlı olanlar); anahtar yoksa ya da cevap gelmezse null
+async function kickLiveMany(db, env, slugs) {
+  if (!slugs.length) return {};
+  const tok = await kickToken(db, env);
+  if (!tok) return null;
+  try {
+    const q = slugs.map((s) => 'slug=' + encodeURIComponent(s)).join('&');
+    const r = await fetch('https://api.kick.com/public/v1/channels?' + q, { headers: { Authorization: 'Bearer ' + tok, Accept: 'application/json' } });
+    if (!r.ok) return null;
+    const out = {};
+    for (const c of (await r.json())?.data || []) if (c && c.stream && c.stream.is_live) out[String(c.slug).toLowerCase()] = Number(c.stream.viewer_count) || 0;
+    return out;
+  } catch { return null; }
+}
 async function kickLive(slug) {
   try {
     const r = await fetch('https://kick.com/api/v2/channels/' + encodeURIComponent(slug), { headers: { Accept: 'application/json', 'User-Agent': 'Mozilla/5.0' } });
@@ -768,7 +798,7 @@ const OPS = {
     return null;
   },
   // ---- Vitrin: şu an yayında olanlar (90 saniye önbellekli) ----
-  async site_live(db) {
+  async site_live(db, a, env) {
     const t = Math.floor(Date.now() / 1000);
     try {
       const c = JSON.parse((await kvGet(db, 'live')) || 'null');
@@ -776,9 +806,10 @@ const OPS = {
     } catch {}
     const { results } = await db.prepare('SELECT id, twitch, kick FROM site_streamers WHERE aktif = 1').all();
     const tw = await twitchLive(results.map((x) => x.twitch).filter(Boolean));
+    const kk = await kickLiveMany(db, env, results.map((x) => x.kick).filter(Boolean));
     const d = {};
     for (const x of results) {
-      const v = { twitch: x.twitch && tw[x.twitch] !== undefined ? tw[x.twitch] : null, kick: x.kick ? await kickLive(x.kick) : null };
+      const v = { twitch: x.twitch && tw[x.twitch] !== undefined ? tw[x.twitch] : null, kick: !x.kick ? null : kk ? (kk[x.kick] !== undefined ? kk[x.kick] : null) : await kickLive(x.kick) };
       if (v.twitch !== null || v.kick !== null) d[x.id] = v;
     }
     await kvSet(db, 'live', JSON.stringify({ t, d }));
@@ -822,6 +853,17 @@ const OPS = {
     [ids[i], ids[j]] = [ids[j], ids[i]];
     await db.batch(ids.map((id, k) => db.prepare('UPDATE site_faq SET sira = ? WHERE id = ?').bind(k + 1, id)));
     return null;
+  },
+  // Yönetici: Kick resmi API bağlantısını dener
+  async site_kick_check(db, a, env, ip) {
+    await needAdmin(db, env, a, ip);
+    if (!env.KICK_CLIENT_ID || !env.KICK_CLIENT_SECRET) return { anahtar: false };
+    await kvSet(db, 'kick_tok', '');
+    const tok = await kickToken(db, env);
+    const { results } = await db.prepare("SELECT kick FROM site_streamers WHERE aktif = 1 AND kick != ''").all();
+    const live = tok ? await kickLiveMany(db, env, results.map((x) => x.kick)) : null;
+    await kvSet(db, 'live', '');
+    return { anahtar: true, token: !!tok, kanallar: results.map((x) => x.kick), canli: live };
   },
   // ---- Sistem durumu (herkese açık; 60 saniye önbellekli) ----
   async site_health(db, a, env) {
