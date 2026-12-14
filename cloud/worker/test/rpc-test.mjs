@@ -6,7 +6,7 @@ import { createHash } from 'node:crypto';
 const W = new URL('../', import.meta.url).pathname;
 const REMOTE = process.env.TEST_URL;
 const PW = process.env.TEST_PW || 'test-pw-123';
-let call;
+let call, WORKER, ENV;
 if (REMOTE) {
   call = (fn, args) => fetch(REMOTE.replace(/\/$/, '') + '/rest/v1/rpc/' + fn, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(args) });
 } else {
@@ -17,10 +17,11 @@ if (REMOTE) {
     async all(){return {results:this._s().all(...this.args)}} async first(){return this._s().get(...this.args) ?? null}
     async run(){const r=this._s().run(...this.args);return {meta:{last_row_id:Number(r.lastInsertRowid)}}} }
   const DB = { prepare:(s)=>new Stmt(s), batch: async (arr)=>{for(const s of arr) await s.run()} };
-  const worker = (await import(W + 'src/index.js')).default;
-  const env = { DB, ADMIN_HASH: createHash('sha256').update('pengulive-admin:' + PW).digest('hex') };
-  call = (fn, args) => worker.fetch(new Request('https://x/rest/v1/rpc/' + fn, { method: 'POST', body: JSON.stringify(args), headers: { 'cf-connecting-ip': '1.2.3.4' } }), env);
+  WORKER = (await import(W + 'src/index.js')).default;
+  ENV = { DB, ADMIN_HASH: createHash('sha256').update('pengulive-admin:' + PW).digest('hex') };
+  call = (fn, args) => WORKER.fetch(new Request('https://x/rest/v1/rpc/' + fn, { method: 'POST', body: JSON.stringify(args), headers: { 'cf-connecting-ip': '1.2.3.4' } }), ENV);
 }
+const call2 = (path) => REMOTE ? fetch(REMOTE.replace(/\/$/, '') + path) : WORKER.fetch(new Request('https://x' + path), ENV);
 async function rpc(fn,args={}){const r=await call(fn,args);const t=await r.text();let b=null;try{b=t?JSON.parse(t):null}catch{b=t}return {s:r.status,b}}
 const ok=(c,m)=>{if(!c){console.log('FAIL',m);process.exitCode=1}else console.log('ok  ',m)};
 let r;
@@ -81,5 +82,11 @@ await rpc('site_save_streamer',{p_password:PW,p_id:it.id,p_ad:SN,p_twitch:SN,p_f
 r=await rpc('site_status'); ok(!r.b.streamers.some(x=>x.ad===SN),'site hidden when inactive');
 ok((await rpc('site_move_streamer',{p_password:PW,p_id:it.id,p_dir:-1})).s===200,'site_move');
 await rpc('site_delete_streamer',{p_password:PW,p_id:it.id}); r=await rpc('site_admin_list',{p_password:PW}); ok(!r.b.streamers.some(x=>x.ad===SN),'site_delete');
+
+r=await rpc('site_set_image',{p_password:PW,p_key:'hero1',p_data:'data:image/png;base64,iVBORw0KGgo='}); ok(r.s===200,'site_set_image');
+ok((await rpc('site_set_image',{p_password:PW,p_key:'kotu',p_data:'data:image/png;base64,AA=='})).s===400,'site_set_image bad key');
+r=await rpc('site_status'); ok(r.b.images&&r.b.images.hero1,'site images listed');
+if (!REMOTE) { const g=await call2('/img/hero1'); ok(g.status===200&&g.headers.get('content-type')==='image/png','img get'); }
+await rpc('site_set_image',{p_password:PW,p_key:'hero1',p_data:''}); r=await rpc('site_status'); ok(!r.b.images.hero1,'site_set_image reset');
 ok((await rpc('ping',{})).s===200,'ping');
 if (!REMOTE) { for(let i=0;i<20;i++) await rpc('is_admin',{p_password:'yanlis'+i}); r=await rpc('is_admin',{p_password:PW}); ok(r.s===429,'şifre deneme kilidi'); }

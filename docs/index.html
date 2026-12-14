@@ -261,8 +261,8 @@
         </div>
       </div>
       <div class="phones reveal">
-        <div class="phone a"><img src="media/ekran/sohbet.webp" alt="PenguLive sohbet ekranı: Twitch ve Kick alt alta" /></div>
-        <div class="phone b"><img src="media/ekran/mod.webp" alt="PenguLive mod araçları: timeout, ban, mesaj sil" /></div>
+        <div class="phone a"><img data-img="hero1" src="media/ekran/sohbet.webp" alt="PenguLive sohbet ekranı: Twitch ve Kick alt alta" /></div>
+        <div class="phone b"><img data-img="hero2" src="media/ekran/mod.webp" alt="PenguLive mod araçları: timeout, ban, mesaj sil" /></div>
         <div class="floater f2"><span class="dot" style="background:var(--twitch)"></span>Twitch <span class="dot" style="background:var(--kick)"></span>Kick</div>
         <div class="floater f1">🛡️ Tek dokunuşla timeout</div>
       </div>
@@ -289,7 +289,7 @@
       </div>
 
       <div class="feature reveal" style="--glowc: var(--twitch)">
-        <div class="f-media"><div class="phone"><img loading="lazy" src="media/ekran/sohbet.webp" alt="Twitch ve Kick sohbeti alt alta" /></div></div>
+        <div class="f-media"><div class="phone"><img loading="lazy" data-img="f_sohbet" src="media/ekran/sohbet.webp" alt="Twitch ve Kick sohbeti alt alta" /></div></div>
         <div class="f-text">
           <div class="kicker">Sohbet</div>
           <h3>İki platform, tek sohbet ekranı</h3>
@@ -303,7 +303,7 @@
       </div>
 
       <div class="feature rev reveal" style="--glowc: #ff5a5a">
-        <div class="f-media"><div class="phone"><img loading="lazy" src="media/ekran/mod.webp" alt="Mod araçları" /></div></div>
+        <div class="f-media"><div class="phone"><img loading="lazy" data-img="f_mod" src="media/ekran/mod.webp" alt="Mod araçları" /></div></div>
         <div class="f-text">
           <div class="kicker">Moderatör araçları</div>
           <h3>İsme dokun, gerisi tek tuş</h3>
@@ -317,7 +317,7 @@
       </div>
 
       <div class="feature reveal" style="--glowc: var(--kick)">
-        <div class="f-media"><div class="land"><img loading="lazy" src="media/ekran/yayin.webp" alt="Telefondan yayın ekranı" /></div></div>
+        <div class="f-media"><div class="land"><img loading="lazy" data-img="f_yayin" src="media/ekran/yayin.webp" alt="Telefondan yayın ekranı" /></div></div>
         <div class="f-text">
           <div class="kicker">Mobil yayın</div>
           <h3>Telefonundan canlı yayın</h3>
@@ -491,6 +491,10 @@
       // Vitrin ve bakım modu kontrol panelinden (pengulive.com/panel) yönetilir; sunucuya ulaşılamazsa yedek liste
       fetch('/api/site_status', { method: 'POST', body: '{}' }).then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (d) {
         if (d.maintenance) maint(d.message);
+        // Panelden değiştirilen ana sayfa görselleri
+        Object.keys(d.images || {}).forEach(function (k) {
+          document.querySelectorAll('[data-img="' + k + '"]').forEach(function (im) { im.src = '/img/' + k + '?v=' + encodeURIComponent(d.images[k]); });
+        });
         show(d.streamers || []);
       }).catch(function () {
         fetch('yayincilar.json?t=' + Date.now()).then(function (r) { return r.json(); }).then(show).catch(function () {});

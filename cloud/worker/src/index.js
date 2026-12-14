@@ -131,6 +131,7 @@ async function kickAvatar(slug) {
     return '';
   }
 }
+const SITE_IMAGE_KEYS = ['hero1', 'hero2', 'f_sohbet', 'f_mod', 'f_yayin'];
 const STREAMER_COLS = 'id, ad, isim, twitch, kick, foto, foto_elle, sira, aktif';
 const fixStreamer = (x) => ({ ...x, foto_elle: !!x.foto_elle, aktif: !!x.aktif });
 
@@ -362,10 +363,12 @@ const OPS = {
   async site_status(db) {
     const c = await db.prepare('SELECT maintenance, message FROM site_config WHERE id = 1').first();
     const { results } = await db.prepare(`SELECT ${STREAMER_COLS} FROM site_streamers WHERE aktif = 1 ORDER BY sira, id`).all();
+    const imgs = (await db.prepare('SELECT key, updated_at FROM site_images').all()).results;
     return {
       maintenance: !!c?.maintenance,
       message: c?.message || '',
       streamers: results.map((x) => ({ id: x.id, ad: x.ad, isim: x.isim, twitch: x.twitch, kick: x.kick, foto: x.foto })),
+      images: Object.fromEntries(imgs.map((x) => [x.key, x.updated_at])),
     };
   },
   // ---- Site: kontrol paneli (yönetici) ----
@@ -422,6 +425,19 @@ const OPS = {
     await db.batch(ids.map((id, k) => db.prepare('UPDATE site_streamers SET sira = ? WHERE id = ?').bind(k + 1, id)));
     return null;
   },
+  async site_set_image(db, a, env, ip) {
+    await needAdmin(db, env, a, ip);
+    const key = str(a.p_key, 20);
+    if (!SITE_IMAGE_KEYS.includes(key)) throw new Fail('görsel adı hatalı');
+    const data = str(a.p_data, 3000000);
+    if (!data) {
+      await db.prepare('DELETE FROM site_images WHERE key = ?').bind(key).run();
+      return null;
+    }
+    if (!/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(data)) throw new Fail('görsel hatalı');
+    await db.prepare('INSERT OR REPLACE INTO site_images (key, data, updated_at) VALUES (?, ?, ?)').bind(key, data, now()).run();
+    return null;
+  },
   async site_refresh_photos(db, a, env, ip) {
     await needAdmin(db, env, a, ip);
     const { results } = await db.prepare('SELECT id, twitch, kick FROM site_streamers WHERE foto_elle = 0').all();
@@ -446,6 +462,15 @@ export default {
     if (req.method === 'OPTIONS') return new Response(null, { headers: CORS });
     const url = new URL(req.url);
     if (url.pathname === '/' || url.pathname === '/health') return json({ ok: true, name: 'pengulive' });
+    // Ana sayfa görseli: /img/<ad> (kontrol panelinden yüklenen)
+    const im = url.pathname.match(/^\/img\/([a-z_0-9]+)$/);
+    if (im && (req.method === 'GET' || req.method === 'HEAD')) {
+      const row = await env.DB.prepare('SELECT data FROM site_images WHERE key = ?').bind(im[1]).first();
+      const m = row && String(row.data).match(/^data:(image\/[a-z]+);base64,(.+)$/);
+      if (!m) return new Response('yok', { status: 404, headers: CORS });
+      const bin = Uint8Array.from(atob(m[2]), (c) => c.charCodeAt(0));
+      return new Response(req.method === 'HEAD' ? null : bin, { headers: { 'content-type': m[1], 'cache-control': 'public, max-age=86400', ...CORS } });
+    }
     const m = url.pathname.match(/^\/rest\/v1\/rpc\/([a-z_]+)$/);
     if (!m || req.method !== 'POST') return json({ message: 'bulunamadı' }, 404);
     const op = OPS[m[1]];
