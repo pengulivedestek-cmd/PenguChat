@@ -25,10 +25,12 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: node tools/yayinci-foto.mjs
+      - run: node tools/yayinci-foto.mjs 2>&1 | tee /tmp/foto.txt
       - name: Kaydet
+        if: always()
         run: |
-          git add docs/yayincilar.json docs/media/yayinci
+          mkdir -p cloud && { date -u +%FT%TZ; cat /tmp/foto.txt; } > cloud/vitrin-durum.txt
+          git add -A docs/yayincilar.json docs/media cloud/vitrin-durum.txt
           if git diff --cached --quiet; then echo "değişiklik yok"; exit 0; fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

@@ -17,6 +17,11 @@ async function twitchPic(login) {
   const j = await r.json();
   return j?.data?.user?.profileImageURL || null;
 }
+async function decapiPic(login) {
+  const r = await fetch('https://decapi.me/twitch/avatar/' + encodeURIComponent(login), { headers: UA });
+  const t = (await r.text()).trim();
+  return /^https:\/\//.test(t) ? t : null;
+}
 async function kickPic(slug) {
   const r = await fetch('https://kick.com/api/v2/channels/' + encodeURIComponent(slug), { headers: { ...UA, Accept: 'application/json' } });
   if (!r.ok) return null;
@@ -30,9 +35,11 @@ for (const y of list) {
   if (!name) continue;
   let url = null;
   try { if (y.twitch) url = await twitchPic(y.twitch); } catch (e) { console.log(y.ad, 'twitch:', e.message); }
+  try { if (!url && y.twitch) url = await decapiPic(y.twitch); } catch (e) { console.log(y.ad, 'decapi:', e.message); }
   try { if (!url && y.kick) url = await kickPic(y.kick); } catch (e) { console.log(y.ad, 'kick:', e.message); }
   if (!url) { console.log(y.ad, ': fotoğraf bulunamadı'); continue; }
-  const img = await fetch(url, { headers: UA });
+  let img;
+  try { img = await fetch(url, { headers: UA }); } catch (e) { console.log(y.ad, ': indirilemedi', e.message); continue; }
   if (!img.ok) { console.log(y.ad, ': indirilemedi', img.status); continue; }
   const buf = Buffer.from(await img.arrayBuffer());
   const ext = /png/i.test(img.headers.get('content-type') || '') ? 'png' : 'jpg';
