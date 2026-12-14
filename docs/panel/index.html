@@ -48,6 +48,18 @@
     .img-slot .th img { max-width: 100%; max-height: 160px; object-fit: contain; }
     .img-slot b { font-size: 13px; } .img-slot small { color: var(--muted); font-size: 12px; }
     .img-slot button { padding: 7px 8px; font-size: 13px; }
+    .st-cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+    @media (max-width: 600px) { .st-cards { grid-template-columns: repeat(2, 1fr); } }
+    .st-card { padding: 14px; border-radius: 14px; border: 1px solid var(--line); background: rgba(0,0,0,.15); }
+    .st-card b { display: block; font-size: 26px; font-weight: 800; }
+    .st-card span { color: var(--muted); font-size: 13px; }
+    .chart { display: flex; align-items: flex-end; gap: 3px; height: 120px; padding: 6px; border-radius: 12px; border: 1px solid var(--line); background: rgba(0,0,0,.15); }
+    .chart div { flex: 1; background: var(--accent); border-radius: 3px 3px 0 0; min-height: 2px; position: relative; }
+    .chart div:hover::after { content: attr(data-t); position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); background: #000; padding: 2px 6px; border-radius: 6px; font-size: 11px; white-space: nowrap; }
+    .bar { display: flex; align-items: center; gap: 8px; margin: 6px 0; font-size: 14px; }
+    .bar i { height: 8px; border-radius: 4px; background: var(--accent); display: block; }
+    .bar .l { width: 110px; flex: none; } .bar .v { margin-left: auto; font-weight: 700; }
+    #stRange button.pri { background: var(--accent); color: #032b28; }
     .hidden { display: none !important; }
     .tag { font-size: 11px; font-weight: 800; padding: 2px 8px; border-radius: 99px; margin-left: 4px; }
     .tag.tw { background: var(--twitch); } .tag.kk { background: var(--kick); color: #000; }
@@ -67,6 +79,22 @@
     </div>
 
     <div id="app" class="hidden">
+      <!-- İstatistikler -->
+      <div class="box">
+        <div class="row" style="justify-content:space-between;margin-bottom:12px">
+          <h2 style="margin:0">📊 Site istatistikleri</h2>
+          <div class="row" id="stRange"><button data-d="1">Bugün</button><button data-d="7" class="pri">7 gün</button><button data-d="30">30 gün</button><button data-d="90">90 gün</button></div>
+        </div>
+        <div class="st-cards" id="stCards"></div>
+        <h3 style="font-size:15px;margin:18px 0 8px">Günlük ziyaretçi</h3>
+        <div class="chart" id="stChart"></div>
+        <div class="grid2" style="margin-top:8px">
+          <div><h3 style="font-size:15px;margin:10px 0 8px">⬇️ İndirmeler</h3><div id="stDl"></div></div>
+          <div><h3 style="font-size:15px;margin:10px 0 8px">🌍 Ülkeler</h3><div id="stCountry"></div></div>
+        </div>
+        <p style="color:var(--muted);font-size:12px;margin:12px 0 0">Sadece sayılar tutulur; kim olduğu, IP ya da çerez kaydedilmez. Senin cihazındaki ziyaretler sayılmaz.</p>
+      </div>
+
       <!-- Bakım modu -->
       <div class="box">
         <h2>🛠️ Bakım modu</h2>
@@ -174,6 +202,7 @@
         state = d;
         renderMaint();
         renderList();
+        loadStats();
         return fetch('/api/site_status', { method: 'POST', body: '{}' }).then(function (r) { return r.json(); }).then(function (st) { renderImgs(st.images || {}); });
       }).catch(function (e) { say($('listMsg'), e.message); });
     }
@@ -198,6 +227,36 @@
       }).join('');
     }
 
+
+
+    // ---- İstatistikler ----
+    var stRows = [], stDays = 7;
+    var FLAG = function (c) { return c.replace(/./g, function (ch) { return String.fromCodePoint(127397 + ch.charCodeAt(0)); }); };
+    var CN = { TR: 'Türkiye', DE: 'Almanya', NL: 'Hollanda', US: 'ABD', GB: 'İngiltere', FR: 'Fransa', AZ: 'Azerbaycan', BE: 'Belçika', AT: 'Avusturya', CY: 'Kıbrıs' };
+    function loadStats() { return api('site_stats').then(function (r) { stRows = r || []; renderStats(); }).catch(function () {}); }
+    function renderStats() {
+      var days = [], today = new Date();
+      for (var i = stDays - 1; i >= 0; i--) days.push(new Date(today.getTime() - i * 86400000).toISOString().slice(0, 10));
+      var inRange = function (d) { return days.indexOf(d) >= 0; };
+      var sum = function (k) { return stRows.filter(function (x) { return x.kind === k && inRange(x.day); }).reduce(function (a, x) { return a + x.n; }, 0); };
+      var dl = sum('dl_apk') + sum('dl_exe') + sum('dl_ipa');
+      $('stCards').innerHTML = [[sum('visitor'), 'Ziyaretçi'], [sum('view'), 'Sayfa görüntüleme'], [dl, 'İndirme'], [sum('visitor') ? Math.round(dl * 100 / sum('visitor')) + '%' : '–', 'İndirme oranı']]
+        .map(function (c) { return '<div class="st-card"><b>' + c[0] + '</b><span>' + c[1] + '</span></div>'; }).join('');
+      var per = days.map(function (d) { var r = stRows.filter(function (x) { return x.day === d && x.kind === 'visitor'; })[0]; return { d: d, n: r ? r.n : 0 }; });
+      var max = Math.max.apply(null, per.map(function (x) { return x.n; }).concat([1]));
+      $('stChart').innerHTML = per.map(function (x) { return '<div style="height:' + Math.max(2, x.n * 100 / max) + '%" data-t="' + x.d.slice(8) + '.' + x.d.slice(5, 7) + ': ' + x.n + '"></div>'; }).join('');
+      var bars = function (list) { var m = Math.max.apply(null, list.map(function (x) { return x[1]; }).concat([1]));
+        return list.length ? list.map(function (x) { return '<div class="bar"><span class="l">' + x[0] + '</span><i style="width:' + Math.max(4, x[1] * 100 / m) + 'px"></i><span class="v">' + x[1] + '</span></div>'; }).join('') : '<p style="color:var(--muted);margin:0;font-size:14px">Henüz yok</p>'; };
+      $('stDl').innerHTML = bars([['🤖 Android', sum('dl_apk')], ['🪟 Windows', sum('dl_exe')], ['🍎 iPhone', sum('dl_ipa')]]);
+      var cs = {}; stRows.forEach(function (x) { if (x.kind.indexOf('country:') === 0 && inRange(x.day)) { var c = x.kind.slice(8); cs[c] = (cs[c] || 0) + x.n; } });
+      $('stCountry').innerHTML = bars(Object.keys(cs).sort(function (a, b) { return cs[b] - cs[a]; }).slice(0, 8).map(function (c) { return [FLAG(c) + ' ' + (CN[c] || c), cs[c]]; }));
+    }
+    $('stRange').onclick = function (e) {
+      var b = e.target.closest('button'); if (!b) return;
+      stDays = Number(b.dataset.d);
+      [].forEach.call($('stRange').children, function (x) { x.className = x === b ? 'pri' : ''; });
+      renderStats();
+    };
 
     // ---- Ana sayfa görselleri ----
     var SLOTS = [

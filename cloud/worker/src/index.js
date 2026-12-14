@@ -131,6 +131,11 @@ async function kickAvatar(slug) {
     return '';
   }
 }
+const HIT_KINDS = ['view', 'visitor', 'dl_apk', 'dl_exe', 'dl_ipa'];
+async function bump(db, kind, by = 1) {
+  const day = new Date().toISOString().slice(0, 10);
+  await db.prepare('INSERT INTO site_stats (day, kind, n) VALUES (?, ?, ?) ON CONFLICT(day, kind) DO UPDATE SET n = n + excluded.n').bind(day, kind, by).run();
+}
 const SITE_IMAGE_KEYS = ['hero1', 'hero2', 'f_sohbet', 'f_mod', 'f_yayin'];
 const STREAMER_COLS = 'id, ad, isim, twitch, kick, foto, foto_elle, sira, aktif';
 const fixStreamer = (x) => ({ ...x, foto_elle: !!x.foto_elle, aktif: !!x.aktif });
@@ -437,6 +442,25 @@ const OPS = {
     if (!/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(data)) throw new Fail('görsel hatalı');
     await db.prepare('INSERT OR REPLACE INTO site_images (key, data, updated_at) VALUES (?, ?, ?)').bind(key, data, now()).run();
     return null;
+  },
+  // Site ziyareti / indirme sayacı (herkese açık; sadece sayı tutulur)
+  async site_hit(db, a, env, ip) {
+    const kind = str(a.p_kind, 20);
+    if (!HIT_KINDS.includes(kind)) throw new Fail('tür hatalı');
+    await limit(db, 'hit:' + (await sha256Hex('pl-hit:' + ip)).slice(0, 24), 200, 3600); // IP saklanmaz, sadece özeti
+    await bump(db, kind);
+    if (kind === 'view' && bool(a.p_new)) {
+      await bump(db, 'visitor');
+      const c = String(a.p_country || '').toUpperCase();
+      if (/^[A-Z]{2}$/.test(c)) await bump(db, 'country:' + c);
+    }
+    return null;
+  },
+  async site_stats(db, a, env, ip) {
+    await needAdmin(db, env, a, ip);
+    const since = new Date(Date.now() - 89 * 86400000).toISOString().slice(0, 10);
+    const { results } = await db.prepare('SELECT day, kind, n FROM site_stats WHERE day >= ? ORDER BY day').bind(since).all();
+    return results;
   },
   async site_refresh_photos(db, a, env, ip) {
     await needAdmin(db, env, a, ip);

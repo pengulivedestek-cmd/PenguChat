@@ -10,13 +10,22 @@ const FILES = {
   'PenguLive.ipa': 'application/octet-stream',
 };
 
-export async function onRequest({ request, params }) {
+const COUNT = { 'PenguChat.apk': 'dl_apk', 'PenguChat-Setup.exe': 'dl_exe', 'PenguLive.ipa': 'dl_ipa' };
+
+export async function onRequest({ request, params, waitUntil }) {
   const name = [].concat(params.dosya || []).join('/');
   const type = FILES[name];
   if (!type) return new Response('Dosya bulunamadı', { status: 404 });
   const url = name === 'PenguLive.ipa' ? IPA : SRC + name;
   const up = await fetch(url, { method: request.method === 'HEAD' ? 'HEAD' : 'GET', redirect: 'follow', cf: { cacheTtl: name === 'latest.yml' ? 60 : 600 } });
   if (!up.ok) return new Response('Dosya şu an alınamadı, biraz sonra tekrar dene', { status: 502 });
+  // İndirme sayacı (sadece sayı; güncelleme kontrolleri ve HEAD istekleri sayılmaz)
+  if (COUNT[name] && request.method === 'GET' && !request.headers.get('range')) {
+    waitUntil(fetch('https://pengulive.pengulive-destek.workers.dev/rest/v1/rpc/site_hit', {
+      method: 'POST', headers: { 'content-type': 'application/json', 'cf-connecting-ip': request.headers.get('cf-connecting-ip') || '' },
+      body: JSON.stringify({ p_kind: COUNT[name] }),
+    }).catch(() => {}));
+  }
   const h = new Headers();
   h.set('content-type', type);
   const len = up.headers.get('content-length');

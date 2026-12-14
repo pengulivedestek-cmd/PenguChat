@@ -88,5 +88,11 @@ ok((await rpc('site_set_image',{p_password:PW,p_key:'kotu',p_data:'data:image/pn
 r=await rpc('site_status'); ok(r.b.images&&r.b.images.hero1,'site images listed');
 if (!REMOTE) { const g=await call2('/img/hero1'); ok(g.status===200&&g.headers.get('content-type')==='image/png','img get'); }
 await rpc('site_set_image',{p_password:PW,p_key:'hero1',p_data:''}); r=await rpc('site_status'); ok(!r.b.images.hero1,'site_set_image reset');
+
+await rpc('site_hit',{p_kind:'view',p_new:true,p_country:'TR'}); await rpc('site_hit',{p_kind:'view',p_new:false}); await rpc('site_hit',{p_kind:'dl_apk'});
+ok((await rpc('site_hit',{p_kind:'kotu'})).s===400,'site_hit bad kind');
+r=await rpc('site_stats',{p_password:PW}); const today=new Date().toISOString().slice(0,10); const g=(k)=>(r.b.find(x=>x.day===today&&x.kind===k)||{}).n||0;
+ok(g('view')>=2&&g('visitor')>=1&&g('dl_apk')>=1&&g('country:TR')>=1,'site_stats');
+ok((await rpc('site_stats',{p_password:'x'})).s>=400,'site_stats deny');
 ok((await rpc('ping',{})).s===200,'ping');
 if (!REMOTE) { for(let i=0;i<20;i++) await rpc('is_admin',{p_password:'yanlis'+i}); r=await rpc('is_admin',{p_password:PW}); ok(r.s===429,'şifre deneme kilidi'); }

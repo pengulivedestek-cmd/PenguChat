@@ -120,3 +120,11 @@ CREATE TABLE IF NOT EXISTS site_images (
   data TEXT NOT NULL,
   updated_at TEXT NOT NULL
 );
+
+-- 📊 Site istatistikleri: sadece günlük sayılar (kim olduğu, IP, çerez yok)
+CREATE TABLE IF NOT EXISTS site_stats (
+  day TEXT NOT NULL,
+  kind TEXT NOT NULL,
+  n INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (day, kind)
+);
