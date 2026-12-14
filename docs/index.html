@@ -42,6 +42,11 @@
     .links a:hover { color: var(--text); }
     .nav-cta { padding: 10px 18px; border-radius: 999px; background: var(--accent); color: #032b28; font-weight: 700; font-size: 15px; }
     .nav-cta:hover { filter: brightness(1.08); }
+    .nav-admin { padding: 9px 14px; border-radius: 999px; border: 1px solid var(--accent); color: var(--accent); font-weight: 700; font-size: 14px; }
+    @media (max-width: 860px) { .nav-admin { margin-left: auto; } .nav-admin + .nav-cta + .burger { margin-left: 8px; } }
+    .admin-bar { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: 90; padding: 10px 16px; border-radius: 999px;
+      background: #7f1d1d; border: 1px solid #ef4444; color: #fff; font-weight: 700; font-size: 14px; box-shadow: 0 10px 30px rgba(0,0,0,.4); text-align: center; width: max-content; max-width: calc(100% - 32px); }
+    @media (max-width: 600px) { .admin-bar { border-radius: 16px; font-size: 13px; } }
     .burger { display: none; margin-left: auto; background: none; border: 1px solid var(--line); color: var(--text); border-radius: 10px; width: 42px; height: 42px; font-size: 20px; cursor: pointer; }
     @media (max-width: 860px) {
       .links { display: none; position: absolute; top: 68px; left: 0; right: 0; flex-direction: column; gap: 0; background: rgba(7,28,27,.97); border-bottom: 1px solid var(--line); padding: 6px 20px 14px; }
@@ -238,6 +243,7 @@
         <a href="#indir">İndir</a>
         <a href="#sss">SSS</a>
       </div>
+      <a class="nav-admin" id="navAdmin" href="/panel/" style="display:none" title="Sadece bu cihazda görünür">⚙️ Panel</a>
       <a class="nav-cta" href="#indir">Ücretsiz indir</a>
       <button class="burger" id="burger" aria-label="Menü">☰</button>
     </div>
@@ -464,8 +470,18 @@
       document.querySelectorAll('.reveal').forEach(function (el) { io.observe(el); });
     } else document.querySelectorAll('.reveal').forEach(function (el) { el.classList.add('in'); });
 
-    // Bakım modu: kontrol panelinden açılır, sitenin üstüne tam ekran "Bakımdayız" çıkar
+    // Yönetici cihazı: panele bir kez giriş yapılan cihazda üst menüde "⚙️ Panel" tuşu görünür (başkalarında görünmez; panel yine şifre ister)
+    var ADMIN = false;
+    try { ADMIN = localStorage.getItem('penguAdminDevice') === '1'; } catch (e) {}
+    if (ADMIN) { document.getElementById('navAdmin').style.display = ''; if (window.innerWidth <= 860) burger.style.marginLeft = '8px'; }
+
+    // Bakım modu: kontrol panelinden açılır, sitenin üstüne tam ekran "Bakımdayız" çıkar (yönetici cihazında sadece uyarı bandı)
     function maint(msg) {
+      if (ADMIN) {
+        var b = document.createElement('a'); b.className = 'admin-bar'; b.href = '/panel/';
+        b.textContent = '🛠️ Site bakımda · ziyaretçiler "' + (msg || 'Bakımdayız') + '" görüyor · Panele git';
+        document.body.appendChild(b); return;
+      }
       var d = document.createElement('div');
       d.className = 'maint';
       d.innerHTML = '<div><img src="media/icon.png" alt=""><h2>Kısa bir bakımdayız 🛠️</h2><p></p><p class="m2">Uygulama çalışmaya devam ediyor. Biraz sonra tekrar bak.</p></div>';

@@ -153,14 +153,19 @@
       say($('loginMsg'), 'Kontrol ediliyor…', true);
       api('is_admin').then(function (ok) {
         if (!ok) { say($('loginMsg'), 'Şifre yanlış.'); PW = ''; try { sessionStorage.removeItem('penguPanelPw'); } catch (e) {} return; }
-        try { sessionStorage.setItem('penguPanelPw', PW); } catch (e) {}
+        try { sessionStorage.setItem('penguPanelPw', PW); localStorage.setItem('penguAdminDevice', '1'); } catch (e) {}
         $('login').classList.add('hidden'); $('app').classList.remove('hidden'); $('out').classList.remove('hidden');
         load();
       }).catch(function (e) { say($('loginMsg'), e.message); });
     }
     $('loginBtn').onclick = function () { PW = $('pw').value; if (PW) login(); };
     $('pw').onkeydown = function (e) { if (e.key === 'Enter') $('loginBtn').onclick(); };
-    $('out').onclick = function () { try { sessionStorage.removeItem('penguPanelPw'); } catch (e) {} location.reload(); };
+    $('out').onclick = function () {
+      // Çıkış: bu cihazdaki "Panel" tuşu da kaybolsun mu?
+      var forget = confirm('Çıkış yapılıyor. Sitedeki "Panel" tuşu bu cihazda da gizlensin mi?\n\nTamam = gizle · İptal = tuş kalsın');
+      try { sessionStorage.removeItem('penguPanelPw'); if (forget) localStorage.removeItem('penguAdminDevice'); } catch (e) {}
+      location.reload();
+    };
     if (PW) login();
 
     // ---- Yükle ----
