@@ -733,6 +733,7 @@
         <h2>Her cihazda PenguLive</h2>
         <p class="sub">Ücretsiz. Kurduktan sonra güncellemeler kendiliğinden gelir.</p>
       </div>
+      <p class="center" id="dlEmpty" style="display:none;margin-top:34px;color:var(--muted);font-size:18px">📱 Uygulamalar çok yakında burada. Takipte kal!</p>
       <div class="dl-grid">
         <div class="dl reveal" id="dlIos">
           <div class="ic"><svg style="color:#fff"><use href="#i-apple" /></svg></div>
@@ -747,13 +748,6 @@
           <h4>Google Play</h4>
           <p>Kapalı testte. Herkese açılınca Play Store'dan indirebileceksin.</p>
           <span class="go off">Google Play · Yakında</span>
-        </div>
-        <div class="dl reveal dl-off" id="dlApk">
-          <div class="ic"><svg style="color:var(--kick)"><use href="#i-android" /></svg></div>
-          <span class="tag">Hazır</span>
-          <h4>Android (APK)</h4>
-          <p>Hemen indir, aç. Telefon "bilinmeyen kaynak" izni isterse izin ver.</p>
-          <a class="go" href="https://pengulive.pages.dev/indir/PenguChat.apk">APK'yı indir</a>
         </div>
         <div class="dl reveal dl-off" id="dlExe">
           <div class="ic"><svg style="color:#4cc2ff"><use href="#i-win" /></svg></div>
@@ -1077,9 +1071,13 @@
           var g = c.querySelector('.go'), a = document.createElement('a');
           a.className = 'go'; a.href = url; a.target = '_blank'; a.rel = 'noopener'; a.textContent = btn; g.replaceWith(a);
         }
-        if (st.apk) document.getElementById('dlApk').classList.remove('dl-off');
+        if (st.ios_card === false) document.getElementById('dlIos').classList.add('dl-off');
+        if (st.play_card === false) document.getElementById('dlPlay').classList.add('dl-off');
         if (st.exe) document.getElementById('dlExe').classList.remove('dl-off');
         if (st.ios) on('dlIos', 'https://apps.apple.com/app/id6837653168', "App Store'dan indir", "App Store'dan ücretsiz indir. Güncellemeler App Store'dan gelir.");
+        // Hiç kart yoksa "çok yakında" yazısı
+        var any = [].some.call(document.querySelectorAll('.dl-grid .dl'), function (c) { return !c.classList.contains('dl-off'); });
+        document.getElementById('dlEmpty').style.display = any ? 'none' : '';
         if (st.android) on('dlPlay', 'https://play.google.com/store/apps/details?id=com.dualchat.mobile', "Google Play'den indir", "Play Store'dan ücretsiz indir. Güncellemeler Play Store'dan gelir.");
       }
       var step = function () { var it = track.querySelector('.p-item'); return it ? it.getBoundingClientRect().width + 18 : 300; };

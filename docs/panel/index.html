@@ -78,6 +78,11 @@
     .qr-wrap img { width: 150px; height: 150px; border-radius: 12px; background: #fff; padding: 8px; }
     .qr-wrap ol { margin: 6px 0; padding-left: 20px; } .qr-wrap code { background: rgba(0,0,0,.35); padding: 2px 6px; border-radius: 6px; }
     a.lnk { color: var(--accent); font-weight: 700; }
+    .cards4 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    @media (max-width: 600px) { .cards4 { grid-template-columns: 1fr; } }
+    .c4 { border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; background: rgba(0,0,0,.15); display: flex; flex-direction: column; gap: 8px; }
+    .c4 label { display: flex; align-items: center; gap: 10px; margin: 0; color: var(--text); font-size: 15px; cursor: pointer; }
+    .c4 input { width: auto; } .c4 small { color: var(--muted); font-size: 12px; }
     .qr-wrap code { word-break: break-all; }
     @media (max-width: 600px) {
       .n-row { flex-wrap: wrap; }
@@ -144,12 +149,12 @@
       <!-- Mağaza durumu -->
       <div class="box">
         <h2>🏪 Mağaza durumu</h2>
-        <p style="color:var(--muted);margin:0 0 12px;font-size:14px">Uygulama mağazada herkese açılınca burayı aç. Sitedeki indirme kartı ve QR kod otomatik olarak mağazaya yönlendirir.</p>
-        <label style="display:flex;align-items:center;gap:10px;color:var(--text);font-size:15px"><input type="checkbox" id="stIos" style="width:auto" /> 🍎 iPhone · App Store'da yayında</label>
-        <label style="display:flex;align-items:center;gap:10px;color:var(--text);font-size:15px"><input type="checkbox" id="stAnd" style="width:auto" /> 🤖 Android · Google Play'de yayında</label>
-        <p style="color:var(--muted);margin:14px 0 4px;font-size:14px">Sitede dosya olarak indirme (kapalıyken kartlar gizli; mevcut kullanıcıların güncellemeleri yine çalışır):</p>
-        <label style="display:flex;align-items:center;gap:10px;color:var(--text);font-size:15px"><input type="checkbox" id="stApk" style="width:auto" /> 📦 Android APK indirme kartı</label>
-        <label style="display:flex;align-items:center;gap:10px;color:var(--text);font-size:15px"><input type="checkbox" id="stExe" style="width:auto" /> 🪟 Windows indirme kartı</label>
+        <p style="color:var(--muted);margin:0 0 12px;font-size:14px"><b>Sitede göster</b>: İndir bölümünde o kart görünsün mü. <b>Mağazada yayında</b>: uygulama mağazada herkese açılınca işaretle; kart "İndir" tuşuna döner, QR kod da mağazaya yönlendirir.</p>
+        <div class="cards4">
+          <div class="c4"><b>🍎 iPhone (App Store)</b><label><input type="checkbox" id="stIosCard" /> Sitede göster</label><label><input type="checkbox" id="stIos" /> Mağazada yayında</label></div>
+          <div class="c4"><b>🤖 Android (Google Play)</b><label><input type="checkbox" id="stPlayCard" /> Sitede göster</label><label><input type="checkbox" id="stAnd" /> Mağazada yayında</label></div>
+          <div class="c4"><b>🪟 Windows (PC)</b><label><input type="checkbox" id="stExe" /> Sitede göster</label><small>Kapalıyken de bilgisayar uygulamasının güncellemeleri çalışır.</small></div>
+        </div>
         <div class="msg" id="storeMsg"></div>
       </div>
 
@@ -444,11 +449,12 @@
     };
 
     // ---- Mağaza durumu ----
-    function renderStores() { var st = state.stores || {}; $('stIos').checked = !!st.ios; $('stAnd').checked = !!st.android; $('stApk').checked = !!st.apk; $('stExe').checked = !!st.exe; }
-    $('stIos').onchange = $('stAnd').onchange = $('stApk').onchange = $('stExe').onchange = function (e) {
+    function renderStores() { var st = state.stores || {}; $('stIos').checked = !!st.ios; $('stAnd').checked = !!st.android; $('stExe').checked = !!st.exe;
+      $('stIosCard').checked = st.ios_card !== false; $('stPlayCard').checked = st.play_card !== false; }
+    $('stIos').onchange = $('stAnd').onchange = $('stExe').onchange = $('stIosCard').onchange = $('stPlayCard').onchange = function (e) {
       var on = e.target.checked, id = e.target.id;
       if ((id === 'stIos' || id === 'stAnd') && on && !confirm((id === 'stIos' ? 'iPhone (App Store)' : 'Android (Google Play)') + ' yayında olarak işaretlensin mi?\n\nSitedeki kart ve QR kod mağazaya yönlendirecek. Uygulama mağazada herkese açık değilse açma.')) { e.target.checked = false; return; }
-      api('site_set_store', { p_ios: $('stIos').checked, p_android: $('stAnd').checked, p_apk: $('stApk').checked, p_exe: $('stExe').checked }).then(function () { say($('storeMsg'), 'Kaydedildi ✓', true); return load(); })
+      api('site_set_store', { p_ios: $('stIos').checked, p_android: $('stAnd').checked, p_exe: $('stExe').checked, p_ios_card: $('stIosCard').checked, p_play_card: $('stPlayCard').checked }).then(function () { say($('storeMsg'), 'Kaydedildi ✓', true); return load(); })
         .catch(function (err) { say($('storeMsg'), err.message); });
     };
 

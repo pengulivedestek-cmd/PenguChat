@@ -104,6 +104,9 @@ await rpc('site_set_store',{p_password:PW,p_ios:true,p_android:false}); r=await 
 r=await rpc('site_status'); ok(r.b.stores.apk===false&&r.b.stores.exe===false,'apk/exe varsayılan kapalı');
 await rpc('site_set_store',{p_password:PW,p_ios:false,p_android:false,p_apk:true,p_exe:false}); r=await rpc('site_stores'); ok(r.b.apk===true&&r.b.exe===false,'apk aç');
 await rpc('site_set_store',{p_password:PW,p_ios:false,p_android:false,p_apk:false,p_exe:false});
+r=await rpc('site_stores'); ok(r.b.ios_card===true&&r.b.play_card===true,'kartlar varsayılan görünür');
+await rpc('site_set_store',{p_password:PW,p_ios:false,p_android:false,p_ios_card:false,p_play_card:true}); r=await rpc('site_stores'); ok(r.b.ios_card===false&&r.b.play_card===true,'iphone kartı gizle');
+await rpc('site_set_store',{p_password:PW,p_ios:false,p_android:false,p_ios_card:true,p_play_card:true});
 const NB='Test yenilik '+Date.now();
 ok((await rpc('site_save_news',{p_password:PW,p_baslik:''})).s===400,'news boş başlık');
 ok((await rpc('site_save_news',{p_password:'x',p_baslik:NB})).s>=400,'news deny');

@@ -148,6 +148,8 @@ async function storesOf(db) {
     ios: (await kvGet(db, 'store_ios')) === '1', android: (await kvGet(db, 'store_android')) === '1',
     // Sitede APK / Windows indirme kartları (kapalıyken gizli; indirme adresleri güncellemeler için çalışmaya devam eder)
     apk: (await kvGet(db, 'store_apk')) === '1', exe: (await kvGet(db, 'store_exe')) === '1',
+    // iPhone / Google Play kartları sitede görünsün mü (varsayılan: görünür)
+    ios_card: (await kvGet(db, 'card_ios')) !== '0', play_card: (await kvGet(db, 'card_play')) !== '0',
   };
 }
 // Canlı yayın durumu: Twitch'ten toplu, Kick'ten tek tek (Kick cevap vermezse "bilinmiyor" sayılır)
@@ -632,6 +634,8 @@ const OPS = {
     await kvSet(db, 'store_android', bool(a.p_android) ? '1' : '0');
     if (a.p_apk !== undefined) await kvSet(db, 'store_apk', bool(a.p_apk) ? '1' : '0');
     if (a.p_exe !== undefined) await kvSet(db, 'store_exe', bool(a.p_exe) ? '1' : '0');
+    if (a.p_ios_card !== undefined) await kvSet(db, 'card_ios', bool(a.p_ios_card) ? '1' : '0');
+    if (a.p_play_card !== undefined) await kvSet(db, 'card_play', bool(a.p_play_card) ? '1' : '0');
     return null;
   },
   // Tanıtım videosu: YouTube linki verilir, sadece video kimliği saklanır ('' = kaldır)
