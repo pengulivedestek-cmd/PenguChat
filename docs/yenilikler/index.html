@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Yenilikler · PenguLive</title>
+  <meta name="description" content="PenguLive güncellemeleri: her sürümde neler eklendi, neler düzeldi." />
+  <meta name="theme-color" content="#071c1b" />
+  <link rel="icon" href="/media/icon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/ortak.css" />
+  <style>
+.news { display: grid; gap: 16px; }
+.n-item { position: relative; margin-left: 30px; }
+.n-item::before { content: ""; position: absolute; left: -24px; top: 30px; bottom: -24px; width: 2px; background: var(--line); }
+.n-item:last-child::before { display: none; }
+.n-item::after { content: ""; position: absolute; left: -30px; top: 26px; width: 14px; height: 14px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 4px rgba(25,195,184,.2); }
+.n-meta { display: flex; gap: 10px; align-items: center; color: var(--muted); font-size: 14px; font-weight: 600; }
+.n-ver { background: rgba(25,195,184,.15); color: var(--accent); padding: 2px 10px; border-radius: 999px; font-size: 12px; font-weight: 800; }
+.n-item h2 { margin: 6px 0 8px; font-size: 22px; }
+.n-item ul { margin: 0; padding-left: 20px; color: #d6ebe9; } .n-item li { margin: 4px 0; }
+.empty { color: var(--muted); }
+</style>
+</head>
+<body>
+  <nav class="top">
+    <div class="wrap">
+      <a class="brand" href="/"><img src="/media/icon.png" alt="" />PenguLive</a>
+      <div class="links" id="navLinks"><a href="/#ozellikler">Özellikler</a><a href="/rehber/">Rehber</a><a href="/yenilikler/" class="on">Yenilikler</a><a href="/#yayincilar">Yayıncılar</a><a href="/iletisim/">İletişim</a></div>
+      <a class="nav-admin" id="navAdmin" href="/panel/" title="Sadece bu cihazda görünür">⚙️ Panel</a>
+      <a class="nav-cta" href="/#indir">Ücretsiz indir</a>
+      <button class="burger" id="burger" aria-label="Menü">☰</button>
+    </div>
+  </nav>
+  <header class="page-head">
+    <div class="glow g1"></div><div class="glow g2"></div>
+    <div class="wrap"><div class="kicker">Yenilikler</div><h1>Neler yeni?</h1><p class="sub">Her güncellemede eklenenler ve düzeltilenler.</p></div>
+  </header>
+  <main>
+    <div class="wrap narrow"><div class="news" id="news"><p class="empty">Yükleniyor…</p></div></div>
+  </main>
+  <footer>
+    <div class="wrap">
+      <div class="foot">
+        <a class="brand" href="/"><img src="/media/icon.png" alt="" />PenguLive</a>
+        <a href="/rehber/">Rehber</a><a href="/yenilikler/">Yenilikler</a><a href="/iletisim/">İletişim</a><a href="/gizlilik/">Gizlilik</a><a href="/cocuk-guvenligi/">Çocuk güvenliği</a>
+      </div>
+      <div class="legal">© 2026 PenguLive · Twitch, Twitch Interactive Inc.'in; Kick, Kick Streaming Pty Ltd'nin markasıdır. PenguLive bu şirketlerle bağlantılı değildir.</div>
+    </div>
+  </footer>
+  <script src="/ortak.js"></script>
+  <script>
+(function () {
+  var E = window.PL_ESC, box = document.getElementById('news');
+  var AY = ['Ocak','Şubat','Mart','Nisan','Mayıs','Haziran','Temmuz','Ağustos','Eylül','Ekim','Kasım','Aralık'];
+  function tarih(d) { var p = String(d).split('-'); return p.length === 3 ? Number(p[2]) + ' ' + AY[Number(p[1]) - 1] + ' ' + p[0] : d; }
+  fetch('/api/site_news', { method: 'POST', body: '{}' }).then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (l) {
+    if (!l || !l.length) { box.innerHTML = '<p class="empty">Henüz yenilik yazılmadı.</p>'; return; }
+    box.innerHTML = l.map(function (x) {
+      var lines = String(x.metin || '').split(/\n+/).map(function (s) { return s.replace(/^[-•*]\s*/, '').trim(); }).filter(Boolean);
+      return '<article class="n-item box"><div class="n-meta">' + E(tarih(x.at)) + (x.surum ? '<span class="n-ver">Sürüm ' + E(x.surum) + '</span>' : '') + '</div>' +
+        '<h2>' + E(x.baslik) + '</h2>' + (lines.length ? '<ul>' + lines.map(function (s) { return '<li>' + E(s) + '</li>'; }).join('') + '</ul>' : '') + '</article>';
+    }).join('');
+  }).catch(function () { box.innerHTML = '<p class="empty">Yenilikler şu an yüklenemedi, biraz sonra tekrar dene.</p>'; });
+})();
+</script>
+</body>
+</html>

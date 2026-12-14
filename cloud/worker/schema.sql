@@ -128,3 +128,35 @@ CREATE TABLE IF NOT EXISTS site_stats (
   n INTEGER NOT NULL DEFAULT 0,
   PRIMARY KEY (day, kind)
 );
+
+-- ⚙️ Site ayarları (anahtar → değer): mağaza durumu, canlı yayın önbelleği
+CREATE TABLE IF NOT EXISTS site_kv (
+  k TEXT PRIMARY KEY,
+  v TEXT NOT NULL
+);
+
+-- 🆕 Yenilikler (kontrol panelinden yazılır)
+CREATE TABLE IF NOT EXISTS site_news (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  at TEXT NOT NULL,
+  surum TEXT NOT NULL DEFAULT '',
+  baslik TEXT NOT NULL,
+  metin TEXT NOT NULL DEFAULT '',
+  gizli INTEGER NOT NULL DEFAULT 0
+);
+INSERT INTO site_news (at, surum, baslik, metin)
+  SELECT '2026-12-10', '1.0.1', 'iPhone ve Android mağaza sürümleri', 'PenguLive App Store ve Google Play''e gönderildi. Uygulama içinden güncelleme geldiğinde üstte turuncu bir bant çıkar, "Güncelle"ye basınca mağaza açılır.
+Yayın ekranında başlık ve kategori artık açık olan kanaldan okunuyor.
+Eski Kick mesajlarının yayın ekranına tekrar düşmesi düzeltildi.'
+  WHERE NOT EXISTS (SELECT 1 FROM site_news);
+
+-- ✉️ Siteden gelen mesajlar (iletişim formu)
+CREATE TABLE IF NOT EXISTS site_messages (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  at TEXT NOT NULL,
+  ad TEXT NOT NULL DEFAULT '',
+  iletisim TEXT NOT NULL DEFAULT '',
+  konu TEXT NOT NULL DEFAULT '',
+  mesaj TEXT NOT NULL,
+  okundu INTEGER NOT NULL DEFAULT 0
+);

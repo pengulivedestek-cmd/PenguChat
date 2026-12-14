@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Nasıl kullanılır · PenguLive</title>
+  <meta name="description" content="PenguLive kullanım rehberi: kurulum, kanal açma, mod araçları, başlık/kategori ve telefondan yayın." />
+  <meta name="theme-color" content="#071c1b" />
+  <link rel="icon" href="/media/icon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/ortak.css" />
+  <style>
+.rehber { display: grid; grid-template-columns: 260px 1fr; gap: 24px; align-items: start; }
+.toc { position: sticky; top: 88px; padding: 16px; display: flex; flex-direction: column; gap: 2px; }
+.toc b { margin: 0 0 6px 8px; font-size: 14px; color: var(--muted); }
+.toc a { display: flex; gap: 10px; padding: 8px; border-radius: 10px; font-weight: 600; font-size: 15px; }
+.toc a:hover { background: rgba(255,255,255,.06); }
+.steps { display: grid; gap: 16px; min-width: 0; }
+.step { display: flex; gap: 18px; scroll-margin-top: 88px; }
+.num { flex: none; width: 40px; height: 40px; border-radius: 12px; background: rgba(25,195,184,.15); color: var(--accent); display: grid; place-items: center; font-weight: 900; }
+.st { min-width: 0; }
+.st p, .st li { color: #d6ebe9; }
+.st ul, .st ol { padding-left: 20px; margin: 8px 0; }
+.st li { margin: 6px 0; }
+.st a { color: var(--accent); font-weight: 600; }
+.st code { background: rgba(0,0,0,.35); padding: 2px 8px; border-radius: 6px; font-size: 14px; word-break: break-all; }
+.tip { background: rgba(25,195,184,.08); border: 1px solid rgba(25,195,184,.25); border-radius: 12px; padding: 10px 14px; margin: 12px 0 0; }
+.more { text-align: center; } .more p { color: var(--muted); }
+@media (max-width: 900px) { .rehber { grid-template-columns: 1fr; } .toc { position: static; } }
+@media (max-width: 520px) { .step { flex-direction: column; gap: 10px; padding: 18px; } }
+</style>
+</head>
+<body>
+  <nav class="top">
+    <div class="wrap">
+      <a class="brand" href="/"><img src="/media/icon.png" alt="" />PenguLive</a>
+      <div class="links" id="navLinks"><a href="/#ozellikler">Özellikler</a><a href="/rehber/" class="on">Rehber</a><a href="/yenilikler/">Yenilikler</a><a href="/#yayincilar">Yayıncılar</a><a href="/iletisim/">İletişim</a></div>
+      <a class="nav-admin" id="navAdmin" href="/panel/" title="Sadece bu cihazda görünür">⚙️ Panel</a>
+      <a class="nav-cta" href="/#indir">Ücretsiz indir</a>
+      <button class="burger" id="burger" aria-label="Menü">☰</button>
+    </div>
+  </nav>
+  <header class="page-head">
+    <div class="glow g1"></div><div class="glow g2"></div>
+    <div class="wrap"><div class="kicker">Rehber</div><h1>PenguLive nasıl kullanılır?</h1><p class="sub">Kurulumdan telefondan yayına kadar her şey adım adım.</p></div>
+  </header>
+  <main>
+    <div class="wrap rehber">
+      <aside class="toc box"><b>İçindekiler</b><a href="#kur"><span>📥</span>Uygulamayı kur</a><a href="#kanal"><span>📺</span>Kanalı aç</a><a href="#giris"><span>🔐</span>Giriş yap (mesaj ve mod için)</a><a href="#gorunum"><span>🪟</span>Görünümü ayarla</a><a href="#mod"><span>🛡️</span>Mod araçlarını kullan</a><a href="#baslik"><span>🏷️</span>Yayın başlığı ve kategori</a><a href="#yayin"><span>📡</span>Telefondan yayın aç</a><a href="#sorun"><span>🐞</span>Sorun bildir</a><a href="#qr"><span>📱</span>Yayıncılar için: OBS QR kartı</a></aside>
+      <div class="steps">
+<section class="step box" id="kur"><div class="num">1</div><div class="st"><h2>📥 Uygulamayı kur</h2><p>PenguLive ücretsizdir. Cihazına göre seç:</p>
+  <ul>
+   <li><b>Android:</b> <a href="/#indir">İndir bölümünden</a> APK'yı indir ve aç. Telefon "bilinmeyen kaynak" izni isterse <b>İzin ver</b>'e bas. Google Play sürümü çıkınca oradan da kurabileceksin.</li>
+   <li><b>iPhone:</b> App Store sürümü çok yakında. Yayınlanınca <a href="/#indir">İndir bölümüne</a> App Store tuşu gelecek.</li>
+   <li><b>Windows:</b> Kurulum dosyasını indir, çalıştır. "Bilgisayarınızı korudu" uyarısı çıkarsa <b>Ek bilgi → Yine de çalıştır</b>'a bas.</li>
+  </ul>
+  <p class="tip">💡 Kurduktan sonra güncellemeler kendiliğinden gelir. Yeni sürüm çıkınca uygulamada üstte bir bant görürsün.</p></div></section>
+<section class="step box" id="kanal"><div class="num">2</div><div class="st"><h2>📺 Kanalı aç</h2><p>Uygulamayı açınca kanal kutusuna <b>Twitch ya da Kick linkini</b> veya sadece <b>kanal adını</b> yaz.</p>
+  <ul>
+   <li>Twitch ve Kick'te aynı adı kullanıyorsan ikisi birden açılır.</li>
+   <li>Adlar farklıysa (ör. Twitch'te <i>feyzask</i>, Kick'te <i>feyzaskk</i>) iki kutuya ayrı ayrı yaz.</li>
+   <li>Sadece izlemek için giriş yapman gerekmez.</li>
+  </ul></div></section>
+<section class="step box" id="giris"><div class="num">3</div><div class="st"><h2>🔐 Giriş yap (mesaj ve mod için)</h2><p>Mesaj yazmak ve modlamak için Twitch / Kick hesabınla girmen gerekir. Giriş, <b>Twitch'in ve Kick'in kendi sayfasında</b> yapılır; şifren PenguLive'a hiç gelmez.</p>
+  <ul><li>Bir kere girersin, uygulama seni hatırlar.</li></ul></div></section>
+<section class="step box" id="gorunum"><div class="num">4</div><div class="st"><h2>🪟 Görünümü ayarla</h2><ul>
+   <li><b>▤ Alt alta / ⇆ Sekmeli:</b> İki sohbeti aynı ekranda alt alta ya da sekme sekme gör.</li>
+   <li><b>Telefonu yan çevir:</b> Sohbetler yan yana dizilir.</li>
+   <li><b>A− / A+:</b> Her sohbetin üstündeki bu tuşlarla yazıyı küçült ya da büyüt.</li>
+   <li><b>⟳:</b> Sohbet takılırsa yeniler.</li>
+   <li><b>✏️:</b> Mesaj yazma kutusunu açar.</li>
+   <li><b>▲ Gizle:</b> Üstteki tuş satırını gizler, sohbete daha çok yer kalır.</li>
+   <li><b>🎨 Renk:</b> Ayarlar'dan uygulamanın rengini seç.</li>
+  </ul></div></section>
+<section class="step box" id="mod"><div class="num">5</div><div class="st"><h2>🛡️ Mod araçlarını kullan</h2><p>Mod araçları sadece <b>mod olduğun kanallarda</b> görünür.</p>
+  <ol>
+   <li>Sohbette bir kullanıcının <b>adına dokun</b>.</li>
+   <li>Açılan pencerede <b>timeout</b>, <b>ban</b> ya da <b>mesaj sil</b> seç.</li>
+   <li>İstersen cezayı Twitch ve Kick'e <b>aynı anda</b> gönder.</li>
+  </ol>
+  <ul>
+   <li><b>Sicil:</b> Kişinin daha önce kaç timeout / ban aldığını görürsün. Hiç yoksa "📋 Temiz sicil" yazar.</li>
+   <li><b>Yanlışlıkla mı oldu?</b> 🛡️ Mod log'dan cezayı tek tuşla geri alabilirsin.</li>
+   <li><b>👤 Mod</b> tuşu mod panelini açar.</li>
+  </ul></div></section>
+<section class="step box" id="baslik"><div class="num">6</div><div class="st"><h2>🏷️ Yayın başlığı ve kategori</h2><p>Sohbetin üstündeki <b>🏷️</b> tuşuna bas. Açık olan kanalın başlığı ve kategorisi gelir.</p>
+  <ul><li>Başlığı yaz, kategoriyi ara (ör. <i>Just Chatting</i>), kaydet.</li>
+  <li>Bunu yapabilmek için kanalın sahibi ya da <b>editörü</b> olman gerekir.</li></ul></div></section>
+<section class="step box" id="yayin"><div class="num">7</div><div class="st"><h2>📡 Telefondan yayın aç</h2><ol>
+   <li>Üstteki <b>📡 Yayın</b> tuşuna bas.</li>
+   <li>Nereye yayın yapacağını seç: <b>Twitch</b>, <b>Kick</b>, <b>Restream</b> ya da kendi adresin.</li>
+   <li><b>Yayın anahtarını</b> yapıştır:
+     <ul>
+      <li>Twitch: <i>Yayıncı Paneli → Ayarlar → Yayın → Birincil yayın anahtarı</i> (live_ ile başlar).</li>
+      <li>Kick: <i>Creator Dashboard → Settings → Stream URL & Key</i> (ikisini de yapıştır).</li>
+     </ul></li>
+   <li>Kaliteyi seç (480p / 720p / 1080p) ve <b>Yayına başla</b>'ya bas.</li>
+  </ol>
+  <ul>
+   <li>Mikrofon çubuğu sesin gidip gitmediğini gösterir; ses gelmezse uyarı çıkar.</li>
+   <li>Ön / arka kamerayı değiştirebilir, yatay ya da dikey yayın yapabilirsin.</li>
+   <li><b>Önemli:</b> Yayın sırasında uygulamayı kapatma ve ekranı kilitleme; uygulama arkaya atılınca yayın durur.</li>
+  </ul>
+  <p class="tip">🔒 Yayın anahtarın sadece senin telefonunda durur, bize gelmez.</p></div></section>
+<section class="step box" id="sorun"><div class="num">8</div><div class="st"><h2>🐞 Sorun bildir</h2><p>Bir şey ters giderse uygulamadaki <b>🐞 Sorun bildir</b> tuşuna bas, ne olduğunu yaz.</p>
+  <ul><li><b>📋 Bildirdiklerim</b>'den bildiriminin durumunu takip edebilirsin.</li>
+  <li>Ya da <a href="/iletisim/">İletişim sayfasından</a> bize yaz.</li></ul></div></section>
+<section class="step box" id="qr"><div class="num">9</div><div class="st"><h2>📱 Yayıncılar için: OBS QR kartı</h2><p>İzleyicilerin uygulamayı kolayca indirebilsin diye yayınına bir QR kart koyabilirsin. Okutan kişi telefonuna göre doğru mağazaya gider.</p>
+  <ol>
+   <li>OBS'te <b>Kaynaklar → ＋ → Tarayıcı</b> (Browser) seç.</li>
+   <li>Adres kısmına <code>https://pengulive.com/qr/kart/</code> yaz.</li>
+   <li>Genişlik <b>360</b>, yükseklik <b>460</b> yap, <b>Tamam</b>'a bas.</li>
+  </ol>
+  <p>Sadece QR resmi istersen: <a href="/media/qr.png" download>QR kodu indir (PNG)</a></p></div></section>
+
+        <div class="box more"><h2>Cevabını bulamadın mı?</h2><p>Bize yaz, en kısa sürede dönelim.</p><a class="btn primary" href="/iletisim/">✉️ Bize yaz</a></div>
+      </div>
+    </div>
+  </main>
+  <footer>
+    <div class="wrap">
+      <div class="foot">
+        <a class="brand" href="/"><img src="/media/icon.png" alt="" />PenguLive</a>
+        <a href="/rehber/">Rehber</a><a href="/yenilikler/">Yenilikler</a><a href="/iletisim/">İletişim</a><a href="/gizlilik/">Gizlilik</a><a href="/cocuk-guvenligi/">Çocuk güvenliği</a>
+      </div>
+      <div class="legal">© 2026 PenguLive · Twitch, Twitch Interactive Inc.'in; Kick, Kick Streaming Pty Ltd'nin markasıdır. PenguLive bu şirketlerle bağlantılı değildir.</div>
+    </div>
+  </footer>
+  <script src="/ortak.js"></script>
+  <script></script>
+</body>
+</html>

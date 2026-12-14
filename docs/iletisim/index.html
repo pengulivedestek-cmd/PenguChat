@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>İletişim · PenguLive</title>
+  <meta name="description" content="PenguLive ekibine soru, sorun ya da öneri gönder." />
+  <meta name="theme-color" content="#071c1b" />
+  <link rel="icon" href="/media/icon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/ortak.css" />
+  <style>
+.c-grid { display: grid; grid-template-columns: 1.4fr 1fr; gap: 20px; align-items: start; }
+@media (max-width: 860px) { .c-grid { grid-template-columns: 1fr; } }
+label { display: block; font-size: 14px; font-weight: 600; color: var(--muted); margin: 14px 0 6px; }
+input, select, textarea { width: 100%; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--line); background: rgba(0,0,0,.25); color: var(--text); font: inherit; }
+select option { background: #0a2928; }
+textarea { min-height: 150px; resize: vertical; }
+input:focus, select:focus, textarea:focus { outline: 2px solid rgba(25,195,184,.5); border-color: transparent; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; } @media (max-width: 520px) { .two { grid-template-columns: 1fr; } }
+.hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+.msg { margin-top: 12px; min-height: 22px; font-weight: 600; } .msg.ok { color: #86efac; } .msg.err { color: #fca5a5; }
+.side { display: grid; gap: 16px; }
+.side h3 { margin: 0 0 6px; } .side p { margin: 0; color: var(--muted); }
+.side a.l { color: var(--accent); font-weight: 700; word-break: break-all; }
+.small { color: var(--muted); font-size: 13px; margin: 12px 0 0; }
+.done { text-align: center; padding: 30px 10px; } .done b { font-size: 46px; display: block; }
+</style>
+</head>
+<body>
+  <nav class="top">
+    <div class="wrap">
+      <a class="brand" href="/"><img src="/media/icon.png" alt="" />PenguLive</a>
+      <div class="links" id="navLinks"><a href="/#ozellikler">Özellikler</a><a href="/rehber/">Rehber</a><a href="/yenilikler/">Yenilikler</a><a href="/#yayincilar">Yayıncılar</a><a href="/iletisim/" class="on">İletişim</a></div>
+      <a class="nav-admin" id="navAdmin" href="/panel/" title="Sadece bu cihazda görünür">⚙️ Panel</a>
+      <a class="nav-cta" href="/#indir">Ücretsiz indir</a>
+      <button class="burger" id="burger" aria-label="Menü">☰</button>
+    </div>
+  </nav>
+  <header class="page-head">
+    <div class="glow g1"></div><div class="glow g2"></div>
+    <div class="wrap"><div class="kicker">İletişim</div><h1>Bize ulaş</h1><p class="sub">Soru, sorun, öneri ya da vitrinde yer alma isteği… Ne olursa yaz.</p></div>
+  </header>
+  <main>
+    <div class="wrap c-grid">
+      <form class="box" id="cForm" novalidate>
+        <h2>✉️ Bize yaz</h2>
+        <div class="two">
+          <div><label for="cAd">Adın ya da kanal adın</label><input id="cAd" maxlength="60" autocomplete="nickname" placeholder="ör. feyzask" /></div>
+          <div><label for="cIl">Sana nasıl dönelim? (isteğe bağlı)</label><input id="cIl" maxlength="120" placeholder="E-posta, Discord ya da Instagram" /></div>
+        </div>
+        <label for="cKonu">Konu</label>
+        <select id="cKonu">
+          <option value="soru">❓ Bir sorum var</option>
+          <option value="sorun">🐞 Sorun bildirmek istiyorum</option>
+          <option value="oneri">💡 Önerim var</option>
+          <option value="yayinci">🎙️ Vitrinde yer almak istiyorum</option>
+          <option value="diger">💬 Diğer</option>
+        </select>
+        <label for="cMsg">Mesajın</label>
+        <textarea id="cMsg" maxlength="2000" placeholder="Buraya yaz…"></textarea>
+        <div class="hp" aria-hidden="true"><label for="cWeb">Web siten</label><input id="cWeb" tabindex="-1" autocomplete="off" /></div>
+        <div style="margin-top:16px"><button class="btn primary" id="cBtn" type="submit">Gönder</button></div>
+        <div class="msg" id="cOut"></div>
+        <p class="small">Mesajın sadece PenguLive ekibine gelir. Yazdığın iletişim bilgisini sadece sana dönmek için kullanırız. <a href="/gizlilik/#iletisim" style="color:var(--accent)">Gizlilik</a></p>
+      </form>
+      <div class="side">
+        <div class="box"><h3>📧 E-posta</h3><p>İstersen doğrudan mail de atabilirsin:</p><a class="l" href="mailto:pengulive.destek@gmail.com">pengulive.destek@gmail.com</a></div>
+        <div class="box"><h3>🐞 Uygulamada sorun mu var?</h3><p>Uygulamadaki <b>🐞 Sorun bildir</b> tuşu en hızlı yol. Durumunu "Bildirdiklerim"den takip edebilirsin.</p></div>
+        <div class="box"><h3>📖 Önce rehbere bak</h3><p>Çoğu sorunun cevabı rehberde.</p><a class="l" href="/rehber/">Rehberi aç →</a></div>
+      </div>
+    </div>
+  </main>
+  <footer>
+    <div class="wrap">
+      <div class="foot">
+        <a class="brand" href="/"><img src="/media/icon.png" alt="" />PenguLive</a>
+        <a href="/rehber/">Rehber</a><a href="/yenilikler/">Yenilikler</a><a href="/iletisim/">İletişim</a><a href="/gizlilik/">Gizlilik</a><a href="/cocuk-guvenligi/">Çocuk güvenliği</a>
+      </div>
+      <div class="legal">© 2026 PenguLive · Twitch, Twitch Interactive Inc.'in; Kick, Kick Streaming Pty Ltd'nin markasıdır. PenguLive bu şirketlerle bağlantılı değildir.</div>
+    </div>
+  </footer>
+  <script src="/ortak.js"></script>
+  <script>
+(function () {
+  var f = document.getElementById('cForm'), out = document.getElementById('cOut'), btn = document.getElementById('cBtn');
+  function say(t, ok) { out.textContent = t; out.className = 'msg ' + (ok ? 'ok' : 'err'); }
+  f.onsubmit = function (e) {
+    e.preventDefault();
+    var m = document.getElementById('cMsg').value.trim();
+    if (m.length < 5) return say('Mesajını biraz daha açık yaz.');
+    btn.disabled = true; say('Gönderiliyor…', true);
+    fetch('/api/site_contact', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({
+      p_ad: document.getElementById('cAd').value, p_iletisim: document.getElementById('cIl').value, p_konu: document.getElementById('cKonu').value,
+      p_mesaj: m, p_web: document.getElementById('cWeb').value }) })
+      .then(function (r) { return r.json().catch(function () { return null; }).then(function (b) { if (!r.ok) throw new Error(r.status === 429 ? 'Çok fazla mesaj gönderdin, biraz sonra tekrar dene.' : ((b && b.message) || 'Gönderilemedi, biraz sonra tekrar dene.')); }); })
+      .then(function () { f.innerHTML = '<div class="done"><b>✅</b><h2>Mesajın geldi, teşekkürler!</h2><p style="color:var(--muted)">En kısa sürede bakacağız.</p><a class="btn" href="/">Ana sayfaya dön</a></div>'; })
+      .catch(function (err) { say(err.message || 'Gönderilemedi.'); btn.disabled = false; });
+  };
+})();
+</script>
+</body>
+</html>

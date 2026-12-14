@@ -131,11 +131,48 @@ async function kickAvatar(slug) {
     return '';
   }
 }
-const HIT_KINDS = ['view', 'visitor', 'dl_apk', 'dl_exe', 'dl_ipa'];
+const HIT_KINDS = ['view', 'visitor', 'dl_apk', 'dl_exe', 'dl_ipa', 'qr'];
 async function bump(db, kind, by = 1) {
   const day = new Date().toISOString().slice(0, 10);
   await db.prepare('INSERT INTO site_stats (day, kind, n) VALUES (?, ?, ?) ON CONFLICT(day, kind) DO UPDATE SET n = n + excluded.n').bind(day, kind, by).run();
 }
+async function kvGet(db, k) {
+  const r = await db.prepare('SELECT v FROM site_kv WHERE k = ?').bind(k).first();
+  return r ? r.v : '';
+}
+async function kvSet(db, k, v) {
+  await db.prepare('INSERT OR REPLACE INTO site_kv (k, v) VALUES (?, ?)').bind(k, String(v)).run();
+}
+async function storesOf(db) {
+  return { ios: (await kvGet(db, 'store_ios')) === '1', android: (await kvGet(db, 'store_android')) === '1' };
+}
+// Canlı yayın durumu: Twitch'ten toplu, Kick'ten tek tek (Kick cevap vermezse "bilinmiyor" sayılır)
+async function twitchLive(logins) {
+  const out = {};
+  if (!logins.length) return out;
+  try {
+    const r = await fetch('https://gql.twitch.tv/gql', {
+      method: 'POST',
+      headers: { 'Client-Id': 'kimne78kx3ncx6brgo4mv6wki5h1ko', 'Content-Type': 'application/json' },
+      body: JSON.stringify({ query: 'query($l:[String!]){users(logins:$l){login stream{viewersCount}}}', variables: { l: logins } }),
+    });
+    const j = await r.json();
+    for (const u of j?.data?.users || []) if (u && u.stream) out[u.login.toLowerCase()] = u.stream.viewersCount || 0;
+  } catch {}
+  return out;
+}
+async function kickLive(slug) {
+  try {
+    const r = await fetch('https://kick.com/api/v2/channels/' + encodeURIComponent(slug), { headers: { Accept: 'application/json', 'User-Agent': 'Mozilla/5.0' } });
+    if (!r.ok) return null;
+    const ls = (await r.json())?.livestream;
+    return ls && ls.is_live !== false ? ls.viewer_count || 0 : null;
+  } catch {
+    return null;
+  }
+}
+const NEWS_COLS = 'id, at, surum, baslik, metin, gizli';
+const KONULAR = ['soru', 'sorun', 'oneri', 'yayinci', 'diger'];
 const SITE_IMAGE_KEYS = ['hero1', 'hero2', 'f_sohbet', 'f_mod', 'f_yayin'];
 const STREAMER_COLS = 'id, ad, isim, twitch, kick, foto, foto_elle, sira, aktif';
 const fixStreamer = (x) => ({ ...x, foto_elle: !!x.foto_elle, aktif: !!x.aktif });
@@ -374,6 +411,7 @@ const OPS = {
       message: c?.message || '',
       streamers: results.map((x) => ({ id: x.id, ad: x.ad, isim: x.isim, twitch: x.twitch, kick: x.kick, foto: x.foto })),
       images: Object.fromEntries(imgs.map((x) => [x.key, x.updated_at])),
+      stores: await storesOf(db),
     };
   },
   // ---- Site: kontrol paneli (yönetici) ----
@@ -381,7 +419,9 @@ const OPS = {
     await needAdmin(db, env, a, ip);
     const c = await db.prepare('SELECT maintenance, message FROM site_config WHERE id = 1').first();
     const { results } = await db.prepare(`SELECT ${STREAMER_COLS} FROM site_streamers ORDER BY sira, id`).all();
-    return { maintenance: !!c?.maintenance, message: c?.message || '', streamers: results.map(fixStreamer) };
+    const unread = await db.prepare('SELECT COUNT(*) AS n FROM site_messages WHERE okundu = 0').first();
+    const news = (await db.prepare(`SELECT ${NEWS_COLS} FROM site_news ORDER BY at DESC, id DESC`).all()).results;
+    return { maintenance: !!c?.maintenance, message: c?.message || '', streamers: results.map(fixStreamer), stores: await storesOf(db), news, unread: unread?.n || 0 };
   },
   async site_set_maintenance(db, a, env, ip) {
     await needAdmin(db, env, a, ip);
@@ -469,6 +509,82 @@ const OPS = {
     const since = new Date(Date.now() - 89 * 86400000).toISOString().slice(0, 10);
     const { results } = await db.prepare('SELECT day, kind, n FROM site_stats WHERE day >= ? ORDER BY day').bind(since).all();
     return results;
+  },
+  // ---- Mağaza durumu (uygulamalar mağazada yayınlanınca panelden açılır) ----
+  async site_set_store(db, a, env, ip) {
+    await needAdmin(db, env, a, ip);
+    await kvSet(db, 'store_ios', bool(a.p_ios) ? '1' : '0');
+    await kvSet(db, 'store_android', bool(a.p_android) ? '1' : '0');
+    return null;
+  },
+  async site_stores(db) {
+    return storesOf(db);
+  },
+  // ---- Yenilikler ----
+  async site_news(db) {
+    return (await db.prepare(`SELECT id, at, surum, baslik, metin FROM site_news WHERE gizli = 0 ORDER BY at DESC, id DESC LIMIT 100`).all()).results;
+  },
+  async site_save_news(db, a, env, ip) {
+    await needAdmin(db, env, a, ip);
+    const baslik = str(a.p_baslik, 120).trim();
+    const metin = str(a.p_metin, 4000).trim();
+    const at = /^\d{4}-\d{2}-\d{2}$/.test(String(a.p_at || '')) ? String(a.p_at) : now().slice(0, 10);
+    if (!baslik) throw new Fail('başlık boş');
+    const row = [at, str(a.p_surum, 20).trim(), baslik, metin, bool(a.p_gizli) ? 1 : 0];
+    const id = Number(a.p_id) || 0;
+    if (id) await db.prepare('UPDATE site_news SET at = ?, surum = ?, baslik = ?, metin = ?, gizli = ? WHERE id = ?').bind(...row, id).run();
+    else await db.prepare('INSERT INTO site_news (at, surum, baslik, metin, gizli) VALUES (?, ?, ?, ?, ?)').bind(...row).run();
+    return null;
+  },
+  async site_delete_news(db, a, env, ip) {
+    await needAdmin(db, env, a, ip);
+    await db.prepare('DELETE FROM site_news WHERE id = ?').bind(Number(a.p_id) || 0).run();
+    return null;
+  },
+  // ---- İletişim formu (herkese açık; kişi başı saatte 3, toplamda günde 300 mesaj) ----
+  async site_contact(db, a, env, ip) {
+    if (str(a.p_web, 200)) return null; // bot tuzağı: gizli alan doluysa sessizce yok say
+    const mesaj = str(a.p_mesaj, 2000).trim();
+    if (mesaj.length < 5) throw new Fail('mesaj çok kısa');
+    const konu = KONULAR.includes(a.p_konu) ? a.p_konu : 'diger';
+    const who = (await sha256Hex('pl-msg:' + ip)).slice(0, 24);
+    await limit(db, 'msg:' + who, 3, 3600);
+    await limit(db, 'msg:all', 300, 86400);
+    await db.prepare('INSERT INTO site_messages (at, ad, iletisim, konu, mesaj) VALUES (?, ?, ?, ?, ?)')
+      .bind(now(), str(a.p_ad, 60).trim(), str(a.p_iletisim, 120).trim(), konu, mesaj).run();
+    await db.prepare('DELETE FROM site_messages WHERE id NOT IN (SELECT id FROM site_messages ORDER BY id DESC LIMIT 2000)').run();
+    return null;
+  },
+  async site_messages(db, a, env, ip) {
+    await needAdmin(db, env, a, ip);
+    return (await db.prepare('SELECT id, at, ad, iletisim, konu, mesaj, okundu FROM site_messages ORDER BY id DESC LIMIT 300').all()).results;
+  },
+  async site_message_set(db, a, env, ip) {
+    await needAdmin(db, env, a, ip);
+    await db.prepare('UPDATE site_messages SET okundu = ? WHERE id = ?').bind(bool(a.p_okundu) ? 1 : 0, Number(a.p_id) || 0).run();
+    return null;
+  },
+  async site_message_delete(db, a, env, ip) {
+    await needAdmin(db, env, a, ip);
+    await db.prepare('DELETE FROM site_messages WHERE id = ?').bind(Number(a.p_id) || 0).run();
+    return null;
+  },
+  // ---- Vitrin: şu an yayında olanlar (90 saniye önbellekli) ----
+  async site_live(db) {
+    const t = Math.floor(Date.now() / 1000);
+    try {
+      const c = JSON.parse((await kvGet(db, 'live')) || 'null');
+      if (c && c.t > t - 90) return c.d;
+    } catch {}
+    const { results } = await db.prepare('SELECT id, twitch, kick FROM site_streamers WHERE aktif = 1').all();
+    const tw = await twitchLive(results.map((x) => x.twitch).filter(Boolean));
+    const d = {};
+    for (const x of results) {
+      const v = { twitch: x.twitch && tw[x.twitch] !== undefined ? tw[x.twitch] : null, kick: x.kick ? await kickLive(x.kick) : null };
+      if (v.twitch !== null || v.kick !== null) d[x.id] = v;
+    }
+    await kvSet(db, 'live', JSON.stringify({ t, d }));
+    return d;
   },
   async site_refresh_photos(db, a, env, ip) {
     await needAdmin(db, env, a, ip);

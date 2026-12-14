@@ -170,6 +170,13 @@
     .p-arrow.prev { left: -8px; } .p-arrow.next { right: -8px; }
     @media (max-width: 560px) { .p-arrow { display: none; } }
 
+    .p-item.live .p-photo { border: 3px solid #ff3b3b; box-shadow: 0 0 0 4px rgba(255,59,59,.25); }
+    .p-live { position: absolute; left: 10px; top: 10px; z-index: 1; display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 8px;
+      background: #e91916; color: #fff; font-size: 12px; font-weight: 900; letter-spacing: .5px; box-shadow: 0 4px 12px rgba(0,0,0,.4); }
+    .p-live i { width: 7px; height: 7px; border-radius: 50%; background: #fff; animation: blink 1.2s infinite; }
+    .p-live small { font-weight: 700; opacity: .9; font-size: 11px; }
+    @keyframes blink { 50% { opacity: .25; } }
+
     /* İndir */
     .dl-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-top: 40px; }
     .dl { padding: 26px; border-radius: var(--radius); background: var(--card); border: 1px solid var(--line); display: flex; flex-direction: column; gap: 12px; }
@@ -239,9 +246,11 @@
       <a class="brand" href="#"><img src="media/icon.png" alt="" />PenguLive</a>
       <div class="links" id="navLinks">
         <a href="#ozellikler">Özellikler</a>
+        <a href="/rehber/">Rehber</a>
         <a href="#yayincilar">Yayıncılar</a>
-        <a href="#indir">İndir</a>
+        <a href="/yenilikler/">Yenilikler</a>
         <a href="#sss">SSS</a>
+        <a href="/iletisim/">İletişim</a>
       </div>
       <a class="nav-admin" id="navAdmin" href="/panel/" style="display:none" title="Sadece bu cihazda görünür">⚙️ Panel</a>
       <a class="nav-cta" href="#indir">Ücretsiz indir</a>
@@ -370,14 +379,14 @@
         <p class="sub">Ücretsiz. Kurduktan sonra güncellemeler kendiliğinden gelir.</p>
       </div>
       <div class="dl-grid">
-        <div class="dl reveal">
+        <div class="dl reveal" id="dlIos">
           <div class="ic"><svg style="color:#fff"><use href="#i-apple" /></svg></div>
           <span class="tag wait">Çok yakında</span>
           <h4>iPhone</h4>
           <p>App Store'da incelemede. Yayınlanınca buradan indirebileceksin.</p>
           <span class="go off">App Store · Yakında</span>
         </div>
-        <div class="dl reveal">
+        <div class="dl reveal" id="dlPlay">
           <div class="ic"><svg><use href="#i-play" /></svg></div>
           <span class="tag wait">Çok yakında</span>
           <h4>Google Play</h4>
@@ -414,7 +423,7 @@
         <details><summary>Hesap açmam gerekiyor mu?</summary><p>Hayır. Sadece izlemek için giriş bile gerekmez. Mesaj yazmak ve modlamak için Twitch / Kick hesabınla girersin.</p></details>
         <details><summary>Mod değilim, işime yarar mı?</summary><p>Evet. İki sohbeti aynı anda takip etmek ve telefondan yayın açmak için. Mod araçları sadece mod hesaplarında çıkar.</p></details>
         <details><summary>Twitch ya da Kick'in resmi uygulaması mı?</summary><p>Hayır, PenguLive bağımsız bir uygulamadır; Twitch ve Kick'in kendi sayfalarını kullanır.</p></details>
-        <details><summary>Bir sorun buldum, ne yapayım?</summary><p>Uygulamadaki 🐞 Sorun bildir tuşundan yaz; durumunu "Bildirdiklerim"den takip edebilirsin. Ya da pengulive.destek@gmail.com adresine yaz.</p></details>
+        <details><summary>Bir sorun buldum, ne yapayım?</summary><p>Uygulamadaki 🐞 Sorun bildir tuşundan yaz; durumunu "Bildirdiklerim"den takip edebilirsin. Ya da <a href="/iletisim/" style="color:var(--accent)">İletişim sayfasından</a> bize yaz.</p></details>
       </div>
     </div>
   </section>
@@ -445,9 +454,12 @@
           <a href="#yayincilar">Yayıncılar</a>
           <a href="#indir">İndir</a>
           <a href="#sss">SSS</a>
+          <a href="/rehber/">Nasıl kullanılır?</a>
+          <a href="/yenilikler/">Yenilikler</a>
         </div>
         <div>
           <h5>Destek</h5>
+          <a href="/iletisim/">Bize yaz</a>
           <a href="mailto:pengulive.destek@gmail.com">pengulive.destek@gmail.com</a>
           <a href="gizlilik/">Gizlilik politikası</a>
           <a href="cocuk-guvenligi/">Çocuk güvenliği</a>
@@ -507,7 +519,7 @@
         var photo = y.foto ? '<img loading="lazy" src="' + esc(y.foto) + '" alt="' + esc(y.ad) + '">' : '<div class="ini">' + esc((y.ad || '?')[0].toUpperCase()) + '</div>';
         var l = (y.twitch ? '<a class="tw" target="_blank" rel="noopener" href="https://www.twitch.tv/' + esc(y.twitch) + '">Twitch</a>' : '') +
                 (y.kick ? '<a class="kk" target="_blank" rel="noopener" href="https://kick.com/' + esc(y.kick) + '">Kick</a>' : '');
-        return '<div class="p-item"><a href="' + esc(link) + '" target="_blank" rel="noopener"><div class="p-photo">' + photo + '</div>' +
+        return '<div class="p-item" data-id="' + esc(y.id) + '"><a href="' + esc(link) + '" target="_blank" rel="noopener"><div class="p-photo">' + photo + '</div>' +
                '<div class="p-name">' + esc(y.ad) + '</div>' + (y.isim ? '<div class="p-real">' + esc(y.isim) + '</div>' : '') + '</a>' +
                '<div class="p-links">' + l + '</div></div>';
       }
@@ -520,9 +532,43 @@
           document.querySelectorAll('[data-img="' + k + '"]').forEach(function (im) { im.src = '/img/' + k + '?v=' + encodeURIComponent(d.images[k]); });
         });
         show(d.streamers || []);
+        stores(d.stores || {});
+        live();
       }).catch(function () {
         fetch('yayincilar.json?t=' + Date.now()).then(function (r) { return r.json(); }).then(show).catch(function () {});
       });
+      // Şu an yayında olanlar: fotoğrafın üstünde kırmızı CANLI yazısı, en başa alınır (Twitch / Kick'ten, 1,5 dakikada bir yenilenir)
+      function live() {
+        fetch('/api/site_live', { method: 'POST', body: '{}' }).then(function (r) { return r.ok ? r.json() : {}; }).then(function (d) {
+          track.querySelectorAll('.p-item').forEach(function (it) {
+            var v = d[it.dataset.id], old = it.querySelector('.p-live');
+            if (old) old.remove();
+            it.classList.remove('live');
+            if (!v) return;
+            var n = (v.twitch || 0) + (v.kick || 0), plat = v.twitch !== null && v.kick !== null ? '' : v.twitch !== null ? 'twitch' : 'kick';
+            it.classList.add('live');
+            var b = document.createElement('span'); b.className = 'p-live';
+            b.innerHTML = '<i></i>CANLI' + (n ? ' <small>· ' + n.toLocaleString('tr-TR') + ' izleyici</small>' : '');
+            it.querySelector('.p-photo').appendChild(b);
+            var a = it.querySelector('a'), y = it.querySelector('.p-links a.' + (plat === 'kick' ? 'kk' : 'tw'));
+            if (a && y) a.href = y.href;
+            track.insertBefore(it, track.firstChild);
+          });
+        }).catch(function () {});
+      }
+      setInterval(function () { if (!document.hidden) live(); }, 90000);
+      // Mağaza kartları: uygulamalar yayınlanınca panelden açılır
+      function stores(st) {
+        function on(id, url, btn, text) {
+          var c = document.getElementById(id); if (!c) return;
+          c.querySelector('.tag').className = 'tag'; c.querySelector('.tag').textContent = 'Hazır';
+          c.querySelector('p').textContent = text;
+          var g = c.querySelector('.go'), a = document.createElement('a');
+          a.className = 'go'; a.href = url; a.target = '_blank'; a.rel = 'noopener'; a.textContent = btn; g.replaceWith(a);
+        }
+        if (st.ios) on('dlIos', 'https://apps.apple.com/app/id6837653168', "App Store'dan indir", "App Store'dan ücretsiz indir. Güncellemeler App Store'dan gelir.");
+        if (st.android) on('dlPlay', 'https://play.google.com/store/apps/details?id=com.dualchat.mobile', "Google Play'den indir", "Play Store'dan ücretsiz indir. Güncellemeler Play Store'dan gelir.");
+      }
       var step = function () { var it = track.querySelector('.p-item'); return it ? it.getBoundingClientRect().width + 18 : 300; };
       document.querySelector('.p-arrow.prev').onclick = function () { track.scrollBy({ left: -step(), behavior: 'smooth' }); };
       document.querySelector('.p-arrow.next').onclick = function () { track.scrollBy({ left: step(), behavior: 'smooth' }); };
