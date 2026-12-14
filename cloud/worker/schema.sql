@@ -189,10 +189,12 @@ CREATE TABLE IF NOT EXISTS site_faq (
 );
 INSERT INTO site_faq (sira, soru, cevap, soru_en, cevap_en)
   SELECT * FROM (VALUES
-  (1, 'Ücretli mi?', 'Hayır, PenguLive tamamen ücretsiz ve reklam yok.', 'Is it paid?', 'No, PenguLive is completely free and has no ads.'),
+  (1, 'Ücretli mi?', 'PenguLive''ı indirmek ücretsiz ve uygulamada reklam yok.', 'Is it paid?', 'Downloading PenguLive is free and there are no ads in the app.'),
   (2, 'Şifremi uygulama görüyor mu?', 'Hayır. Girişi Twitch ve Kick''in kendi sayfalarında yaparsın; şifren PenguLive''a hiç gelmez.', 'Can the app see my password?', 'No. You sign in on Twitch''s and Kick''s own pages; your password never reaches PenguLive.'),
   (3, 'Hesap açmam gerekiyor mu?', 'Hayır. Sadece izlemek için giriş bile gerekmez. Mesaj yazmak ve modlamak için Twitch / Kick hesabınla girersin.', 'Do I need to create an account?', 'No. You don''t even need to sign in just to watch. To chat and moderate, you sign in with your Twitch / Kick account.'),
   (4, 'Mod değilim, işime yarar mı?', 'Evet. İki sohbeti aynı anda takip etmek ve telefondan yayın açmak için. Mod araçları sadece mod hesaplarında çıkar.', 'I''m not a moderator. Is it useful for me?', 'Yes. Follow both chats at once and go live from your phone. Mod tools only appear on moderator accounts.'),
   (5, 'Twitch ya da Kick''in resmi uygulaması mı?', 'Hayır, PenguLive bağımsız bir uygulamadır; Twitch ve Kick''in kendi sayfalarını kullanır.', 'Is it an official Twitch or Kick app?', 'No, PenguLive is an independent app; it uses Twitch''s and Kick''s own pages.'),
   (6, 'Bir sorun buldum, ne yapayım?', 'Uygulamadaki 🐞 Sorun bildir tuşundan yaz; durumunu "Bildirdiklerim"den takip edebilirsin. Ya da https://pengulive.com/iletisim/ sayfasından bize yaz.', 'I found a problem. What should I do?', 'Use the 🐞 Report a problem button in the app; you can follow its status under "My reports". Or write to us at https://pengulive.com/iletisim/')
   ) WHERE NOT EXISTS (SELECT 1 FROM site_faq);
+UPDATE site_faq SET cevap = 'PenguLive''ı indirmek ücretsiz ve uygulamada reklam yok.', cevap_en = 'Downloading PenguLive is free and there are no ads in the app.'
+  WHERE cevap = 'Hayır, PenguLive tamamen ücretsiz ve reklam yok.';
