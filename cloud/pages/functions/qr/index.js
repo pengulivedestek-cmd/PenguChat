@@ -13,7 +13,8 @@ export async function onRequest({ request, waitUntil }) {
     if (r.ok) stores = await r.json();
   } catch {}
   // Sayaç: sadece sayı (kim olduğu tutulmaz)
-  waitUntil(fetch(SERVER + 'site_hit', { method: 'POST', headers: { 'content-type': 'application/json', 'cf-connecting-ip': ip }, body: '{"p_kind":"qr"}' }).catch(() => {}));
+  const bot = /bot|crawl|spider|preview|curl|wget|python|headless|facebookexternalhit|whatsapp|telegram|discord/i.test(ua) || new URL(request.url).searchParams.has('ben');
+  if (!bot) waitUntil(fetch(SERVER + 'site_hit', { method: 'POST', headers: { 'content-type': 'application/json', 'cf-connecting-ip': ip }, body: '{"p_kind":"qr"}' }).catch(() => {}));
   const origin = new URL(request.url).origin;
   let to = origin + '/#indir';
   if (/iPhone|iPad|iPod/i.test(ua) && stores.ios) to = APP_STORE;

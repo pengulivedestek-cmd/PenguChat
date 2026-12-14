@@ -78,6 +78,9 @@
     .qr-wrap img { width: 150px; height: 150px; border-radius: 12px; background: #fff; padding: 8px; }
     .qr-wrap ol { margin: 6px 0; padding-left: 20px; } .qr-wrap code { background: rgba(0,0,0,.35); padding: 2px 6px; border-radius: 6px; }
     a.lnk { color: var(--accent); font-weight: 700; }
+    .rep { border-left: 3px solid var(--accent); padding: 6px 10px; margin: 0 0 8px; background: rgba(25,195,184,.06); border-radius: 0 8px 8px 0; white-space: pre-wrap; }
+    .rep small { color: var(--accent); font-weight: 700; }
+    .rbox { margin-bottom: 8px; }
     .tag { font-size: 11px; font-weight: 800; padding: 2px 8px; border-radius: 99px; margin-left: 4px; }
     .tag.tw { background: var(--twitch); } .tag.kk { background: var(--kick); color: #000; }
   </style>
@@ -109,7 +112,10 @@
           <div><h3 style="font-size:15px;margin:10px 0 8px">⬇️ İndirmeler</h3><div id="stDl"></div></div>
           <div><h3 style="font-size:15px;margin:10px 0 8px">🌍 Ülkeler</h3><div id="stCountry"></div></div>
         </div>
-        <p style="color:var(--muted);font-size:12px;margin:12px 0 0">Sadece sayılar tutulur; kim olduğu, IP ya da çerez kaydedilmez. Senin cihazındaki ziyaretler sayılmaz.</p>
+        <div class="row" style="justify-content:space-between;margin-top:12px">
+          <p style="color:var(--muted);font-size:12px;margin:0;flex:1;min-width:220px">Sadece sayılar tutulur; kim olduğu, IP ya da çerez kaydedilmez. Senin cihazındaki ziyaretler ve botlar (Google vb.) sayılmaz.</p>
+          <button class="red" id="stReset" style="padding:6px 10px;font-size:13px">🧹 Sıfırla</button>
+        </div>
       </div>
 
       <!-- Gelen mesajlar -->
@@ -305,7 +311,7 @@
     // ---- İstatistikler ----
     var stRows = [], stDays = 7;
     var FLAG = function (c) { return c.replace(/./g, function (ch) { return String.fromCodePoint(127397 + ch.charCodeAt(0)); }); };
-    var CN = { TR: 'Türkiye', DE: 'Almanya', NL: 'Hollanda', US: 'ABD', GB: 'İngiltere', FR: 'Fransa', AZ: 'Azerbaycan', BE: 'Belçika', AT: 'Avusturya', CY: 'Kıbrıs' };
+    var CN = { TR: 'Türkiye', DE: 'Almanya', NL: 'Hollanda', US: 'ABD', GB: 'İngiltere', FR: 'Fransa', AZ: 'Azerbaycan', BE: 'Belçika', AT: 'Avusturya', CY: 'Kıbrıs', CH: 'İsviçre', SE: 'İsveç', DK: 'Danimarka', IT: 'İtalya', ES: 'İspanya', RU: 'Rusya', UA: 'Ukrayna', BG: 'Bulgaristan', GR: 'Yunanistan', GE: 'Gürcistan', KZ: 'Kazakistan', CA: 'Kanada', SA: 'Suudi Arabistan', AE: 'BAE', IE: 'İrlanda', PL: 'Polonya', RO: 'Romanya', NO: 'Norveç', FI: 'Finlandiya' };
     function loadStats() { return api('site_stats').then(function (r) { stRows = r || []; renderStats(); }).catch(function () {}); }
     function renderStats() {
       var days = [], today = new Date();
@@ -322,8 +328,12 @@
         return list.length ? list.map(function (x) { return '<div class="bar"><span class="l">' + x[0] + '</span><i style="width:' + Math.max(4, x[1] * 100 / m) + 'px"></i><span class="v">' + x[1] + '</span></div>'; }).join('') : '<p style="color:var(--muted);margin:0;font-size:14px">Henüz yok</p>'; };
       $('stDl').innerHTML = bars([['🤖 Android', sum('dl_apk')], ['🪟 Windows', sum('dl_exe')], ['🍎 iPhone', sum('dl_ipa')], ['📱 QR okutma', sum('qr')]]);
       var cs = {}; stRows.forEach(function (x) { if (x.kind.indexOf('country:') === 0 && inRange(x.day)) { var c = x.kind.slice(8); cs[c] = (cs[c] || 0) + x.n; } });
-      $('stCountry').innerHTML = bars(Object.keys(cs).sort(function (a, b) { return cs[b] - cs[a]; }).slice(0, 8).map(function (c) { return [FLAG(c) + ' ' + (CN[c] || c), cs[c]]; }));
+      $('stCountry').innerHTML = bars(Object.keys(cs).sort(function (a, b) { return cs[b] - cs[a]; }).slice(0, 8).map(function (c) { return [(CN[c] || c), cs[c]]; }));
     }
+    $('stReset').onclick = function () {
+      if (!confirm('Bütün istatistikler silinip sıfırdan başlasın mı? Bu geri alınamaz.')) return;
+      api('site_stats_reset').then(loadStats).catch(function (e) { alert(e.message); });
+    };
     $('stRange').onclick = function (e) {
       var b = e.target.closest('button'); if (!b) return;
       stDays = Number(b.dataset.d);
@@ -344,28 +354,30 @@
         var d = new Date(x.at), mail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(x.iletisim || '');
         return '<div class="m-item' + (x.okundu ? '' : ' new') + '"><div class="h"><b>' + esc(x.ad || 'İsimsiz') + '</b><span class="k">' + (KONU[x.konu] || x.konu) + '</span>' +
           (x.iletisim ? '<span>· ' + esc(x.iletisim) + '</span>' : '') + '<span style="margin-left:auto">' + d.toLocaleString('tr-TR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) + '</span></div>' +
-          '<div class="t">' + esc(x.mesaj) + '</div><div class="acts">' +
-          (mail ? '<a target="_blank" rel="noopener" href="' + esc(gmail(x)) + '">↩️ Gmail ile cevapla</a><button data-a="copy" data-id="' + x.id + '">📋 Adresi kopyala</button>' : '') +
+          '<div class="t">' + esc(x.mesaj) + '</div>' +
+          (x.cevap ? '<div class="rep"><small>✅ Cevaplandı · ' + new Date(x.cevap_at).toLocaleString('tr-TR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) + '</small><div>' + esc(x.cevap) + '</div></div>' : '') +
+          (!mail ? '<small style="color:var(--muted);display:block;margin-bottom:8px">E-posta bırakmamış, cevap gönderilemez.</small>' : '') +
+          '<div class="rbox hidden" id="rb' + x.id + '"><textarea maxlength="5000" placeholder="Cevabını yaz… (pengulive.destek@gmail.com adresinden gider)"></textarea>' +
+          '<div class="row" style="margin-top:8px"><button class="pri" data-a="send" data-id="' + x.id + '">📨 Gönder</button><button data-a="cancel" data-id="' + x.id + '">Vazgeç</button></div></div>' +
+          '<div class="acts">' +
+          (mail ? '<button class="pri" data-a="reply" data-id="' + x.id + '">↩️ Cevap yaz</button>' : '') +
           '<button data-a="read" data-id="' + x.id + '">' + (x.okundu ? '◻️ Okunmadı yap' : '✅ Okundu') + '</button>' +
           '<button class="red" data-a="del" data-id="' + x.id + '">🗑️ Sil</button></div></div>';
       }).join('');
     }
-    // Cevap: Gmail'in yazma ekranı pengulive.destek hesabıyla açılır (bilgisayarda mail programı gerekmez)
-    function gmail(x) {
-      var body = 'Merhaba ' + (x.ad || '') + ',\n\n\n\n---\nPenguLive Destek\nhttps://pengulive.com\n\n> ' + String(x.mesaj || '').split('\n').join('\n> ');
-      return 'https://mail.google.com/mail/?authuser=pengulive.destek@gmail.com&view=cm&fs=1&to=' + encodeURIComponent(x.iletisim) +
-        '&su=' + encodeURIComponent('PenguLive · mesajın hakkında') + '&body=' + encodeURIComponent(body);
-    }
     $('msgs').onclick = function (e) {
       var b = e.target.closest('button'); if (!b) return;
       var id = Number(b.dataset.id), x = msgs.filter(function (m) { return m.id === id; })[0];
-      if (b.dataset.a === 'copy') {
-        var done = function () { say($('msgMsg'), 'Adres kopyalandı ✓ ' + x.iletisim, true); };
-        if (navigator.clipboard) navigator.clipboard.writeText(x.iletisim).then(done, function () { prompt('Adresi kopyala:', x.iletisim); });
-        else prompt('Adresi kopyala:', x.iletisim);
-        return;
+      var rb = $('rb' + id);
+      if (b.dataset.a === 'reply') { rb.classList.remove('hidden'); rb.querySelector('textarea').focus(); return; }
+      if (b.dataset.a === 'cancel') { rb.classList.add('hidden'); return; }
+      if (b.dataset.a === 'send') {
+        var t = rb.querySelector('textarea').value.trim();
+        if (t.length < 2) return say($('msgMsg'), 'Cevap boş.');
+        b.disabled = true; say($('msgMsg'), 'Gönderiliyor…', true);
+        return api('site_message_reply', { p_id: id, p_metin: t }).then(function () { say($('msgMsg'), 'Cevap ' + x.iletisim + ' adresine gönderildi ✓', true); return loadMsgs(); })
+          .catch(function (err) { say($('msgMsg'), err.message); b.disabled = false; });
       }
-      if (e.target.closest('a')) return;
       if (b.dataset.a === 'read') return api('site_message_set', { p_id: id, p_okundu: !x.okundu }).then(loadMsgs).catch(function (e) { say($('msgMsg'), e.message); });
       if (b.dataset.a === 'del' && confirm('Bu mesaj silinsin mi?')) api('site_message_delete', { p_id: id }).then(loadMsgs).catch(function (e) { say($('msgMsg'), e.message); });
     };

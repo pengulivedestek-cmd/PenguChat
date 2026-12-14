@@ -10,6 +10,7 @@ const FILES = {
   'PenguLive.ipa': 'application/octet-stream',
 };
 
+const BOT = /bot|crawl|spider|slurp|headless|preview|curl|wget|python|go-http|java\/|okhttp|httpclient|axios|node-fetch|facebookexternalhit|whatsapp|telegram|discord|lighthouse|pingdom|uptime|monitor|scan/i;
 const COUNT = { 'PenguChat.apk': 'dl_apk', 'PenguChat-Setup.exe': 'dl_exe', 'PenguLive.ipa': 'dl_ipa' };
 
 export async function onRequest({ request, params, waitUntil }) {
@@ -20,7 +21,7 @@ export async function onRequest({ request, params, waitUntil }) {
   const up = await fetch(url, { method: request.method === 'HEAD' ? 'HEAD' : 'GET', redirect: 'follow', cf: { cacheTtl: name === 'latest.yml' ? 60 : 600 } });
   if (!up.ok) return new Response('Dosya şu an alınamadı, biraz sonra tekrar dene', { status: 502 });
   // İndirme sayacı (sadece sayı; güncelleme kontrolleri ve HEAD istekleri ve yönetici cihazı (?ben=1) sayılmaz)
-  if (COUNT[name] && request.method === 'GET' && !request.headers.get('range') && !new URL(request.url).searchParams.has('ben')) {
+  if (COUNT[name] && request.method === 'GET' && !request.headers.get('range') && !new URL(request.url).searchParams.has('ben') && !BOT.test(request.headers.get('user-agent') || '')) {
     waitUntil(fetch('https://pengulive.pengulive-destek.workers.dev/rest/v1/rpc/site_hit', {
       method: 'POST', headers: { 'content-type': 'application/json', 'cf-connecting-ip': request.headers.get('cf-connecting-ip') || '' },
       body: JSON.stringify({ p_kind: COUNT[name] }),

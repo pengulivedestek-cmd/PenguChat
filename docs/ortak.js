@@ -26,7 +26,7 @@
     .then(function (d) { if (d.maintenance) maint(d.message); return d; }).catch(function () { return null; });
 
   // Ziyaret sayacı (sadece sayı; kim olduğun, IP ya da çerez kaydedilmez). Yönetici cihazı sayılmaz.
-  if (!ADMIN) {
+  if (!ADMIN && !navigator.webdriver) {
     var today = new Date().toISOString().slice(0, 10), first = true;
     try { first = localStorage.getItem('plDay') !== today; localStorage.setItem('plDay', today); } catch (e) {}
     fetch('/api/site_hit', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ p_kind: 'view', p_new: first }), keepalive: true }).catch(function () {});

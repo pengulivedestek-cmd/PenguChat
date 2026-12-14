@@ -18,7 +18,7 @@ if (REMOTE) {
     async run(){const r=this._s().run(...this.args);return {meta:{last_row_id:Number(r.lastInsertRowid)}}} }
   const DB = { prepare:(s)=>new Stmt(s), batch: async (arr)=>{for(const s of arr) await s.run()} };
   WORKER = (await import(W + 'src/index.js')).default;
-  ENV = { DB, ADMIN_HASH: createHash('sha256').update('pengulive-admin:' + PW).digest('hex') };
+  ENV = { DB, MAIL_TEST: [], ADMIN_HASH: createHash('sha256').update('pengulive-admin:' + PW).digest('hex') };
   call = (fn, args) => WORKER.fetch(new Request('https://x/rest/v1/rpc/' + fn, { method: 'POST', body: JSON.stringify(args), headers: { 'cf-connecting-ip': '1.2.3.4' } }), ENV);
 }
 const call2 = (path) => REMOTE ? fetch(REMOTE.replace(/\/$/, '') + path) : WORKER.fetch(new Request('https://x' + path), ENV);
@@ -110,15 +110,23 @@ await rpc('site_delete_news',{p_password:PW,p_id:nw.id}); r=await rpc('site_admi
 const MB='Merhaba test '+Date.now();
 ok((await rpc('site_contact',{p_mesaj:'hi'})).s===400,'contact kısa');
 ok((await rpc('site_contact',{p_mesaj:MB+' bot',p_web:'http://spam'})).s===200,'contact bot tuzağı');
-ok((await rpc('site_contact',{p_ad:'Ali',p_iletisim:'a@b.c',p_konu:'soru',p_mesaj:MB})).s===200,'site_contact');
+ok((await rpc('site_contact',{p_ad:'Ali',p_iletisim:'ali@ornek.com',p_konu:'soru',p_mesaj:MB})).s===200,'site_contact');
 r=await rpc('site_messages',{p_password:PW}); const mm=r.b.find(x=>x.mesaj===MB); ok(mm&&mm.konu==='soru'&&!mm.okundu,'site_messages');
 ok(!r.b.some(x=>x.mesaj===MB+' bot'),'bot mesajı kaydedilmedi');
 ok((await rpc('site_messages',{p_password:'x'})).s>=400,'site_messages deny');
 await rpc('site_message_set',{p_password:PW,p_id:mm.id,p_okundu:true}); r=await rpc('site_messages',{p_password:PW}); ok(r.b.find(x=>x.id===mm.id).okundu===1,'site_message_set');
+ok((await rpc('site_message_reply',{p_password:'x',p_id:mm.id,p_metin:'Merhaba'})).s>=400,'reply deny');
+if (!REMOTE) {
+  r=await rpc('site_message_reply',{p_password:PW,p_id:mm.id,p_metin:'Merhaba Ali, teşekkürler!'}); if(r.s!==200)console.log(r); ok(r.s===200,'site_message_reply');
+  const ml=ENV.MAIL_TEST.at(-1); ok(ml&&ml.to==='ali@ornek.com'&&ml.text.includes('teşekkürler')&&ml.raw.includes('From: "PenguLive Destek" <pengulive.destek@gmail.com>')&&!/\r\n\r\n.*[\u0080-\uffff]/.test(ml.raw),'reply mail içeriği');
+  r=await rpc('site_messages',{p_password:PW}); ok(r.b.find(x=>x.id===mm.id).cevap==='Merhaba Ali, teşekkürler!','cevap kaydedildi');
+}
 await rpc('site_message_delete',{p_password:PW,p_id:mm.id}); r=await rpc('site_messages',{p_password:PW}); ok(!r.b.some(x=>x.id===mm.id),'site_message_delete');
 await rpc('site_contact',{p_mesaj:MB+'2'}); await rpc('site_contact',{p_mesaj:MB+'3'});
 ok((await rpc('site_contact',{p_mesaj:MB+'4'})).s===429,'contact sınırı');
 r=await rpc('site_live'); ok(r.s===200&&r.b&&typeof r.b==='object','site_live');
 ok((await rpc('site_hit',{p_kind:'qr'})).s===200,'site_hit qr');
+ok((await rpc('site_stats_reset',{p_password:'x'})).s>=400,'stats reset deny');
+await rpc('site_stats_reset',{p_password:PW}); r=await rpc('site_stats',{p_password:PW}); ok(r.b.length===0,'site_stats_reset');
 ok((await rpc('ping',{})).s===200,'ping');
 if (!REMOTE) { for(let i=0;i<20;i++) await rpc('is_admin',{p_password:'yanlis'+i}); r=await rpc('is_admin',{p_password:PW}); ok(r.s===429,'şifre deneme kilidi'); }

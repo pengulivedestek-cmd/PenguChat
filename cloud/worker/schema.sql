@@ -160,3 +160,11 @@ CREATE TABLE IF NOT EXISTS site_messages (
   mesaj TEXT NOT NULL,
   okundu INTEGER NOT NULL DEFAULT 0
 );
+
+-- ↩️ Panelden gönderilen cevaplar (pengulive.destek@gmail.com adresinden mail olarak gider)
+CREATE TABLE IF NOT EXISTS site_replies (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  msg_id INTEGER NOT NULL,
+  at TEXT NOT NULL,
+  metin TEXT NOT NULL
+);

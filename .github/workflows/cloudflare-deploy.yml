@@ -73,6 +73,7 @@ jobs:
       - name: Asıl sunucuyu kur
         env:
           ADMIN_PW: ${{ secrets.PENGULIVE_ADMIN_PASSWORD }}
+          GMAIL_PW: ${{ secrets.GMAIL_APP_PASSWORD }}
         run: |
           $WR d1 execute pengulive --remote --file schema.sql -y
           $WR deploy
@@ -82,6 +83,9 @@ jobs:
             printf '%s' "$H" | $WR secret put ADMIN_HASH
             echo "Yönetici şifresi ayarlandı"
           else echo "::warning::PENGULIVE_ADMIN_PASSWORD yok: kontrol paneline girilemez"; fi
+          # Gmail uygulama şifresi (GitHub gizli ayarı GMAIL_APP_PASSWORD): panelden mesajlara cevap mail olarak gider
+          if [ -n "$GMAIL_PW" ]; then printf '%s' "$GMAIL_PW" | $WR secret put GMAIL_APP_PASSWORD; echo "Gmail şifresi ayarlandı"
+          else echo "::warning::GMAIL_APP_PASSWORD yok: panelden mail cevabı gönderilemez"; fi
           sleep 10
           curl -s -X POST https://pengulive.$SUB.workers.dev/rest/v1/rpc/app_status -d '{}' | tee /tmp/prod.txt
           grep -q maintenance /tmp/prod.txt
@@ -101,6 +105,7 @@ jobs:
             grep FAIL /tmp/remote.txt 2>/dev/null || true
             echo "Asıl sunucu cevabı: $(cat /tmp/prod.txt 2>/dev/null)"
             echo "Yönetici şifresi: ${{ secrets.PENGULIVE_ADMIN_PASSWORD != '' && 'var' || 'YOK' }}"
+            echo "Gmail uygulama şifresi: ${{ secrets.GMAIL_APP_PASSWORD != '' && 'var' || 'YOK' }}"
             echo "Site durumu: $(curl -s -X POST https://pengulive.${SUB}.workers.dev/rest/v1/rpc/site_status -d '{}' | head -c 200)"
           } > $OUT
           cat $OUT

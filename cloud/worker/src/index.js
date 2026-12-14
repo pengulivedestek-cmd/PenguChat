@@ -171,6 +171,72 @@ async function kickLive(slug) {
     return null;
   }
 }
+// ---- Mail gönderme: pengulive.destek@gmail.com hesabından, Gmail'in SMTP sunucusu ile ----
+// Şifre: Gmail "uygulama şifresi" (GitHub gizli ayarı GMAIL_APP_PASSWORD → sunucunun gizli ayarı). Kodda ya da veritabanında durmaz.
+const MAIL_FROM = 'pengulive.destek@gmail.com';
+const MAIL_RE = /^[^\s@<>"',;:\\]+@[^\s@<>"',;:\\]+\.[A-Za-z]{2,}$/;
+const b64 = (t) => btoa(String.fromCharCode(...new TextEncoder().encode(t)));
+function b64Lines(t) {
+  const bytes = new TextEncoder().encode(t);
+  let bin = '';
+  for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+  return btoa(bin).replace(/.{1,76}/g, '$&\r\n');
+}
+function buildMail(to, subject, text) {
+  return [
+    `From: "PenguLive Destek" <${MAIL_FROM}>`,
+    `To: <${to}>`,
+    `Subject: =?UTF-8?B?${b64(subject)}?=`,
+    `Date: ${new Date().toUTCString().replace('GMT', '+0000')}`,
+    `Message-ID: <${crypto.randomUUID()}@pengulive.com>`,
+    'MIME-Version: 1.0',
+    'Content-Type: text/plain; charset=UTF-8',
+    'Content-Transfer-Encoding: base64',
+    '',
+    b64Lines(text),
+  ].join('\r\n');
+}
+async function sendMail(env, to, subject, text) {
+  if (!MAIL_RE.test(to)) throw new Fail('e-posta adresi hatalı');
+  const raw = buildMail(to, subject, text);
+  if (env.MAIL_TEST) { env.MAIL_TEST.push({ to, subject, text, raw }); return; } // bilgisayardaki testler
+  const pass = String(env.GMAIL_APP_PASSWORD || '').replace(/\s+/g, '');
+  if (!pass) throw new Fail('mail ayarlı değil (GMAIL_APP_PASSWORD eksik)');
+  const connect = env.SMTP_CONNECT || (await import('cloudflare:sockets')).connect; // SMTP_CONNECT: sadece testte
+  const sock = connect({ hostname: 'smtp.gmail.com', port: 465 }, { secureTransport: 'on' });
+  const w = sock.writable.getWriter(), r = sock.readable.getReader(), dec = new TextDecoder();
+  let buf = '';
+  async function read(want) {
+    for (;;) {
+      const lines = buf.split('\r\n');
+      const i = lines.findIndex((l) => /^\d{3} /.test(l));
+      if (i >= 0) {
+        const code = Number(lines[i].slice(0, 3)), msg = lines.slice(0, i + 1).join(' ');
+        buf = lines.slice(i + 1).join('\r\n');
+        if (code !== want) throw new Fail(code === 535 ? 'Gmail uygulama şifresi yanlış' : 'mail gönderilemedi (' + msg.slice(0, 120) + ')');
+        return;
+      }
+      const { value, done } = await r.read();
+      if (done) throw new Fail('mail sunucusu bağlantıyı kapattı');
+      buf += dec.decode(value, { stream: true });
+    }
+  }
+  const send = (t) => w.write(new TextEncoder().encode(t + '\r\n'));
+  try {
+    await read(220);
+    await send('EHLO pengulive.com'); await read(250);
+    await send('AUTH LOGIN'); await read(334);
+    await send(btoa(MAIL_FROM)); await read(334);
+    await send(btoa(pass)); await read(235);
+    await send(`MAIL FROM:<${MAIL_FROM}>`); await read(250);
+    await send(`RCPT TO:<${to}>`); await read(250);
+    await send('DATA'); await read(354);
+    await send(raw.replace(/\r\n\./g, '\r\n..') + '\r\n.'); await read(250);
+    await send('QUIT');
+  } finally {
+    try { await sock.close(); } catch {}
+  }
+}
 const NEWS_COLS = 'id, at, surum, baslik, metin, gizli';
 const KONULAR = ['soru', 'sorun', 'oneri', 'yayinci', 'diger'];
 const SITE_IMAGE_KEYS = ['hero1', 'hero2', 'f_sohbet', 'f_mod', 'f_yayin'];
@@ -557,7 +623,27 @@ const OPS = {
   },
   async site_messages(db, a, env, ip) {
     await needAdmin(db, env, a, ip);
-    return (await db.prepare('SELECT id, at, ad, iletisim, konu, mesaj, okundu FROM site_messages ORDER BY id DESC LIMIT 300').all()).results;
+    return (await db.prepare(`SELECT m.id, m.at, m.ad, m.iletisim, m.konu, m.mesaj, m.okundu,
+      (SELECT metin FROM site_replies WHERE msg_id = m.id ORDER BY id DESC LIMIT 1) AS cevap,
+      (SELECT at FROM site_replies WHERE msg_id = m.id ORDER BY id DESC LIMIT 1) AS cevap_at
+      FROM site_messages m ORDER BY m.id DESC LIMIT 300`).all()).results;
+  },
+  // Mesaja cevap: pengulive.destek@gmail.com adresinden mail olarak gider, cevap panelde saklanır
+  async site_message_reply(db, a, env, ip) {
+    await needAdmin(db, env, a, ip);
+    const m = await db.prepare('SELECT id, ad, iletisim, mesaj FROM site_messages WHERE id = ?').bind(Number(a.p_id) || 0).first();
+    if (!m) throw new Fail('mesaj bulunamadı');
+    const metin = str(a.p_metin, 5000).trim();
+    if (metin.length < 2) throw new Fail('cevap boş');
+    const to = String(m.iletisim || '').trim();
+    if (!MAIL_RE.test(to)) throw new Fail('bu mesajda e-posta adresi yok');
+    const alinti = String(m.mesaj).split('\n').map((l) => '> ' + l).join('\n');
+    await sendMail(env, to, 'PenguLive · mesajına cevap', metin + '\n\n--\nPenguLive Destek\nhttps://pengulive.com\n\nSenin mesajın:\n' + alinti);
+    await db.batch([
+      db.prepare('INSERT INTO site_replies (msg_id, at, metin) VALUES (?, ?, ?)').bind(m.id, now(), metin),
+      db.prepare('UPDATE site_messages SET okundu = 1 WHERE id = ?').bind(m.id),
+    ]);
+    return null;
   },
   async site_message_set(db, a, env, ip) {
     await needAdmin(db, env, a, ip);
@@ -566,7 +652,7 @@ const OPS = {
   },
   async site_message_delete(db, a, env, ip) {
     await needAdmin(db, env, a, ip);
-    await db.prepare('DELETE FROM site_messages WHERE id = ?').bind(Number(a.p_id) || 0).run();
+    await db.batch([db.prepare('DELETE FROM site_messages WHERE id = ?').bind(Number(a.p_id) || 0), db.prepare('DELETE FROM site_replies WHERE msg_id = ?').bind(Number(a.p_id) || 0)]);
     return null;
   },
   // ---- Vitrin: şu an yayında olanlar (90 saniye önbellekli) ----
@@ -585,6 +671,11 @@ const OPS = {
     }
     await kvSet(db, 'live', JSON.stringify({ t, d }));
     return d;
+  },
+  async site_stats_reset(db, a, env, ip) {
+    await needAdmin(db, env, a, ip);
+    await db.prepare('DELETE FROM site_stats').run();
+    return null;
   },
   async site_refresh_photos(db, a, env, ip) {
     await needAdmin(db, env, a, ip);

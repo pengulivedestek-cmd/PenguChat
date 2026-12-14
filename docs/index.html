@@ -504,7 +504,7 @@
 
     // Ziyaret sayacı: sadece sayı tutulur (kim olduğun, IP ya da çerez kaydedilmez). Yönetici cihazı sayılmaz.
     (function () {
-      if (ADMIN) return;
+      if (ADMIN || navigator.webdriver) return;
       var today = new Date().toISOString().slice(0, 10), first = true;
       try { first = localStorage.getItem('plDay') !== today; localStorage.setItem('plDay', today); } catch (e) {}
       fetch('/api/site_hit', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ p_kind: 'view', p_new: first }), keepalive: true }).catch(function () {});
