@@ -370,6 +370,11 @@
     .lang-link { display: none; }
     @media (max-width: 1320px) and (min-width: 861px) { nav.top .wrap { gap: 14px; } .links { gap: 14px; font-size: 14px; } .nav-cta { display: none; } }
     @media (max-width: 520px) { #langBtn { display: none; } .lang-link { display: block; } }
+
+    /* Yönetici cihazında telefonda menü sığsın: Panel tuşu sadece ⚙️, logo yazısı gizli */
+    @media (max-width: 520px) { html.is-admin nav.top .brand span { display: none; } .nav-admin .t { display: none; } .nav-admin { padding: 9px 11px; } }
+    .burger, .nav-live, .nav-admin { flex: none; }
+    .burger { flex: none; }
     /* ☀️ Açık tema */
     .theme-btn { width: 42px; height: 42px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); color: var(--text); font-size: 18px; cursor: pointer; flex: none; display: grid; place-items: center; }
     .theme-btn:hover { border-color: var(--accent); }
@@ -433,7 +438,7 @@
 
   <nav class="top">
     <div class="wrap">
-      <a class="brand" href="#"><img src="media/icon.png" alt="" />PenguLive</a>
+      <a class="brand" href="#"><img src="media/icon.png" alt="" /><span>PenguLive</span></a>
       <div class="links" id="navLinks">
         <a href="#ozellikler">Özellikler</a>
         <a href="/rehber/">Rehber</a>
@@ -443,7 +448,7 @@
         <a href="/iletisim/">İletişim</a>
       </div>
       <a class="nav-live" id="navLive" target="_blank" rel="noopener"><i></i><span>Şu an yayında</span></a>
-      <a class="nav-admin" id="navAdmin" href="/panel/" style="display:none" title="Sadece bu cihazda görünür">⚙️ Panel</a>
+      <a class="nav-admin" id="navAdmin" href="/panel/" style="display:none" title="Sadece bu cihazda görünür">⚙️<span class="t"> Panel</span></a>
       <a class="nav-cta" href="#indir">Ücretsiz indir</a>
       <button class="theme-btn" id="themeBtn" type="button" aria-label="Açık / koyu tema" title="Açık / koyu tema">🌙</button>
       <button class="burger" id="burger" aria-label="Menü">☰</button>
@@ -847,7 +852,7 @@
     // Yönetici cihazı: panele bir kez giriş yapılan cihazda üst menüde "⚙️ Panel" tuşu görünür (başkalarında görünmez; panel yine şifre ister)
     var ADMIN = false;
     try { ADMIN = localStorage.getItem('penguAdminDevice') === '1'; } catch (e) {}
-    if (ADMIN) { document.querySelectorAll('a[href*="/indir/"]').forEach(function (a) { a.href += (a.href.indexOf('?') < 0 ? '?' : '&') + 'ben=1'; }); document.getElementById('navAdmin').style.display = ''; if (window.innerWidth <= 860) burger.style.marginLeft = '8px'; }
+    if (ADMIN) { document.documentElement.classList.add('is-admin'); document.querySelectorAll('a[href*="/indir/"]').forEach(function (a) { a.href += (a.href.indexOf('?') < 0 ? '?' : '&') + 'ben=1'; }); document.getElementById('navAdmin').style.display = ''; if (window.innerWidth <= 860) burger.style.marginLeft = '8px'; }
 
     // Bakım modu: kontrol panelinden açılır, sitenin üstüne tam ekran "Bakımdayız" çıkar (yönetici cihazında sadece uyarı bandı)
     function maint(msg) {

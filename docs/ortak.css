@@ -106,3 +106,9 @@ body.in-maint { overflow: hidden; min-height: 100vh; min-height: 100lvh; }
 .lang-link { display: none; }
 @media (max-width: 1320px) and (min-width: 861px) { nav.top .wrap { gap: 14px; } .links { gap: 14px; font-size: 14px; } .nav-cta { display: none; } }
 @media (max-width: 520px) { #langBtn { display: none; } .lang-link { display: block; } }
+
+/* Yönetici cihazında telefonda menü sığsın: Panel tuşu sadece ⚙️, logo yazısı gizli */
+@media (max-width: 520px) { html.is-admin nav.top .brand span { display: none; } .nav-admin .t { display: none; } .nav-admin { padding: 9px 11px; } }
+
+.burger, .nav-live, .nav-admin { flex: none; }
+.burger { flex: none; }

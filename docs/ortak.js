@@ -12,6 +12,7 @@
   try { ADMIN = localStorage.getItem('penguAdminDevice') === '1'; } catch (e) {}
   window.PL_ADMIN = ADMIN;
   if (ADMIN) {
+    document.documentElement.classList.add('is-admin');
     var na = document.getElementById('navAdmin'); if (na) na.style.display = 'inline-block';
     document.querySelectorAll('a[href*="/indir/"]').forEach(function (a) { a.href += (a.href.indexOf('?') < 0 ? '?' : '&') + 'ben=1'; });
   }

@@ -65,9 +65,9 @@
 <body>
   <nav class="top">
     <div class="wrap">
-      <a class="brand" href="/"><img src="/media/icon.png" alt="" />PenguLive</a>
+      <a class="brand" href="/"><img src="/media/icon.png" alt="" /><span>PenguLive</span></a>
       <div class="links" id="navLinks"><a href="/#ozellikler">Özellikler</a><a href="/rehber/">Rehber</a><a href="/yenilikler/">Yenilikler</a><a href="/#yayincilar">Yayıncılar</a><a href="/iletisim/">İletişim</a></div>
-      <a class="nav-admin" id="navAdmin" href="/panel/" title="Sadece bu cihazda görünür">⚙️ Panel</a>
+      <a class="nav-admin" id="navAdmin" href="/panel/" title="Sadece bu cihazda görünür">⚙️<span class="t"> Panel</span></a>
       <a class="nav-cta" href="/#indir">Ücretsiz indir</a>
       <button class="theme-btn" id="themeBtn" type="button" aria-label="Açık / koyu tema">🌙</button>
       <button class="burger" id="burger" aria-label="Menü">☰</button>
@@ -209,7 +209,7 @@
   // Twitch'te bulunamazsa Kick'e bak (OBS linkine doğru platform yazılsın)
   $('tw').onchange = function () {
     var v = $('tw').value.trim().toLowerCase(); if (!v) return;
-    fetch('/avatar?tw=' + encodeURIComponent(v), { method: 'HEAD' }).then(function (r) { if (!r.ok) { st.tw = ''; st.kk = v.replace(/_/g, '-'); draw(); } }).catch(function () {});
+    fetch('/avatar?tw=' + encodeURIComponent(v)).then(function (r) { if (!r.ok) { st.tw = ''; st.kk = v.replace(/_/g, '-'); draw(); } }).catch(function () {});
   };
   $('upLink').onclick = function (e) { e.preventDefault(); $('up').click(); };
   $('up').onchange = function () {
