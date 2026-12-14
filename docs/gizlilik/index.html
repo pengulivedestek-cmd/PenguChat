@@ -43,15 +43,17 @@
   <table>
     <thead><tr><th>Veri</th><th>Ne zaman</th><th>Neden</th></tr></thead>
     <tbody>
-      <tr><td>Rastgele cihaz numarası</td><td>Sadece bir mod işlemi kaydedilirken</td><td>İşlemin hangi cihazdan yapıldığını ayırt etmek (uygulamayı kimin, ne zaman açtığını takip etmeyiz)</td></tr>
+      <tr><td>Geçici oturum numarası (uygulama her açıldığında yeniden üretilir, saklanmaz)</td><td>Bir mod işlemi ya da hata kaydı gönderilirken</td><td>Sunucuyu kötüye kullanıma karşı korumak. Bu numara cihazını ya da seni tanımlamaz; uygulamayı kimin, ne zaman açtığını takip etmeyiz.</td></tr>
       <tr><td>Uygulamada giriş yaptığın Twitch / Kick kullanıcı adı</td><td>Giriş yaptıysan</td><td>Yetkilerini (mod log, yönetim vb.) kontrol etmek</td></tr>
-      <tr><td>Sorun bildirimi: yazdığın mesaj, kullanıcı adın, uygulama sürümü ve cihaz</td><td>Sen "Sorun bildir" ile gönderdiğinde</td><td>Sorunu çözmek ve sana cevap vermek</td></tr>
-      <tr><td>Otomatik hata kayıtları: hatanın türü ve kısa açıklaması, sürüm, cihaz, kullanıcı adı</td><td>Uygulamada bir hata olduğunda</td><td>Hataları fark edip düzeltmek</td></tr>
+      <tr><td>Sorun bildirimi: yazdığın mesaj, kullanıcı adın, uygulama sürümü, cihaz türü (sadece Android, iPhone ya da Windows) ve "Bildirdiklerim" için cihazında üretilen gizli bir anahtar (sadece kendi bildirimlerini görebilmen için)</td><td>Sen "Sorun bildir" ile gönderdiğinde</td><td>Sorunu çözmek ve sana cevap vermek</td></tr>
+      <tr><td>Otomatik hata kayıtları: hatanın türü ve kısa açıklaması, sürüm, cihaz türü (sadece Android, iPhone ya da Windows), kullanıcı adı</td><td>Uygulamada bir hata olduğunda</td><td>Hataları fark edip düzeltmek</td></tr>
       <tr><td>Mod işlemleri: işlemi yapan modun ve işlem yapılan kişinin kullanıcı adı, işlem (timeout, ban, mesaj silme, geri alma), süre, platform, zaman, nereden yapıldığı</td><td>Uygulamanın içinden bir mod işlemi yapıldığında</td><td>Yayıncı ve yetkili modlar için mod geçmişi (mod log) ve kişi sicili</td></tr>
       <tr id="iletisim"><td>Sitedeki iletişim formu: yazdığın ad / kanal adı, isteğe bağlı e-posta adresin, konu ve mesajın</td><td>Sen pengulive.com/iletisim'den mesaj gönderdiğinde</td><td>Mesajını okumak ve sana dönmek; cevaplar pengulive.destek@gmail.com adresinden Gmail (Google) ile gönderilir (IP adresin kaydedilmez)</td></tr>
       <tr><td>Yetki listesi: hangi Twitch / Kick kullanıcı adına hangi yetkinin verildiği</td><td>Yönetici yetki verdiğinde</td><td>Yetkileri uygulamak</td></tr>
     </tbody>
   </table>
+
+  <p class="muted">Not: Uygulamanın eski sürümleri (telefonda 1.0.1, bilgisayarda 14 Aralık 2026'dan önceki sürümler) bunların yerine kalıcı bir rastgele cihaz numarası ve cihaz modeli (ör. "Android 14 · telefon modeli") gönderiyordu. Uygulamayı güncellediğinde bu bilgiler artık gönderilmez ve cihazında saklanan eski numara silinir. Daha önce gönderilmiş bu bilgilerin silinmesini istersen aşağıdaki "verilerimi nasıl sildiririm?" adımlarını izleyebilirsin.</p>
 
   <h2>Web sitesi ziyaretleri</h2>
   <p>pengulive.com'da sadece <b>günlük sayılar</b> tutulur: kaç ziyaret olduğu, kaç farklı ziyaretçi geldiği, ziyaretçilerin hangi ülkeden geldiği (sadece ülke) kaç kez indirme yapıldığı ve QR kodun kaç kez okutulduğu. Sitede bir yayıncı canlıyken çıkan yayın kutusunda <b>▶ Canlı yayını aç</b>'a basarsan Twitch'in ya da Kick'in oynatıcısı yüklenir; bu durumda o platformun kendi gizlilik kuralları geçerlidir. Basmazsan onlara hiçbir bağlantı yapılmaz. Bunun için <b>çerez kullanılmaz</b>; IP adresin, cihazın ya da kim olduğun <b>kaydedilmez</b>. Aynı gün içinde tekrar gelip gelmediğini anlamak için tarayıcına sadece o günün tarihi yazılır.</p>
@@ -101,7 +103,7 @@
       <li>Mesaja <b>"Verilerimin silinmesini istiyorum"</b> yaz ve Twitch / Kick kullanıcı adını ekle.</li>
       <li>Gönder. Talebin en geç <b>30 gün</b> içinde yerine getirilir ve cevabı yine Sorun bildir bölümünde görürsün.</li>
     </ol>
-    <p><b>Silinenler:</b> kullanıcı adınla ilgili sorun bildirimleri, otomatik hata kayıtları, mod işlemi kayıtları (yaptığın ve sana yapılan), yetki kayıtları ve rastgele cihaz numarasıyla ilişkilendirilmiş kayıtlar.</p>
+    <p><b>Silinenler:</b> kullanıcı adınla ilgili sorun bildirimleri, otomatik hata kayıtları, mod işlemi kayıtları (yaptığın ve sana yapılan) ve yetki kayıtları.</p>
     <p><b>Saklananlar:</b> silme talebinden sonra ek olarak hiçbir veri saklanmaz. Cihazında duran ayarlar ve oturumlar uygulama silinince telefonundan da silinir.</p>
   </div>
 
