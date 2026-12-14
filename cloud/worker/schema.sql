@@ -111,3 +111,5 @@ CREATE TABLE IF NOT EXISTS site_streamers (
 );
 INSERT INTO site_streamers (ad, twitch, kick, sira)
   SELECT 'feyzask', 'feyzask', 'feyzaskk', 1 WHERE NOT EXISTS (SELECT 1 FROM site_streamers);
+UPDATE site_streamers SET foto = 'https://static-cdn.jtvnw.net/jtv_user_pictures/9fb72780-7604-414a-af1b-9c41dadd98cd-profile_image-600x600.png'
+  WHERE twitch = 'feyzask' AND foto = '';
