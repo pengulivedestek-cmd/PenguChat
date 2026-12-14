@@ -18,9 +18,12 @@ if (REMOTE) {
     async run(){const r=this._s().run(...this.args);return {meta:{last_row_id:Number(r.lastInsertRowid)}}} }
   const DB = { prepare:(s)=>new Stmt(s), batch: async (arr)=>{for(const s of arr) await s.run()} };
   WORKER = (await import(W + 'src/index.js')).default;
-  ENV = { DB, MAIL_TEST: [], ADMIN_HASH: createHash('sha256').update('pengulive-admin:' + PW).digest('hex') };
+  const KVM = new Map();
+  const VID = { get: async (k, o) => { const v = KVM.get(k); if (!v) return null; return (o && o.type) === 'arrayBuffer' || o === 'arrayBuffer' ? v.slice(0) : v; }, put: async (k, v) => { KVM.set(k, v instanceof ArrayBuffer ? v.slice(0) : v); }, delete: async (k) => { KVM.delete(k); } };
+  ENV = { DB, VID, MAIL_TEST: [], ADMIN_HASH: createHash('sha256').update('pengulive-admin:' + PW).digest('hex') };
   call = (fn, args) => WORKER.fetch(new Request('https://x/rest/v1/rpc/' + fn, { method: 'POST', body: JSON.stringify(args), headers: { 'cf-connecting-ip': '1.2.3.4' } }), ENV);
 }
+const raw = (path, init) => REMOTE ? fetch(REMOTE.replace(/\/$/, '') + path, init) : WORKER.fetch(new Request('https://x' + path, init), ENV);
 const call2 = (path) => REMOTE ? fetch(REMOTE.replace(/\/$/, '') + path) : WORKER.fetch(new Request('https://x' + path), ENV);
 async function rpc(fn,args={}){const r=await call(fn,args);const t=await r.text();let b=null;try{b=t?JSON.parse(t):null}catch{b=t}return {s:r.status,b}}
 const ok=(c,m)=>{if(!c){console.log('FAIL',m);process.exitCode=1}else console.log('ok  ',m)};
@@ -134,5 +137,24 @@ ok((await rpc('site_set_video',{p_password:PW,p_url:'https://example.com/x'})).s
 await rpc('site_set_video',{p_password:PW,p_url:'https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=3'}); r=await rpc('site_status'); ok(r.b.video==='dQw4w9WgXcQ','site_set_video');
 await rpc('site_set_video',{p_password:PW,p_url:'https://youtube.com/shorts/abcdefghijk'}); r=await rpc('site_status'); ok(r.b.video==='abcdefghijk','video shorts');
 await rpc('site_set_video',{p_password:PW,p_url:''}); r=await rpc('site_status'); ok(r.b.video==='','video kaldır');
+// Video dosyası: başla → 2 parça yükle → bitir → oynat (ileri sarma / Range)
+{
+  const SIZE = 5 * 1024 * 1024 + 1234, data = new Uint8Array(SIZE); for (let i = 0; i < SIZE; i++) data[i] = (i * 7 + 3) % 251;
+  ok((await rpc('site_video_begin',{p_password:'x',p_size:SIZE,p_type:'video/mp4'})).s>=400,'video begin deny');
+  ok((await rpc('site_video_begin',{p_password:PW,p_size:SIZE,p_type:'image/png'})).s===400,'video tür hatalı');
+  ok((await rpc('site_video_begin',{p_password:PW,p_size:300*1024*1024,p_type:'video/mp4'})).s===400,'video çok büyük');
+  r=await rpc('site_video_begin',{p_password:PW,p_size:SIZE,p_type:'video/mp4'}); const up=r.b; ok(r.s===200&&up.id&&up.cs===5*1024*1024,'site_video_begin');
+  let q=await raw('/video-up?id='+up.id+'&i=0',{method:'POST',headers:{'x-pw':'yanlis'},body:data.slice(0,up.cs)}); ok(q.status>=400,'video-up deny');
+  ok((await rpc('site_video_finish',{p_password:PW,p_id:up.id})).s===400,'video eksik');
+  q=await raw('/video-up?id='+up.id+'&i=0',{method:'POST',headers:{'x-pw':PW},body:data.slice(0,up.cs)}); ok(q.status===200,'video-up 0');
+  q=await raw('/video-up?id='+up.id+'&i=1',{method:'POST',headers:{'x-pw':PW},body:data.slice(up.cs)}); ok(q.status===200,'video-up 1');
+  r=await rpc('site_video_finish',{p_password:PW,p_id:up.id}); ok(r.s===200&&r.b==='file:'+up.id,'site_video_finish');
+  r=await rpc('site_status'); ok(r.b.video==='file:'+up.id,'status video file');
+  q=await raw('/video/'+up.id,{headers:{range:'bytes='+(up.cs-10)+'-'+(up.cs+9)}}); const part=new Uint8Array(await q.arrayBuffer());
+  ok(q.status===206&&q.headers.get('content-range')==='bytes '+(up.cs-10)+'-'+(up.cs+9)+'/'+SIZE&&part.length===20&&part.every((v,k)=>v===data[up.cs-10+k]),'video range (iki parça arası)');
+  q=await raw('/video/'+up.id); const all=new Uint8Array(await q.arrayBuffer()); ok(q.status===200&&all.length===SIZE&&all[SIZE-1]===data[SIZE-1],'video tamamı');
+  q=await raw('/video/'+up.id,{headers:{range:'bytes=0-1'}}); ok(q.status===206&&(await q.arrayBuffer()).byteLength===2,'video range 0-1 (Safari)');
+  await rpc('site_set_video',{p_password:PW,p_url:''}); q=await raw('/video/'+up.id); ok(q.status===404,'video kaldırılınca silindi');
+}
 ok((await rpc('ping',{})).s===200,'ping');
 if (!REMOTE) { for(let i=0;i<20;i++) await rpc('is_admin',{p_password:'yanlis'+i}); r=await rpc('is_admin',{p_password:PW}); ok(r.s===429,'şifre deneme kilidi'); }

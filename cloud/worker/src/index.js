@@ -237,6 +237,48 @@ async function sendMail(env, to, subject, text) {
     try { await sock.close(); } catch {}
   }
 }
+// ---- Tanıtım videosu dosyası ----
+const VID_CHUNK = 5 * 1024 * 1024; // 5 MB'lık parçalar (KV'de)
+const VID_MAX = 200 * 1024 * 1024; // en fazla 200 MB
+const VID_TYPES = ['video/mp4', 'video/quicktime', 'video/webm', 'video/x-m4v'];
+async function vidMeta(db) {
+  try { return JSON.parse((await kvGet(db, 'video_meta')) || 'null'); } catch { return null; }
+}
+async function vidDrop(db, env, keep) {
+  const { results } = await db.prepare('SELECT vid, i FROM site_video_parts WHERE vid != ?').bind(keep || '').all();
+  for (const r of results) { try { await env.VID.delete(`v:${r.vid}:${r.i}`); } catch {} }
+  await db.prepare('DELETE FROM site_video_parts WHERE vid != ?').bind(keep || '').run();
+}
+async function serveVideo(req, env, id) {
+  const m = await vidMeta(env.DB);
+  if (!m || m.id !== id || !env.VID) return new Response('yok', { status: 404, headers: CORS });
+  const size = m.size, cs = m.cs;
+  let start = 0, end = size - 1, partial = false;
+  const rg = (req.headers.get('range') || '').match(/^bytes=(\d*)-(\d*)$/);
+  if (rg && (rg[1] || rg[2])) {
+    if (rg[1]) { start = Number(rg[1]); end = rg[2] ? Math.min(Number(rg[2]), size - 1) : size - 1; }
+    else { start = Math.max(0, size - Number(rg[2])); }
+    if (start >= size || start > end) return new Response(null, { status: 416, headers: { 'content-range': `bytes */${size}`, ...CORS } });
+    partial = true;
+  }
+  const h = { 'content-type': m.type, 'accept-ranges': 'bytes', 'content-length': String(end - start + 1), 'cache-control': 'public, max-age=31536000, immutable', ...CORS };
+  if (partial) h['content-range'] = `bytes ${start}-${end}/${size}`;
+  if (req.method === 'HEAD') return new Response(null, { status: partial ? 206 : 200, headers: h });
+  let i = Math.floor(start / cs);
+  const last = Math.floor(end / cs);
+  const body = new ReadableStream({
+    async pull(c) {
+      if (i > last) return c.close();
+      const buf = await env.VID.get(`v:${id}:${i}`, { type: 'arrayBuffer', cacheTtl: 86400 });
+      if (!buf) return c.error(new Error('parça yok'));
+      const a = i === Math.floor(start / cs) ? start - i * cs : 0;
+      const b = i === last ? end - i * cs + 1 : buf.byteLength;
+      c.enqueue(new Uint8Array(buf, a, b - a));
+      i++;
+    },
+  });
+  return new Response(body, { status: partial ? 206 : 200, headers: h });
+}
 const NEWS_COLS = 'id, at, surum, baslik, metin, gizli';
 const KONULAR = ['soru', 'sorun', 'oneri', 'yayinci', 'diger'];
 const SITE_IMAGE_KEYS = ['hero1', 'hero2', 'f_sohbet', 'f_mod', 'f_yayin'];
@@ -595,7 +637,35 @@ const OPS = {
       id = m[1];
     }
     await kvSet(db, 'video', id);
+    await kvSet(db, 'video_meta', '');
+    if (env.VID) await vidDrop(db, env, '');
     return id;
+  },
+  // Video dosyası yükleme: 1) başla  2) parçalar POST /video-up  3) bitir
+  async site_video_begin(db, a, env, ip) {
+    await needAdmin(db, env, a, ip);
+    if (!env.VID) throw new Fail('video deposu yok');
+    const size = Number(a.p_size) || 0, type = String(a.p_type || '').toLowerCase();
+    if (!VID_TYPES.includes(type)) throw new Fail('bu video türü desteklenmiyor (mp4, mov ya da webm olmalı)');
+    if (size < 1000) throw new Fail('video dosyası boş');
+    if (size > VID_MAX) throw new Fail('video çok büyük (en fazla 200 MB)');
+    const id = crypto.randomUUID().replace(/-/g, '').slice(0, 16);
+    await kvSet(db, 'video_up', JSON.stringify({ id, size, type, cs: VID_CHUNK }));
+    return { id, cs: VID_CHUNK };
+  },
+  async site_video_finish(db, a, env, ip) {
+    await needAdmin(db, env, a, ip);
+    let up = null;
+    try { up = JSON.parse((await kvGet(db, 'video_up')) || 'null'); } catch {}
+    if (!up || up.id !== a.p_id) throw new Fail('yükleme bulunamadı, baştan dene');
+    const n = Math.ceil(up.size / up.cs);
+    const r = await db.prepare('SELECT COUNT(*) AS c, COALESCE(SUM(len), 0) AS t FROM site_video_parts WHERE vid = ?').bind(up.id).first();
+    if (r.c !== n || r.t !== up.size) throw new Fail('video eksik yüklendi, baştan dene');
+    await kvSet(db, 'video_meta', JSON.stringify({ ...up, n }));
+    await kvSet(db, 'video', 'file:' + up.id);
+    await kvSet(db, 'video_up', '');
+    await vidDrop(db, env, up.id);
+    return 'file:' + up.id;
   },
   async site_stores(db) {
     return storesOf(db);
@@ -712,7 +782,8 @@ const OPS = {
 const CORS = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Methods': 'POST, GET, OPTIONS',
-  'Access-Control-Allow-Headers': 'content-type, apikey, authorization',
+  'Access-Control-Allow-Headers': 'content-type, apikey, authorization, x-pw, range',
+  'Access-Control-Expose-Headers': 'content-range, content-length, accept-ranges',
 };
 const json = (body, status = 200) =>
   new Response(body === undefined ? 'null' : JSON.stringify(body), { status, headers: { 'content-type': 'application/json; charset=utf-8', ...CORS } });
@@ -730,6 +801,29 @@ export default {
       if (!m) return new Response('yok', { status: 404, headers: CORS });
       const bin = Uint8Array.from(atob(m[2]), (c) => c.charCodeAt(0));
       return new Response(req.method === 'HEAD' ? null : bin, { headers: { 'content-type': m[1], 'cache-control': 'public, max-age=86400', ...CORS } });
+    }
+    // Tanıtım videosu: /video/<id> (parça parça, ileri sarma destekli)
+    const vm = url.pathname.match(/^\/video\/([a-f0-9]{16})$/);
+    if (vm && (req.method === 'GET' || req.method === 'HEAD')) return serveVideo(req, env, vm[1]);
+    // Video parçası yükleme (yönetici): POST /video-up?id=..&i=..  gövde: dosyanın o parçası
+    if (url.pathname === '/video-up' && req.method === 'POST') {
+      const ip = req.headers.get('cf-connecting-ip') || 'x';
+      try {
+        await needAdmin(env.DB, env, { p_password: req.headers.get('x-pw') || '' }, ip);
+        let up = null;
+        try { up = JSON.parse((await kvGet(env.DB, 'video_up')) || 'null'); } catch {}
+        const id = url.searchParams.get('id'), i = Number(url.searchParams.get('i'));
+        if (!up || up.id !== id || !Number.isInteger(i) || i < 0 || i >= Math.ceil(up.size / up.cs)) throw new Fail('yükleme bulunamadı');
+        const buf = await req.arrayBuffer();
+        const want = i === Math.ceil(up.size / up.cs) - 1 ? up.size - i * up.cs : up.cs;
+        if (buf.byteLength !== want) throw new Fail('parça boyutu hatalı');
+        await env.VID.put(`v:${id}:${i}`, buf);
+        await env.DB.prepare('INSERT OR REPLACE INTO site_video_parts (vid, i, len) VALUES (?, ?, ?)').bind(id, i, buf.byteLength).run();
+        return json(null);
+      } catch (e) {
+        if (e instanceof Fail) return json({ code: 'P0001', message: e.message }, e.status);
+        return json({ message: 'sunucu hatası' }, 500);
+      }
     }
     const m = url.pathname.match(/^\/rest\/v1\/rpc\/([a-z_]+)$/);
     if (!m || req.method !== 'POST') return json({ message: 'bulunamadı' }, 404);

@@ -970,15 +970,23 @@
       }
       // Tanıtım videosu: panelden YouTube linki girilince çıkar; tıklanana kadar YouTube'a hiç bağlanılmaz
       function video(id) {
-        if (!/^[A-Za-z0-9_-]{11}$/.test(id)) return;
+        var file = /^file:([a-f0-9]{16})$/.exec(id);
+        if (!file && !/^[A-Za-z0-9_-]{11}$/.test(id)) return;
         document.getElementById('video').classList.add('on');
         var b = document.querySelector('.cta a[href="#ozellikler"]');
         if (b) { b.href = '#video'; b.innerHTML = '<span><small>1 dakikada tanı</small><b>▶ Videoyu izle</b></span>'; }
         document.getElementById('vplay').onclick = function () {
+          var v = document.getElementById('vbox');
+          if (file) {
+            var el = document.createElement('video');
+            el.src = '/video/' + file[1]; el.controls = true; el.autoplay = true; el.playsInline = true;
+            el.setAttribute('playsinline', ''); el.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;background:#000';
+            v.innerHTML = ''; v.appendChild(el); return;
+          }
           var f = document.createElement('iframe');
           f.src = 'https://www.youtube-nocookie.com/embed/' + id + '?autoplay=1&rel=0&modestbranding=1';
           f.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen'; f.allowFullscreen = true; f.title = 'PenguLive tanıtım videosu';
-          var v = document.getElementById('vbox'); v.innerHTML = ''; v.appendChild(f);
+          v.innerHTML = ''; v.appendChild(f);
         };
       }
       // Mağaza kartları: uygulamalar yayınlanınca panelden açılır

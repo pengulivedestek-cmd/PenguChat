@@ -166,8 +166,12 @@
       <!-- Tanıtım videosu -->
       <div class="box">
         <h2>🎬 Tanıtım videosu</h2>
-        <p style="color:var(--muted);margin:0 0 10px;font-size:14px">Videoyu YouTube'a yükle (istersen "Liste dışı" olarak), linkini buraya yapıştır. Sitede "PenguLive'ı izle" bölümü ve üstte "▶ Videoyu izle" tuşu çıkar.</p>
-        <div class="row"><input id="vUrl" placeholder="https://youtu.be/…" style="flex:1;min-width:220px" /><button class="pri" id="vSave">Kaydet</button><button class="red hidden" id="vDel">Kaldır</button></div>
+        <p style="color:var(--muted);margin:0 0 10px;font-size:14px">Video dosyası yükle (bilgisayardan dosya, telefondan galeri) <b>ya da</b> YouTube linki yapıştır. Sitede "PenguLive'ı izle" bölümü ve üstte "▶ Videoyu izle" tuşu çıkar.</p>
+        <div class="row" style="margin-bottom:10px"><button class="pri" id="vPick">📁 Video dosyası yükle</button><small style="color:var(--muted)">mp4 / mov · en fazla 200 MB</small></div>
+        <input type="file" id="vFile" accept="video/mp4,video/quicktime,video/webm,video/*" class="hidden" />
+        <div id="vProg" class="hidden" style="margin:6px 0 10px"><div style="height:10px;border-radius:6px;background:rgba(255,255,255,.08);overflow:hidden"><i id="vBar" style="display:block;height:100%;width:0;background:var(--accent);transition:width .2s"></i></div><small id="vProgT" style="color:var(--muted)"></small></div>
+        <div class="row"><input id="vUrl" placeholder="ya da YouTube linki: https://youtu.be/…" style="flex:1;min-width:220px" /><button id="vSave">Kaydet</button><button class="red hidden" id="vDel">Kaldır</button></div>
+        <div id="vNow" style="margin-top:10px"></div>
         <div class="msg" id="vMsg"></div>
       </div>
 
@@ -298,9 +302,11 @@
         loadMsgs();
         return fetch('/api/site_status', { method: 'POST', body: '{}' }).then(function (r) { return r.json(); }).then(function (st) {
           renderImgs(st.images || {});
-          var v = st.video || ''; $('vDel').classList.toggle('hidden', !v);
-          if (document.activeElement !== $('vUrl')) $('vUrl').value = v ? 'https://youtu.be/' + v : '';
-          say($('vMsg'), v ? '✓ Sitede yayında' : '', true);
+          var v = st.video || '', f = /^file:([a-f0-9]{16})$/.exec(v); $('vDel').classList.toggle('hidden', !v);
+          if (document.activeElement !== $('vUrl')) $('vUrl').value = v && !f ? 'https://youtu.be/' + v : '';
+          $('vNow').innerHTML = f ? '<video src="/video/' + f[1] + '" controls playsinline preload="metadata" style="width:100%;max-width:420px;border-radius:12px;background:#000"></video>' : '';
+          if (!$('vProg').classList.contains('hidden')) return;
+          say($('vMsg'), v ? (f ? '✓ Yüklediğin video sitede yayında' : '✓ YouTube videosu sitede yayında') : '', true);
         });
       }).catch(function (e) { say($('listMsg'), e.message); });
     }
@@ -449,6 +455,32 @@
     $('vSave').onclick = function () {
       if (!$('vUrl').value.trim()) return say($('vMsg'), 'YouTube linkini yapıştır.');
       api('site_set_video', { p_url: $('vUrl').value }).then(function () { say($('vMsg'), 'Kaydedildi ✓ Sitede hemen görünür.', true); return load(); }).catch(function (e) { say($('vMsg'), e.message); });
+    };
+    // Video dosyası: 5 MB'lık parçalar halinde yüklenir (yarıda kesilirse o parça 3 kez tekrar denenir)
+    $('vPick').onclick = function () { $('vFile').click(); };
+    $('vFile').onchange = function () {
+      var f = $('vFile').files[0]; $('vFile').value = ''; if (!f) return;
+      var type = (f.type || '').toLowerCase() || (/\.mov$/i.test(f.name) ? 'video/quicktime' : /\.webm$/i.test(f.name) ? 'video/webm' : 'video/mp4');
+      if (f.size > 200 * 1024 * 1024) return say($('vMsg'), 'Video çok büyük (' + Math.round(f.size / 1048576) + ' MB). En fazla 200 MB olmalı.');
+      var mb = function (n) { return (n / 1048576).toFixed(1) + ' MB'; };
+      $('vProg').classList.remove('hidden'); $('vPick').disabled = true; say($('vMsg'), '');
+      var prog = function (done, txt) { $('vBar').style.width = Math.round(done * 100) + '%'; $('vProgT').textContent = txt; };
+      prog(0, 'Hazırlanıyor…');
+      api('site_video_begin', { p_size: f.size, p_type: type }).then(function (up) {
+        var n = Math.ceil(f.size / up.cs), i = 0;
+        function send(tries) {
+          if (i >= n) return Promise.resolve();
+          var part = f.slice(i * up.cs, Math.min(f.size, (i + 1) * up.cs));
+          return fetch('/video-up?id=' + up.id + '&i=' + i, { method: 'POST', headers: { 'x-pw': PW, 'content-type': 'application/octet-stream' }, body: part })
+            .then(function (r) { return r.json().catch(function () { return null; }).then(function (b) { if (!r.ok) throw new Error((b && b.message) || 'yüklenemedi (' + r.status + ')'); }); })
+            .then(function () { i++; prog(i / n, 'Yükleniyor… ' + mb(Math.min(f.size, i * up.cs)) + ' / ' + mb(f.size)); return send(3); },
+                  function (e) { if (tries > 0) return new Promise(function (ok) { setTimeout(ok, 1500); }).then(function () { return send(tries - 1); }); throw e; });
+        }
+        return send(3).then(function () { prog(1, 'Son kontrol…'); return api('site_video_finish', { p_id: up.id }); });
+      }).then(function () {
+        $('vProg').classList.add('hidden'); say($('vMsg'), 'Video yüklendi ✓ Sitede hemen görünür.', true); return load();
+      }).catch(function (e) { $('vProg').classList.add('hidden'); say($('vMsg'), 'Yüklenemedi: ' + e.message); })
+        .then(function () { $('vPick').disabled = false; });
     };
     $('vDel').onclick = function () {
       if (!confirm('Video siteden kaldırılsın mı?')) return;

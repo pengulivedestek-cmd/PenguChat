@@ -168,3 +168,11 @@ CREATE TABLE IF NOT EXISTS site_replies (
   at TEXT NOT NULL,
   metin TEXT NOT NULL
 );
+
+-- 🎬 Tanıtım videosu dosyası: parçaların kaydı (videonun kendisi Cloudflare KV'de, 5 MB'lık parçalar halinde)
+CREATE TABLE IF NOT EXISTS site_video_parts (
+  vid TEXT NOT NULL,
+  i INTEGER NOT NULL,
+  len INTEGER NOT NULL,
+  PRIMARY KEY (vid, i)
+);
