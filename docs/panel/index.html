@@ -83,6 +83,12 @@
     .rbox { margin-bottom: 8px; }
     .tag { font-size: 11px; font-weight: 800; padding: 2px 8px; border-radius: 99px; margin-left: 4px; }
     .tag.tw { background: var(--twitch); } .tag.kk { background: var(--kick); color: #000; }
+    .s-item .info .tag { display: inline-block; white-space: nowrap; margin: 4px 4px 0 0; }
+    @media (max-width: 600px) {
+      .s-item { flex-wrap: wrap; }
+      .s-item .info { flex: 1 1 calc(100% - 80px); }
+      .s-item .acts { flex: 1 1 100%; justify-content: flex-start; }
+    }
   </style>
 </head>
 <body>
@@ -312,7 +318,7 @@
         var img = x.foto ? '<img src="' + esc(x.foto) + '" alt="">' : '<div class="ph">' + esc((x.ad || '?')[0].toUpperCase()) + '</div>';
         return '<div class="s-item' + (x.aktif ? '' : ' off') + '">' + img +
           '<div class="info"><b>' + esc(x.ad) + (x.aktif ? '' : ' · gizli') + '</b><small>' + esc(x.isim || '') + '</small><div>' +
-          (x.twitch ? '<span class="tag tw">Twitch: ' + esc(x.twitch) + '</span>' : '') + (x.kick ? '<span class="tag kk">Kick: ' + esc(x.kick) + '</span>' : '') +
+          (x.twitch ? '<span class="tag tw" style="margin-left:0">Twitch: ' + esc(x.twitch) + '</span>' : '') + (x.kick ? '<span class="tag kk">Kick: ' + esc(x.kick) + '</span>' : '') +
           (x.foto_elle ? ' <small>· elle fotoğraf</small>' : '') + '</div></div>' +
           '<div class="acts"><button data-a="up" data-id="' + x.id + '"' + (i === 0 ? ' disabled' : '') + '>▲</button><button data-a="down" data-id="' + x.id + '"' + (i === l.length - 1 ? ' disabled' : '') + '>▼</button>' +
           '<button data-a="edit" data-id="' + x.id + '">✏️ Düzenle</button><button class="red" data-a="del" data-id="' + x.id + '">🗑️</button></div></div>';
