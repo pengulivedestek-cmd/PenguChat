@@ -49,7 +49,7 @@ input:focus, select:focus, textarea:focus { outline: 2px solid rgba(25,195,184,.
         <h2>✉️ Bize yaz</h2>
         <div class="two">
           <div><label for="cAd">Adın ya da kanal adın</label><input id="cAd" maxlength="60" autocomplete="nickname" placeholder="ör. feyzask" /></div>
-          <div><label for="cIl">Sana nasıl dönelim? (isteğe bağlı)</label><input id="cIl" maxlength="120" placeholder="E-posta, Discord ya da Instagram" /></div>
+          <div><label for="cIl">E-posta adresin (isteğe bağlı)</label><input id="cIl" type="email" maxlength="120" autocomplete="email" inputmode="email" placeholder="ornek@gmail.com" /></div>
         </div>
         <label for="cKonu">Konu</label>
         <select id="cKonu">
@@ -64,7 +64,7 @@ input:focus, select:focus, textarea:focus { outline: 2px solid rgba(25,195,184,.
         <div class="hp" aria-hidden="true"><label for="cWeb">Web siten</label><input id="cWeb" tabindex="-1" autocomplete="off" /></div>
         <div style="margin-top:16px"><button class="btn primary" id="cBtn" type="submit">Gönder</button></div>
         <div class="msg" id="cOut"></div>
-        <p class="small">Mesajın sadece PenguLive ekibine gelir. Yazdığın iletişim bilgisini sadece sana dönmek için kullanırız. <a href="/gizlilik/#iletisim" style="color:var(--accent)">Gizlilik</a></p>
+        <p class="small">Mesajın sadece PenguLive ekibine gelir. E-posta adresini sadece sana cevap vermek için kullanırız. <a href="/gizlilik/#iletisim" style="color:var(--accent)">Gizlilik</a></p>
       </form>
       <div class="side">
         <div class="box"><h3>📧 E-posta</h3><p>İstersen doğrudan mail de atabilirsin:</p><a class="l" href="mailto:pengulive.destek@gmail.com">pengulive.destek@gmail.com</a></div>
@@ -91,6 +91,8 @@ input:focus, select:focus, textarea:focus { outline: 2px solid rgba(25,195,184,.
     e.preventDefault();
     var m = document.getElementById('cMsg').value.trim();
     if (m.length < 5) return say('Mesajını biraz daha açık yaz.');
+    var em = document.getElementById('cIl').value.trim();
+    if (em && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)) return say('E-posta adresi hatalı görünüyor.');
     btn.disabled = true; say('Gönderiliyor…', true);
     fetch('/api/site_contact', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({
       p_ad: document.getElementById('cAd').value, p_iletisim: document.getElementById('cIl').value, p_konu: document.getElementById('cKonu').value,
