@@ -20,7 +20,7 @@
     var d = document.createElement('div'); d.className = 'maint';
     d.innerHTML = '<div><img src="/media/icon.png" alt=""><h2>Kısa bir bakımdayız 🛠️</h2><p></p><p class="m2">Uygulama çalışmaya devam ediyor. Biraz sonra tekrar bak.</p></div>';
     d.querySelector('p').textContent = msg || 'Sitemizi güncelliyoruz.';
-    document.body.appendChild(d); document.body.style.overflow = 'hidden';
+    document.body.appendChild(d); document.body.classList.add('in-maint'); window.scrollTo(0, 0);
   }
   window.PL_STATUS = fetch('/api/site_status', { method: 'POST', body: '{}' }).then(function (r) { if (!r.ok) throw 0; return r.json(); })
     .then(function (d) { if (d.maintenance) maint(d.message); return d; }).catch(function () { return null; });

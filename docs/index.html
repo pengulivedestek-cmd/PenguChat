@@ -359,6 +359,9 @@
     .bigword span { color: rgba(255,255,255,.06); } .bigword b { color: var(--accent); font-weight: 900; opacity: .9; }
     .maint { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; text-align: center; padding: 24px;
       background: radial-gradient(600px 400px at 50% 30%, rgba(25,195,184,.25), transparent 70%), var(--bg); }
+    body.in-maint > *:not(.maint) { display: none !important; }
+    body.in-maint { overflow: hidden; min-height: 100vh; min-height: 100lvh; }
+    .maint { min-height: 100vh; min-height: 100lvh; }
     .maint img { width: 96px; height: 96px; border-radius: 24px; margin: 0 auto 16px; }
     .maint p { color: var(--muted); font-size: 18px; margin: 6px 0; } .maint .m2 { font-size: 14px; }
     .reveal { opacity: 0; transform: translateY(24px); transition: opacity .7s ease, transform .7s ease; }
@@ -800,7 +803,8 @@
       d.innerHTML = '<div><img src="media/icon.png" alt=""><h2>Kısa bir bakımdayız 🛠️</h2><p></p><p class="m2">Uygulama çalışmaya devam ediyor. Biraz sonra tekrar bak.</p></div>';
       d.querySelector('p').textContent = msg || 'Sitemizi güncelliyoruz.';
       document.body.appendChild(d);
-      document.body.style.overflow = 'hidden';
+      document.body.classList.add('in-maint'); // arkadaki sayfa tamamen gizlenir (iPhone'da alt çubuk arkasında görünmesin)
+      window.scrollTo(0, 0);
     }
 
     // Ziyaret sayacı: sadece sayı tutulur (kim olduğun, IP ya da çerez kaydedilmez). Yönetici cihazı sayılmaz.
