@@ -88,6 +88,10 @@ jobs:
           else echo "::warning::GMAIL_APP_PASSWORD yok: panelden mail cevabı gönderilemez"; fi
           sleep 10
           curl -s -X POST https://pengulive.$SUB.workers.dev/rest/v1/rpc/app_status -d '{}' | tee /tmp/prod.txt
+          # Commit mesajında "mail-test" varsa kendine bir deneme maili gönderir
+          if git log -1 --format=%s | grep -q mail-test && [ -n "$ADMIN_PW" ]; then
+            jq -n --arg p "$ADMIN_PW" '{p_password:$p}' | curl -s -X POST https://pengulive.$SUB.workers.dev/rest/v1/rpc/site_mail_test -H 'content-type: application/json' -d @- > /tmp/mail.txt || true
+          fi
           grep -q maintenance /tmp/prod.txt
 
       - name: Sonucu yaz
@@ -106,6 +110,7 @@ jobs:
             echo "Asıl sunucu cevabı: $(cat /tmp/prod.txt 2>/dev/null)"
             echo "Yönetici şifresi: ${{ secrets.PENGULIVE_ADMIN_PASSWORD != '' && 'var' || 'YOK' }}"
             echo "Gmail uygulama şifresi: ${{ secrets.GMAIL_APP_PASSWORD != '' && 'var' || 'YOK' }}"
+            echo "Mail denemesi: $(cat /tmp/mail.txt 2>/dev/null || echo yapılmadı)"
             echo "Site durumu: $(curl -s -X POST https://pengulive.${SUB}.workers.dev/rest/v1/rpc/site_status -d '{}' | head -c 200)"
           } > $OUT
           cat $OUT

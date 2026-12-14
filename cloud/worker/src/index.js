@@ -672,6 +672,12 @@ const OPS = {
     await kvSet(db, 'live', JSON.stringify({ t, d }));
     return d;
   },
+  // Mail ayarını dener: pengulive.destek@gmail.com'a kendine bir deneme maili gönderir
+  async site_mail_test(db, a, env, ip) {
+    await needAdmin(db, env, a, ip);
+    await sendMail(env, MAIL_FROM, 'PenguLive · mail denemesi', 'Bu bir deneme mailidir. Panelden mesajlara cevap gönderme çalışıyor ✓\n\nhttps://pengulive.com/panel');
+    return 'ok';
+  },
   async site_stats_reset(db, a, env, ip) {
     await needAdmin(db, env, a, ip);
     await db.prepare('DELETE FROM site_stats').run();
