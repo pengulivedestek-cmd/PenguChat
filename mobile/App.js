@@ -31,7 +31,13 @@ const { PRO_TEXT } = require('./src/LiveScreen');
 // Telefon (App Store / Google Play): ücretli özellik yalnızca mağazanın kendi ödemesiyle açılabilir.
 // Mağaza ödemesi eklenene kadar telefonda her şey ücretsiz ve herkese açık, Pro yazısı görünmez.
 const IOS_FREE = Platform.OS === 'ios' || Platform.OS === 'android';
-const { FROM_PLAY, PLAY_URL } = require('./src/store');
+const { FROM_PLAY, PLAY_URL, PLAY_MARKET, APP_STORE_URL, APP_STORE_WEB, storeVersion } = require('./src/store');
+// Mağazadan kurulan sürüm (iPhone ya da Google Play): güncelleme mağazadan gelir
+const FROM_STORE = Platform.OS === 'ios' || (Platform.OS === 'android' && FROM_PLAY);
+const openStore = () =>
+  Platform.OS === 'ios'
+    ? Linking.openURL(APP_STORE_URL).catch(() => Linking.openURL(APP_STORE_WEB))
+    : Linking.openURL(PLAY_MARKET).catch(() => Linking.openURL(PLAY_URL));
 const EV_KEY = 'penguchat:events';
 const SL_KEY = 'penguchat:slToken';
 // Gerçek platform logoları
@@ -332,9 +338,26 @@ function PenguChat() {
     const t = setInterval(check, 30 * 60 * 1000);
     return () => clearInterval(t);
   }, []);
+  // Mağaza sürümü: telefondakinden yeniyse üstte "Güncelle" bandı (Trendyol'daki gibi). "Sonra" denirse o sürüm için bir daha sorulmaz.
+  const [storeNew, setStoreNew] = useState(null);
+  useEffect(() => {
+    if (!FROM_STORE) return;
+    const check = async () => {
+      const v = await storeVersion(Platform.OS);
+      if (!v || !isNewer(v, APP_VERSION)) return setStoreNew(null);
+      let skipped = '';
+      try {
+        skipped = (await AsyncStorage.getItem('penguchat:storeSkip')) || '';
+      } catch {}
+      setStoreNew(skipped === v ? null : v);
+    };
+    check();
+    const t = setInterval(check, 6 * 60 * 60 * 1000);
+    return () => clearInterval(t);
+  }, []);
   const [checking, setChecking] = useState(false);
   const checkUpdateNow = async () => {
-    if (FROM_PLAY) return Linking.openURL('market://details?id=com.dualchat.mobile').catch(() => Linking.openURL(PLAY_URL));
+    if (FROM_STORE) return openStore();
     if (checking) return;
     setChecking(true);
     let v = null;
@@ -790,7 +813,7 @@ function PenguChat() {
         )}
         {/* 📡 Yayın: sadece Yetkiler'den "Yayın" yetkisi verilenler (ve sahip) görür */}
         {(Platform.OS === 'android' || Platform.OS === 'ios') && (IOS_FREE || roles.stream || !!admin || ownerOn.twitch || ownerOn.kick) && <Act label="📡 Yayın" onPress={() => setLiveOpen(true)} />}
-        <Act label="🔧 Ayarlar" dot={!!newVersion} onPress={() => setSettingsOpen(true)} />
+        <Act label="🔧 Ayarlar" dot={!!(newVersion || storeNew)} onPress={() => setSettingsOpen(true)} />
         <Act label="▲ Gizle" onPress={() => update({ topCollapsed: true })} />
       </ScrollView>
       {/* 🔔 Etkinlikler: üstte hep açık (son 2 etkinlik), dokununca büyür */}
@@ -826,7 +849,7 @@ function PenguChat() {
             { label: '🔒 Gizlilik', sub: 'Hangi verilerin neden toplandığı', onPress: () => setPrivacyOpen(true) },
             { label: '🚩 Şikayet et / engelle', sub: 'Kötü mesaj yazan kişiyi bildir ya da engelle', onPress: () => Alert.alert('🚩 Şikayet et / engelle', "Chat'te mesaj yazan kişinin adına dokun. Açılan Twitch / Kick kartında:\n\n• Şikayet Et (Report): kişiyi platforma bildirir\n• Engelle (Block): o kişinin mesajlarını artık görmezsin\n\nModeratörsen mod araçlarıyla mesajı silebilir, kişiyi susturabilir ya da banlayabilirsin.\n\nUygulamayla ilgili bir sorunu 🐞 Sorun bildir ile bize iletebilirsin.") },
             !IOS_FREE && { label: proLabel, sub: pro.pro || pro.open ? 'Bütün özellikler açık' : 'Twitch + Kick aynı anda yayın, logo, dual cam… Pro\'da', onPress: () => Alert.alert('⭐ PenguLive Pro', pro.pro ? proLabel.replace('⭐ Pro: ', 'Pro hesabın: ') : pro.open ? 'Test döneminde bütün özellikler herkese ücretsiz açık.' : PRO_TEXT) },
-            Platform.OS === 'android' && { label: checking ? '⬆ Bakılıyor…' : '⬆ Güncelleme', sub: FROM_PLAY ? 'Google Play Store\'da aç' : newVersion ? 'Yeni sürüm var!' : 'Yeni sürüm var mı bak', dot: !!newVersion, onPress: checkUpdateNow },
+            (Platform.OS === 'android' || Platform.OS === 'ios') && { label: checking ? '⬆ Bakılıyor…' : '⬆ Güncelleme', sub: FROM_STORE ? (storeNew ? 'Yeni sürüm var!' : Platform.OS === 'ios' ? 'App Store\'da aç' : 'Google Play Store\'da aç') : newVersion ? 'Yeni sürüm var!' : 'Yeni sürüm var mı bak', dot: !!(newVersion || storeNew), onPress: checkUpdateNow },
           ].filter(Boolean)}
         />
       )}
@@ -843,6 +866,27 @@ function PenguChat() {
       {privacyOpen && <PrivacySheet onClose={() => setPrivacyOpen(false)} />}
       {themeOpen && <ThemePicker current={s.themeColor} onPick={(c) => update({ themeColor: c })} onClose={() => setThemeOpen(false)} />}
       {reportMode && <ReportModal accounts={accounts} roles={roles} onUndo={undoAction} annNow={ann} mode={reportMode} onClose={() => setReportMode(null)} appVersion={APP_VERSION} admin={admin} onAdminChange={changeAdmin} startTab={mineNews ? 'mine' : 'new'} onMineSeen={() => setMineNews(false)} />}
+      {!!storeNew && (
+        <View style={styles.storeBar}>
+          <Text style={styles.storeIcon}>📲</Text>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.storeSmall}>Mevcut sürüm: {APP_VERSION}</Text>
+            <Text style={styles.storeTitle}>Uygulamanın yeni bir sürümü var!</Text>
+          </View>
+          <Pressable style={styles.storeBtn} onPress={openStore}>
+            <Text style={styles.storeBtnText}>Güncelle</Text>
+          </Pressable>
+          <Pressable
+            hitSlop={10}
+            onPress={() => {
+              AsyncStorage.setItem('penguchat:storeSkip', storeNew).catch(() => {});
+              setStoreNew(null);
+            }}
+          >
+            <Text style={[styles.updateClose, { color: '#6b7280' }]}>✕</Text>
+          </Pressable>
+        </View>
+      )}
       {!!ann.text && ann.seen !== ann.at && (
         <View style={styles.annBar}>
           <Text style={styles.annText}>📢 {ann.text}</Text>
@@ -1395,6 +1439,12 @@ function makeStyles() {
   iconBtnActive: { backgroundColor: C.border },
   annBar: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 12, paddingVertical: 8, backgroundColor: '#2563eb' },
   annText: { flex: 1, color: '#fff', fontWeight: '700', fontSize: 13 },
+  storeBar: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 12, paddingVertical: 10, backgroundColor: '#fff7ed', borderBottomWidth: 2, borderBottomColor: '#f27a1a' },
+  storeIcon: { fontSize: 26 },
+  storeSmall: { color: '#6b7280', fontSize: 12 },
+  storeTitle: { color: '#111827', fontWeight: '800', fontSize: 14 },
+  storeBtn: { backgroundColor: '#f27a1a', paddingHorizontal: 14, paddingVertical: 8, borderRadius: 8 },
+  storeBtnText: { color: '#fff', fontWeight: '800' },
   maint: {
     position: 'absolute',
     top: 0,
