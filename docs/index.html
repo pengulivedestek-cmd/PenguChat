@@ -48,6 +48,33 @@
     details { background: rgba(0,0,0,.2); border: 1px solid var(--border); border-radius: 10px; padding: 10px 14px; margin: 8px 0; }
     summary { cursor: pointer; font-weight: 700; }
     details p { color: var(--muted); margin: 8px 0 2px; }
+    /* 🎙️ Yayıncı vitrini (kaydırmalı şerit) */
+    .partners-head { text-align: center; margin-bottom: 18px; }
+    .partners-head h2 { margin-bottom: 4px; }
+    .partners-head p { margin: 0; color: var(--muted); }
+    .partners { position: relative; }
+    .p-track { display: flex; justify-content: safe center; gap: 16px; overflow-x: auto; scroll-snap-type: x mandatory; padding: 6px 4px 14px; scrollbar-width: none; }
+    .p-track::-webkit-scrollbar { display: none; }
+    .p-item { flex: 0 0 calc((100% - 48px) / 4); scroll-snap-align: start; text-align: center; text-decoration: none; }
+    @media (max-width: 860px) { .p-item { flex-basis: calc((100% - 32px) / 3); } }
+    @media (max-width: 560px) { .p-item { flex-basis: calc((100% - 16px) / 2); } }
+    .p-photo { position: relative; aspect-ratio: 1 / 1; border-radius: 18px; overflow: hidden; border: 2px solid var(--border);
+      background: linear-gradient(135deg, #13a39d, #062f2d); transition: transform .15s ease, box-shadow .15s ease; }
+    .p-item:hover .p-photo { transform: translateY(-4px); box-shadow: 0 12px 28px rgba(0,0,0,.35); }
+    .p-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .p-photo .ini { position: absolute; inset: 0; display: grid; place-items: center; font-size: clamp(44px, 9vw, 72px); font-weight: 800; color: rgba(255,255,255,.9); }
+    .p-name { margin-top: 10px; font-weight: 800; font-size: 18px; }
+    .p-real { color: var(--muted); font-size: 14px; }
+    .p-links { display: flex; justify-content: center; gap: 8px; margin-top: 6px; }
+    .p-links a { font-size: 12px; font-weight: 800; padding: 3px 10px; border-radius: 20px; text-decoration: none; }
+    .p-links a.tw { background: var(--twitch); color: #fff; }
+    .p-links a.kk { background: var(--kick); color: #000; }
+    .p-item.join .p-photo { display: grid; place-items: center; border-style: dashed; background: rgba(0,0,0,.2); }
+    .p-item.join .p-photo span { font-size: 15px; font-weight: 700; padding: 12px; color: var(--muted); }
+    .p-arrow { position: absolute; top: calc(50% - 40px); width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--border);
+      background: rgba(0,0,0,.45); color: #fff; font-size: 20px; cursor: pointer; display: grid; place-items: center; }
+    .p-arrow.prev { left: -10px; } .p-arrow.next { right: -10px; }
+    @media (max-width: 560px) { .p-arrow { display: none; } }
     footer { text-align: center; padding: 30px 0 40px; color: var(--muted); font-size: 13px; }
   </style>
 </head>
@@ -65,6 +92,40 @@
       </div>
       <p class="note">iPhone sürümü hazırlanıyor. Kurduktan sonra güncellemeler uygulamanın içinden gelir.</p>
     </header>
+
+    <section id="yayincilar">
+      <div class="partners-head">
+        <h2>🎙️ Yayıncılarımız</h2>
+        <p>PenguLive'ı tercih eden yayıncılar.</p>
+      </div>
+      <div class="partners">
+        <button class="p-arrow prev" type="button" aria-label="Önceki">‹</button>
+        <div class="p-track" id="pTrack"></div>
+        <button class="p-arrow next" type="button" aria-label="Sonraki">›</button>
+      </div>
+    </section>
+    <script>
+      (function () {
+        var track = document.getElementById('pTrack');
+        function esc(t) { return String(t || '').replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+        function card(y) {
+          var link = y.twitch ? 'https://www.twitch.tv/' + y.twitch : y.kick ? 'https://kick.com/' + y.kick : '#';
+          var photo = y.foto ? '<img loading="lazy" src="' + esc(y.foto) + '" alt="' + esc(y.ad) + '">' : '<div class="ini">' + esc((y.ad || '?')[0].toUpperCase()) + '</div>';
+          var links = (y.twitch ? '<a class="tw" target="_blank" rel="noopener" href="https://www.twitch.tv/' + esc(y.twitch) + '">Twitch</a>' : '') +
+                      (y.kick ? '<a class="kk" target="_blank" rel="noopener" href="https://kick.com/' + esc(y.kick) + '">Kick</a>' : '');
+          return '<div class="p-item"><a href="' + esc(link) + '" target="_blank" rel="noopener" style="text-decoration:none"><div class="p-photo">' + photo + '</div>' +
+                 '<div class="p-name">' + esc(y.ad) + '</div>' + (y.isim ? '<div class="p-real">' + esc(y.isim) + '</div>' : '') + '</a>' +
+                 '<div class="p-links">' + links + '</div></div>';
+        }
+        var join = '<a class="p-item join" href="mailto:pengulive.destek@gmail.com?subject=Yay%C4%B1nc%C4%B1%20vitrini"><div class="p-photo"><span>➕ Sen de PenguLive kullanıyor musun? Vitrine katıl</span></div><div class="p-name">Sen de katıl</div></a>';
+        fetch('yayincilar.json?t=' + Date.now()).then(function (r) { return r.json(); }).then(function (list) {
+          track.innerHTML = list.map(card).join('') + join;
+        }).catch(function () { track.innerHTML = join; });
+        var step = function () { var it = track.querySelector('.p-item'); return it ? it.getBoundingClientRect().width + 16 : 300; };
+        document.querySelector('.p-arrow.prev').onclick = function () { track.scrollBy({ left: -step(), behavior: 'smooth' }); };
+        document.querySelector('.p-arrow.next').onclick = function () { track.scrollBy({ left: step(), behavior: 'smooth' }); };
+      })();
+    </script>
 
     <section>
       <h2>✨ Neler yapabiliyor?</h2>
