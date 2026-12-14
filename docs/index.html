@@ -69,8 +69,6 @@
     .p-links a { font-size: 12px; font-weight: 800; padding: 3px 10px; border-radius: 20px; text-decoration: none; }
     .p-links a.tw { background: var(--twitch); color: #fff; }
     .p-links a.kk { background: var(--kick); color: #000; }
-    .p-item.join .p-photo { display: grid; place-items: center; border-style: dashed; background: rgba(0,0,0,.2); }
-    .p-item.join .p-photo span { font-size: 15px; font-weight: 700; padding: 12px; color: var(--muted); }
     .p-arrow { position: absolute; top: calc(50% - 40px); width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--border);
       background: rgba(0,0,0,.45); color: #fff; font-size: 20px; cursor: pointer; display: grid; place-items: center; }
     .p-arrow.prev { left: -10px; } .p-arrow.next { right: -10px; }
@@ -117,10 +115,9 @@
                  '<div class="p-name">' + esc(y.ad) + '</div>' + (y.isim ? '<div class="p-real">' + esc(y.isim) + '</div>' : '') + '</a>' +
                  '<div class="p-links">' + links + '</div></div>';
         }
-        var join = '<a class="p-item join" href="mailto:pengulive.destek@gmail.com?subject=Yay%C4%B1nc%C4%B1%20vitrini"><div class="p-photo"><span>➕ Sen de PenguLive kullanıyor musun? Vitrine katıl</span></div><div class="p-name">Sen de katıl</div></a>';
         fetch('yayincilar.json?t=' + Date.now()).then(function (r) { return r.json(); }).then(function (list) {
-          track.innerHTML = list.map(card).join('') + join;
-        }).catch(function () { track.innerHTML = join; });
+          track.innerHTML = list.map(card).join('');
+        }).catch(function () {});
         var step = function () { var it = track.querySelector('.p-item'); return it ? it.getBoundingClientRect().width + 16 : 300; };
         document.querySelector('.p-arrow.prev').onclick = function () { track.scrollBy({ left: -step(), behavior: 'smooth' }); };
         document.querySelector('.p-arrow.next').onclick = function () { track.scrollBy({ left: step(), behavior: 'smooth' }); };
