@@ -1,0 +1,8 @@
+Tarih: 2026-12-14T09:08:11Z
+Adres: https://pengulive.pages.dev
+Kurulum: ✨ Success! Uploaded 11 files (1.45 sec) ✨ Uploading Functions bundle ✨ Deployment complete! Take a peek over at https://10e80d3f.pengulive.pages.dev 
+Ana sayfa: 200
+Vitrin listesi: 200
+latest.yml: version: 2.0.159
+APK: HTTP/2 200   content-length: 70955457  
+EXE: HTTP/2 200   content-length: 96138551  
