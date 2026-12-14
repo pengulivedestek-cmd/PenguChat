@@ -120,6 +120,7 @@ if (!REMOTE) {
   r=await rpc('site_message_reply',{p_password:PW,p_id:mm.id,p_metin:'Merhaba Ali, teşekkürler!'}); if(r.s!==200)console.log(r); ok(r.s===200,'site_message_reply');
   const ml=ENV.MAIL_TEST.at(-1); ok(ml&&ml.to==='ali@ornek.com'&&ml.text.includes('teşekkürler')&&ml.raw.includes('From: "PenguLive Destek" <pengulive.destek@gmail.com>')&&!/\r\n\r\n.*[\u0080-\uffff]/.test(ml.raw),'reply mail içeriği');
   r=await rpc('site_messages',{p_password:PW}); ok(r.b.find(x=>x.id===mm.id).cevap==='Merhaba Ali, teşekkürler!','cevap kaydedildi');
+  ok((await rpc('site_message_reply',{p_password:PW,p_id:mm.id,p_metin:'ikinci cevap'})).s===400,'ikinci cevap engellendi');
 }
 await rpc('site_message_delete',{p_password:PW,p_id:mm.id}); r=await rpc('site_messages',{p_password:PW}); ok(!r.b.some(x=>x.id===mm.id),'site_message_delete');
 await rpc('site_contact',{p_mesaj:MB+'2'}); await rpc('site_contact',{p_mesaj:MB+'3'});

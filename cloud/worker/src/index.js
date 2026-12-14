@@ -637,6 +637,7 @@ const OPS = {
     if (metin.length < 2) throw new Fail('cevap boş');
     const to = String(m.iletisim || '').trim();
     if (!MAIL_RE.test(to)) throw new Fail('bu mesajda e-posta adresi yok');
+    if (await db.prepare('SELECT 1 FROM site_replies WHERE msg_id = ?').bind(m.id).first()) throw new Fail('bu mesaja zaten cevap verildi');
     const alinti = String(m.mesaj).split('\n').map((l) => '> ' + l).join('\n');
     await sendMail(env, to, 'PenguLive · mesajına cevap', metin + '\n\n--\nPenguLive Destek\nhttps://pengulive.com\n\nSenin mesajın:\n' + alinti);
     await db.batch([
