@@ -345,14 +345,27 @@
         return '<div class="m-item' + (x.okundu ? '' : ' new') + '"><div class="h"><b>' + esc(x.ad || 'İsimsiz') + '</b><span class="k">' + (KONU[x.konu] || x.konu) + '</span>' +
           (x.iletisim ? '<span>· ' + esc(x.iletisim) + '</span>' : '') + '<span style="margin-left:auto">' + d.toLocaleString('tr-TR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) + '</span></div>' +
           '<div class="t">' + esc(x.mesaj) + '</div><div class="acts">' +
-          (mail ? '<a href="mailto:' + esc(x.iletisim) + '?subject=' + encodeURIComponent('PenguLive · mesajın hakkında') + '">↩️ Cevapla (mail)</a>' : '') +
+          (mail ? '<a target="_blank" rel="noopener" href="' + esc(gmail(x)) + '">↩️ Gmail ile cevapla</a><button data-a="copy" data-id="' + x.id + '">📋 Adresi kopyala</button>' : '') +
           '<button data-a="read" data-id="' + x.id + '">' + (x.okundu ? '◻️ Okunmadı yap' : '✅ Okundu') + '</button>' +
           '<button class="red" data-a="del" data-id="' + x.id + '">🗑️ Sil</button></div></div>';
       }).join('');
     }
+    // Cevap: Gmail'in yazma ekranı pengulive.destek hesabıyla açılır (bilgisayarda mail programı gerekmez)
+    function gmail(x) {
+      var body = 'Merhaba ' + (x.ad || '') + ',\n\n\n\n---\nPenguLive Destek\nhttps://pengulive.com\n\n> ' + String(x.mesaj || '').split('\n').join('\n> ');
+      return 'https://mail.google.com/mail/?authuser=pengulive.destek@gmail.com&view=cm&fs=1&to=' + encodeURIComponent(x.iletisim) +
+        '&su=' + encodeURIComponent('PenguLive · mesajın hakkında') + '&body=' + encodeURIComponent(body);
+    }
     $('msgs').onclick = function (e) {
       var b = e.target.closest('button'); if (!b) return;
       var id = Number(b.dataset.id), x = msgs.filter(function (m) { return m.id === id; })[0];
+      if (b.dataset.a === 'copy') {
+        var done = function () { say($('msgMsg'), 'Adres kopyalandı ✓ ' + x.iletisim, true); };
+        if (navigator.clipboard) navigator.clipboard.writeText(x.iletisim).then(done, function () { prompt('Adresi kopyala:', x.iletisim); });
+        else prompt('Adresi kopyala:', x.iletisim);
+        return;
+      }
+      if (e.target.closest('a')) return;
       if (b.dataset.a === 'read') return api('site_message_set', { p_id: id, p_okundu: !x.okundu }).then(loadMsgs).catch(function (e) { say($('msgMsg'), e.message); });
       if (b.dataset.a === 'del' && confirm('Bu mesaj silinsin mi?')) api('site_message_delete', { p_id: id }).then(loadMsgs).catch(function (e) { say($('msgMsg'), e.message); });
     };
