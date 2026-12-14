@@ -106,6 +106,34 @@ async function changeStatus(db, a) {
   return null;
 }
 
+
+// ---- Site (pengulive.com) ----
+const SLUG_RE = /^[a-z0-9_-]{2,30}$/;
+async function twitchAvatar(login) {
+  try {
+    const r = await fetch('https://gql.twitch.tv/gql', {
+      method: 'POST',
+      headers: { 'Client-Id': 'kimne78kx3ncx6brgo4mv6wki5h1ko', 'Content-Type': 'application/json' },
+      body: JSON.stringify({ query: 'query($l:String!){user(login:$l){profileImageURL(width:600)}}', variables: { l: login } }),
+    });
+    const j = await r.json();
+    return j?.data?.user?.profileImageURL || '';
+  } catch {
+    return '';
+  }
+}
+async function kickAvatar(slug) {
+  try {
+    const r = await fetch('https://kick.com/api/v2/channels/' + encodeURIComponent(slug), { headers: { Accept: 'application/json', 'User-Agent': 'Mozilla/5.0' } });
+    if (!r.ok) return '';
+    return (await r.json())?.user?.profile_pic || '';
+  } catch {
+    return '';
+  }
+}
+const STREAMER_COLS = 'id, ad, isim, twitch, kick, foto, foto_elle, sira, aktif';
+const fixStreamer = (x) => ({ ...x, foto_elle: !!x.foto_elle, aktif: !!x.aktif });
+
 const OPS = {
   // ---- Herkes ----
   async app_status(db) {
@@ -327,6 +355,80 @@ const OPS = {
   async set_pro_open(db, a, env, ip) {
     await needAdmin(db, env, a, ip);
     await db.prepare('UPDATE pro_config SET open = ? WHERE id = 1').bind(a.p_open === false ? 0 : 1).run();
+    return null;
+  },
+
+  // ---- Site: herkese açık durum (bakım + vitrin) ----
+  async site_status(db) {
+    const c = await db.prepare('SELECT maintenance, message FROM site_config WHERE id = 1').first();
+    const { results } = await db.prepare(`SELECT ${STREAMER_COLS} FROM site_streamers WHERE aktif = 1 ORDER BY sira, id`).all();
+    return {
+      maintenance: !!c?.maintenance,
+      message: c?.message || '',
+      streamers: results.map((x) => ({ id: x.id, ad: x.ad, isim: x.isim, twitch: x.twitch, kick: x.kick, foto: x.foto })),
+    };
+  },
+  // ---- Site: kontrol paneli (yönetici) ----
+  async site_admin_list(db, a, env, ip) {
+    await needAdmin(db, env, a, ip);
+    const c = await db.prepare('SELECT maintenance, message FROM site_config WHERE id = 1').first();
+    const { results } = await db.prepare(`SELECT ${STREAMER_COLS} FROM site_streamers ORDER BY sira, id`).all();
+    return { maintenance: !!c?.maintenance, message: c?.message || '', streamers: results.map(fixStreamer) };
+  },
+  async site_set_maintenance(db, a, env, ip) {
+    await needAdmin(db, env, a, ip);
+    await db.prepare('UPDATE site_config SET maintenance = ?, message = ? WHERE id = 1').bind(bool(a.p_on) ? 1 : 0, str(a.p_message, 300)).run();
+    return null;
+  },
+  async site_save_streamer(db, a, env, ip) {
+    await needAdmin(db, env, a, ip);
+    const ad = str(a.p_ad, 40).trim();
+    const tw = low(a.p_twitch, 30);
+    const kk = low(a.p_kick, 30).replace(/_/g, '-');
+    if (!ad) throw new Fail('yayıncı adı boş');
+    if ((tw && !SLUG_RE.test(tw)) || (kk && !SLUG_RE.test(kk))) throw new Fail('kanal adı hatalı');
+    if (!tw && !kk) throw new Fail('Twitch ya da Kick kanalı gerekli');
+    let foto = str(a.p_foto, 400000);
+    let elle = 0;
+    if (foto) {
+      if (!/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(foto) && !/^https:\/\/[^\s"'<>]+$/.test(foto)) throw new Fail('fotoğraf hatalı');
+      elle = 1;
+    } else {
+      foto = (tw && (await twitchAvatar(tw))) || (kk && (await kickAvatar(kk))) || '';
+    }
+    const id = Number(a.p_id) || 0;
+    const row = [ad, str(a.p_isim, 60).trim(), tw, kk, foto, elle, bool(a.p_aktif === undefined ? true : a.p_aktif) ? 1 : 0];
+    if (id) {
+      await db.prepare('UPDATE site_streamers SET ad = ?, isim = ?, twitch = ?, kick = ?, foto = ?, foto_elle = ?, aktif = ? WHERE id = ?').bind(...row, id).run();
+    } else {
+      const m = await db.prepare('SELECT COALESCE(MAX(sira), 0) + 1 AS n FROM site_streamers').first();
+      await db.prepare('INSERT INTO site_streamers (ad, isim, twitch, kick, foto, foto_elle, aktif, sira) VALUES (?, ?, ?, ?, ?, ?, ?, ?)').bind(...row, m.n).run();
+    }
+    return null;
+  },
+  async site_delete_streamer(db, a, env, ip) {
+    await needAdmin(db, env, a, ip);
+    await db.prepare('DELETE FROM site_streamers WHERE id = ?').bind(Number(a.p_id) || 0).run();
+    return null;
+  },
+  async site_move_streamer(db, a, env, ip) {
+    await needAdmin(db, env, a, ip);
+    const { results } = await db.prepare('SELECT id FROM site_streamers ORDER BY sira, id').all();
+    const ids = results.map((x) => x.id);
+    const i = ids.indexOf(Number(a.p_id));
+    const j = i + (Number(a.p_dir) < 0 ? -1 : 1);
+    if (i < 0 || j < 0 || j >= ids.length) return null;
+    [ids[i], ids[j]] = [ids[j], ids[i]];
+    await db.batch(ids.map((id, k) => db.prepare('UPDATE site_streamers SET sira = ? WHERE id = ?').bind(k + 1, id)));
+    return null;
+  },
+  async site_refresh_photos(db, a, env, ip) {
+    await needAdmin(db, env, a, ip);
+    const { results } = await db.prepare('SELECT id, twitch, kick FROM site_streamers WHERE foto_elle = 0').all();
+    for (const x of results) {
+      const foto = (x.twitch && (await twitchAvatar(x.twitch))) || (x.kick && (await kickAvatar(x.kick))) || '';
+      if (foto) await db.prepare('UPDATE site_streamers SET foto = ? WHERE id = ?').bind(foto, x.id).run();
+    }
     return null;
   },
 };

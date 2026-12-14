@@ -56,6 +56,8 @@ jobs:
             echo "Kurulum: $(grep -iE 'success|error|deployment complete|✨' /tmp/deploy.txt 2>/dev/null | tail -3 | tr '\n' ' ')"
             echo "Ana sayfa: $(curl -s -o /dev/null -w '%{http_code}' $S/)"
             echo "Vitrin listesi: $(curl -s -o /dev/null -w '%{http_code}' $S/yayincilar.json)"
+            echo "Site API: $(curl -s -X POST $S/api/site_status -d '{}' | head -c 160)"
+            echo "Panel: $(curl -s -o /dev/null -w '%{http_code}' $S/panel/)"
             echo "latest.yml: $(curl -s $S/indir/latest.yml | head -1)"
             echo "APK: $(curl -sI $S/indir/PenguChat.apk | grep -iE '^HTTP|content-length' | tr '\r\n' '  ')"
             echo "EXE: $(curl -sI $S/indir/PenguChat-Setup.exe | grep -iE '^HTTP|content-length' | tr '\r\n' '  ')"

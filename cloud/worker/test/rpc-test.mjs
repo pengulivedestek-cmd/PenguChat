@@ -65,5 +65,21 @@ await rpc('remove_pro',{p_password:PW,p_platform:'twitch',p_username:'abc'}); ok
 await rpc('delete_report',{p_password:PW,p_id:id}); ok((await rpc('get_reports',{p_password:PW})).b.length===0,'delete_report');
 await rpc('set_role',{p_password:PW,p_platform:'twitch',p_username:U}); ok((await rpc('list_roles',{p_password:PW})).b.length===0,'set_role remove');
 for(let i=0;i<10;i++) await rpc('submit_report',{p_message:'x'}); r=await rpc('submit_report',{p_message:'x'}); ok(r.s===429,'rate limit');
+
+// Site: bakım ve vitrin
+r=await rpc('site_status'); ok(r.s===200&&Array.isArray(r.b.streamers),'site_status');
+ok((await rpc('site_admin_list',{p_password:'x'})).s>=400,'site_admin deny');
+await rpc('site_set_maintenance',{p_password:PW,p_on:true,p_message:'Bakımdayız'});
+r=await rpc('site_status'); ok(r.b.maintenance===true&&r.b.message==='Bakımdayız','site maintenance on');
+await rpc('site_set_maintenance',{p_password:PW,p_on:false,p_message:''});
+const SN='tst'+Math.floor(Math.random()*1e6);
+r=await rpc('site_save_streamer',{p_password:PW,p_ad:SN,p_twitch:SN,p_kick:'',p_foto:'data:image/jpeg;base64,AAAA'}); ok(r.s===200,'site_save_streamer');
+r=await rpc('site_admin_list',{p_password:PW}); const it=r.b.streamers.find(x=>x.ad===SN); ok(it&&it.foto_elle&&it.aktif,'site_admin_list');
+ok((await rpc('site_save_streamer',{p_password:PW,p_ad:'x',p_twitch:'bad name!'})).s===400,'site_save bad name');
+ok((await rpc('site_save_streamer',{p_password:PW,p_ad:SN,p_twitch:SN,p_foto:'javascript:alert(1)'})).s===400,'site_save bad foto');
+await rpc('site_save_streamer',{p_password:PW,p_id:it.id,p_ad:SN,p_twitch:SN,p_foto:'https://example.com/a.png',p_aktif:false});
+r=await rpc('site_status'); ok(!r.b.streamers.some(x=>x.ad===SN),'site hidden when inactive');
+ok((await rpc('site_move_streamer',{p_password:PW,p_id:it.id,p_dir:-1})).s===200,'site_move');
+await rpc('site_delete_streamer',{p_password:PW,p_id:it.id}); r=await rpc('site_admin_list',{p_password:PW}); ok(!r.b.streamers.some(x=>x.ad===SN),'site_delete');
 ok((await rpc('ping',{})).s===200,'ping');
 if (!REMOTE) { for(let i=0;i<20;i++) await rpc('is_admin',{p_password:'yanlis'+i}); r=await rpc('is_admin',{p_password:PW}); ok(r.s===429,'şifre deneme kilidi'); }

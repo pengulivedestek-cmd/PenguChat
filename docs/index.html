@@ -202,6 +202,10 @@
     .legal { margin-top: 30px; padding-top: 20px; border-top: 1px solid var(--line); font-size: 13px; }
     @media (max-width: 760px) { .foot { grid-template-columns: 1fr; } }
 
+    .maint { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; text-align: center; padding: 24px;
+      background: radial-gradient(600px 400px at 50% 30%, rgba(25,195,184,.25), transparent 70%), var(--bg); }
+    .maint img { width: 96px; height: 96px; border-radius: 24px; margin: 0 auto 16px; }
+    .maint p { color: var(--muted); font-size: 18px; margin: 6px 0; } .maint .m2 { font-size: 14px; }
     .reveal { opacity: 0; transform: translateY(24px); transition: opacity .7s ease, transform .7s ease; }
     .reveal.in { opacity: 1; transform: none; }
     @media (prefers-reduced-motion: reduce) { .reveal { opacity: 1; transform: none; transition: none; } html { scroll-behavior: auto; } }
@@ -460,7 +464,17 @@
       document.querySelectorAll('.reveal').forEach(function (el) { io.observe(el); });
     } else document.querySelectorAll('.reveal').forEach(function (el) { el.classList.add('in'); });
 
-    // Yayıncı vitrini (docs/yayincilar.json)
+    // Bakım modu: kontrol panelinden açılır, sitenin üstüne tam ekran "Bakımdayız" çıkar
+    function maint(msg) {
+      var d = document.createElement('div');
+      d.className = 'maint';
+      d.innerHTML = '<div><img src="media/icon.png" alt=""><h2>Kısa bir bakımdayız 🛠️</h2><p></p><p class="m2">Uygulama çalışmaya devam ediyor. Biraz sonra tekrar bak.</p></div>';
+      d.querySelector('p').textContent = msg || 'Sitemizi güncelliyoruz.';
+      document.body.appendChild(d);
+      document.body.style.overflow = 'hidden';
+    }
+
+    // Yayıncı vitrini
     (function () {
       var track = document.getElementById('pTrack');
       function esc(t) { return String(t || '').replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -473,9 +487,14 @@
                '<div class="p-name">' + esc(y.ad) + '</div>' + (y.isim ? '<div class="p-real">' + esc(y.isim) + '</div>' : '') + '</a>' +
                '<div class="p-links">' + l + '</div></div>';
       }
-      fetch('yayincilar.json?t=' + Date.now()).then(function (r) { return r.json(); }).then(function (list) {
-        track.innerHTML = list.map(card).join('');
-      }).catch(function () {});
+      function show(list) { track.innerHTML = list.map(card).join(''); }
+      // Vitrin ve bakım modu kontrol panelinden (pengulive.com/panel) yönetilir; sunucuya ulaşılamazsa yedek liste
+      fetch('/api/site_status', { method: 'POST', body: '{}' }).then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (d) {
+        if (d.maintenance) maint(d.message);
+        show(d.streamers || []);
+      }).catch(function () {
+        fetch('yayincilar.json?t=' + Date.now()).then(function (r) { return r.json(); }).then(show).catch(function () {});
+      });
       var step = function () { var it = track.querySelector('.p-item'); return it ? it.getBoundingClientRect().width + 18 : 300; };
       document.querySelector('.p-arrow.prev').onclick = function () { track.scrollBy({ left: -step(), behavior: 'smooth' }); };
       document.querySelector('.p-arrow.next').onclick = function () { track.scrollBy({ left: step(), behavior: 'smooth' }); };

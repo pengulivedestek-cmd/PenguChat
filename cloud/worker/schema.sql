@@ -90,3 +90,24 @@ CREATE TABLE IF NOT EXISTS hits (
   n INTEGER NOT NULL,
   until INTEGER NOT NULL
 );
+
+-- 🌐 Site (pengulive.com): bakım modu ve yayıncı vitrini (kontrol panelinden yönetilir)
+CREATE TABLE IF NOT EXISTS site_config (
+  id INTEGER PRIMARY KEY CHECK (id = 1),
+  maintenance INTEGER NOT NULL DEFAULT 0,
+  message TEXT NOT NULL DEFAULT ''
+);
+INSERT OR IGNORE INTO site_config (id) VALUES (1);
+CREATE TABLE IF NOT EXISTS site_streamers (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  ad TEXT NOT NULL,
+  isim TEXT NOT NULL DEFAULT '',
+  twitch TEXT NOT NULL DEFAULT '',
+  kick TEXT NOT NULL DEFAULT '',
+  foto TEXT NOT NULL DEFAULT '',
+  foto_elle INTEGER NOT NULL DEFAULT 0,
+  sira INTEGER NOT NULL DEFAULT 0,
+  aktif INTEGER NOT NULL DEFAULT 1
+);
+INSERT INTO site_streamers (ad, twitch, kick, sira)
+  SELECT 'feyzask', 'feyzask', 'feyzaskk', 1 WHERE NOT EXISTS (SELECT 1 FROM site_streamers);
