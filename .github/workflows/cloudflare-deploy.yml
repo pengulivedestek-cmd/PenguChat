@@ -3,7 +3,7 @@ name: PenguLive sunucusu (Cloudflare)
 # cloud/worker değişince: önce deneme sunucusuna (pengulive-dev) kurar ve bütün işlemleri dener,
 # hepsi geçerse asıl sunucuya (pengulive) kurar. Sonuç cloud/durum.txt dosyasına yazılır.
 # Gerekenler (GitHub gizli ayarları): CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID.
-# Asıl sunucunun yönetici şifresi ayrıca ADMIN_HASH olarak verilir (taşınma sırasında).
+# Asıl sunucunun yönetici şifresi GitHub gizli ayarı PENGULIVE_ADMIN_PASSWORD'dan ADMIN_HASH olarak verilir.
 on:
   workflow_dispatch:
   push:

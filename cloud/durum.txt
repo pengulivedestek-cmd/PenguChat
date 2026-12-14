@@ -1,9 +1,0 @@
-Tarih: 2026-12-14T09:38Z
-Sonuç: success
-Asıl sunucu: https://pengulive.pengulive-destek.workers.dev
-Deneme sunucusu: https://pengulive-dev.pengulive-destek.workers.dev
-Bilgisayarda test: 40 geçti, 0 hata
-Sunucuda test: 39 geçti, 0 hata
-Asıl sunucu cevabı: {"maintenance":false,"message":"","eta":"","announcement":"","announcement_at":null}
-Yönetici şifresi: YOK
-Site durumu: {"maintenance":false,"message":"","streamers":[{"id":1,"ad":"feyzask","isim":"","twitch":"feyzask","kick":"feyzaskk","foto":""}]}
