@@ -1,0 +1,28 @@
+// pengulive.pages.dev/indir/<dosya>: indirme dosyalarını (PC, Android, güncelleme bilgisi) kullanıcıya verir.
+// Dosyalar şimdilik derleme sisteminin yayın deposunda duruyor; kullanıcı sadece pengulive adresini görür.
+const SRC = 'https://github.com/pengulivedestek-cmd/PenguChat/releases/latest/download/';
+const IPA = 'https://github.com/pengulivedestek-cmd/PenguChat/releases/download/iphone-adhoc/PenguLive.ipa';
+const FILES = {
+  'PenguChat-Setup.exe': 'application/vnd.microsoft.portable-executable',
+  'PenguChat-Setup.exe.blockmap': 'application/octet-stream',
+  'PenguChat.apk': 'application/vnd.android.package-archive',
+  'latest.yml': 'text/yaml; charset=utf-8',
+  'PenguLive.ipa': 'application/octet-stream',
+};
+
+export async function onRequest({ request, params }) {
+  const name = [].concat(params.dosya || []).join('/');
+  const type = FILES[name];
+  if (!type) return new Response('Dosya bulunamadı', { status: 404 });
+  const url = name === 'PenguLive.ipa' ? IPA : SRC + name;
+  const up = await fetch(url, { method: request.method === 'HEAD' ? 'HEAD' : 'GET', redirect: 'follow', cf: { cacheTtl: name === 'latest.yml' ? 60 : 600 } });
+  if (!up.ok) return new Response('Dosya şu an alınamadı, biraz sonra tekrar dene', { status: 502 });
+  const h = new Headers();
+  h.set('content-type', type);
+  const len = up.headers.get('content-length');
+  if (len) h.set('content-length', len);
+  if (name !== 'latest.yml') h.set('content-disposition', `attachment; filename="${name}"`);
+  h.set('cache-control', name === 'latest.yml' ? 'no-cache' : 'public, max-age=300');
+  h.set('access-control-allow-origin', '*');
+  return new Response(request.method === 'HEAD' ? null : up.body, { status: 200, headers: h });
+}

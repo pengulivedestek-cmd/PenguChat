@@ -1,0 +1,59 @@
+name: PenguLive sitesi (Cloudflare Pages)
+
+# docs/ (site) ya da cloud/pages değişince siteyi pengulive.pages.dev adresine kurar.
+on:
+  push:
+    branches: [main]
+    paths: ["docs/**", "cloud/pages/**", ".github/workflows/cloudflare-pages.yml"]
+  workflow_dispatch:
+
+concurrency:
+  group: pengulive-pages
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+env:
+  CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+  CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+  WR: npx -y wrangler@3.114.0
+
+jobs:
+  pages:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Hazırla
+        run: |
+          mkdir -p /tmp/site
+          cp -r docs/. /tmp/site/public
+          cp -r cloud/pages/functions /tmp/site/functions
+          ls /tmp/site /tmp/site/functions/indir
+      - name: Proje (yoksa oluştur)
+        working-directory: /tmp/site
+        run: $WR pages project list | grep -q " pengulive " || $WR pages project create pengulive --production-branch main
+      - name: Kur
+        working-directory: /tmp/site
+        run: $WR pages deploy public --project-name pengulive --branch main --commit-dirty=true
+      - name: Dene
+        if: always()
+        run: |
+          sleep 20
+          OUT=cloud/site-durum.txt; mkdir -p cloud
+          {
+            echo "Tarih: $(date -u +%FT%TZ)"
+            echo "Ana sayfa: $(curl -s -o /dev/null -w '%{http_code}' https://pengulive.pages.dev/)"
+            echo "Vitrin listesi: $(curl -s -o /dev/null -w '%{http_code}' https://pengulive.pages.dev/yayincilar.json)"
+            echo "latest.yml: $(curl -s https://pengulive.pages.dev/indir/latest.yml | head -1)"
+            echo "APK: $(curl -sI https://pengulive.pages.dev/indir/PenguChat.apk | grep -iE '^HTTP|content-length' | tr '\r\n' '  ')"
+            echo "EXE: $(curl -sI https://pengulive.pages.dev/indir/PenguChat-Setup.exe | grep -iE '^HTTP|content-length' | tr '\r\n' '  ')"
+          } > $OUT
+          cat $OUT
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add $OUT && git commit -m "Site kurulum sonucu" && git pull --rebase -q && git push || true
