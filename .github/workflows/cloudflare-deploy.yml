@@ -67,10 +67,13 @@ jobs:
           TP=$(openssl rand -hex 16); echo "::add-mask::$TP"
           printf '%s' "$(printf 'pengulive-admin:%s' "$TP" | sha256sum | cut -d' ' -f1)" | $WR secret put ADMIN_HASH --env dev
           # Yeni şifre sunucuya yayılana kadar bekle (en fazla ~3 dakika)
-          for i in $(seq 1 18); do
+          OKN=0
+          for i in $(seq 1 30); do
             R=$(jq -n --arg p "$TP" '{p_password:$p}' | curl -s -X POST https://pengulive-dev.$SUB.workers.dev/rest/v1/rpc/is_admin -H 'content-type: application/json' -d @-)
-            [ "$R" = "true" ] && break; sleep 10
+            if [ "$R" = "true" ]; then OKN=$((OKN+1)); else OKN=0; fi
+            [ $OKN -ge 5 ] && break; sleep 6
           done
+          sleep 10
           TEST_URL=https://pengulive-dev.$SUB.workers.dev TEST_PW=$TP node --no-warnings test/rpc-test.mjs | tee /tmp/remote.txt
           ! grep -q FAIL /tmp/remote.txt
 
