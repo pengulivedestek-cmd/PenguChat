@@ -1,0 +1,5 @@
+Tarih: 2026-12-14T09:26:29Z
+Alan adı (zone): {"ok":true,"adet":1,"durum":"active","err":[]}
+pengulive.com ekle: {"ok":true,"durum":"initializing","err":[]}
+www.pengulive.com ekle: {"ok":true,"durum":"initializing","err":[]}
+Bağlı adresler: [{"ad":"pengulive.com","durum":"pending","dogrulama":"pending","hata":"CNAME record not set"},{"ad":"www.pengulive.com","durum":"pending","dogrulama":"pending","hata":"CNAME record not set"}]
