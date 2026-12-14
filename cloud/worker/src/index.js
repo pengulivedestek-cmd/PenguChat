@@ -811,14 +811,14 @@ const OPS = {
       const c = JSON.parse((await kvGet(db, 'health')) || 'null');
       if (c && c.t > t - 60) return c;
     } catch {}
-    const timed = (p, ms = 6000) => Promise.race([p, new Promise((r) => setTimeout(() => r(null), ms))]);
+    const timed = (p, ms = 8000) => Promise.race([p, new Promise((r) => setTimeout(() => r(null), ms))]);
     const [twitch, kick, dl] = await Promise.all([
       // Twitch: resmi durum sayfası (none = sorun yok)
       timed(fetch('https://status.twitch.com/api/v2/status.json').then((r) => (r.ok ? r.json() : null)).then((j) => (j && j.status ? (j.status.indicator === 'none' ? 'ok' : j.status.indicator === 'minor' ? 'slow' : 'down') : 'unknown')).catch(() => 'unknown')),
       // Kick: kanal bilgisi cevap veriyor mu (Kick bot korumasıyla engellerse "bilinmiyor")
       timed(fetch('https://kick.com/api/v2/channels/kick', { headers: { Accept: 'application/json', 'User-Agent': 'Mozilla/5.0' } }).then((r) => (r.ok ? 'ok' : r.status >= 500 ? 'down' : 'unknown')).catch(() => 'unknown')),
       // İndirme dosyaları
-      timed(fetch('https://github.com/pengulivedestek-cmd/PenguChat/releases/latest/download/latest.yml', { method: 'HEAD', redirect: 'follow' }).then((r) => (r.ok ? 'ok' : 'down')).catch(() => 'down')),
+      timed(fetch('https://github.com/pengulivedestek-cmd/PenguChat/releases/latest/download/latest.yml', { method: 'HEAD', redirect: 'follow' }).then((r) => (r.ok ? 'ok' : 'down')).catch(() => 'down'), 12000),
     ]);
     const out = { t, server: 'ok', twitch: twitch || 'unknown', kick: kick || 'unknown', downloads: dl || 'unknown' };
     await kvSet(db, 'health', JSON.stringify(out));
