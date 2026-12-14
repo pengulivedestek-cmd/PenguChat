@@ -14,6 +14,13 @@ database_id = "97ef6351-0ef7-4775-b01f-d2a40121713e"
 binding = "VID"
 id = "cb3947d2173e4774b5a1460821ddb766"
 
+# Hız sınırı: kişi başı dakikada 300 istek (Cloudflare Workers Rate Limiting)
+[[unsafe.bindings]]
+name = "RL"
+type = "ratelimit"
+namespace_id = "7301"
+simple = { limit = 300, period = 60 }
+
 # Deneme sunucusu: ayrı veritabanı, testler burada çalışır
 [env.dev]
 name = "pengulive-dev"
@@ -24,3 +31,8 @@ database_id = "DEV_DB_ID"
 [[env.dev.kv_namespaces]]
 binding = "VID"
 id = "3f095cc9470f43f7a5b484782a2bd191"
+[[env.dev.unsafe.bindings]]
+name = "RL"
+type = "ratelimit"
+namespace_id = "7302"
+simple = { limit = 3000, period = 60 }

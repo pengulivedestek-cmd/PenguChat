@@ -32,6 +32,15 @@ function sameText(a, b) {
   for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i);
   return d === 0;
 }
+// Ziyaretçinin IP'si: site (Pages) üzerinden gelen isteklerde x-pl-ip (sadece gizli anahtar x-pl-key doğruysa güvenilir)
+function clientIp(req, env) {
+  const key = String(env.PROXY_KEY || '');
+  const k = req.headers.get('x-pl-key') || '', fwd = req.headers.get('x-pl-ip') || '';
+  if (key && fwd && sameText(k, key)) return fwd.slice(0, 64);
+  return req.headers.get('cf-connecting-ip') || 'x';
+}
+// Cloudflare'in kendi sunucularından gelen (anahtarsız) istekler: herkes aynı adresten görünür, kişi başı sınır uygulanmaz
+const CF_EGRESS = /^2a06:98c0:3600:/i;
 async function isAdmin(env, pw) {
   const want = String(env.ADMIN_HASH || '').trim().toLowerCase();
   if (!want || !pw) return false;
@@ -706,6 +715,7 @@ const OPS = {
   // ---- İletişim formu (herkese açık; kişi başı saatte 3, toplamda günde 300 mesaj) ----
   async site_contact(db, a, env, ip) {
     if (str(a.p_web, 200)) return null; // bot tuzağı: gizli alan doluysa sessizce yok say
+    if (a.p_t !== undefined && Number(a.p_t) < 2500) return null; // insan bu kadar hızlı yazamaz
     const mesaj = str(a.p_mesaj, 2000).trim();
     if (mesaj.length < 5) throw new Fail('mesaj çok kısa');
     const konu = KONULAR.includes(a.p_konu) ? a.p_konu : 'diger';
@@ -867,6 +877,14 @@ export default {
     if (req.method === 'OPTIONS') return new Response(null, { headers: CORS });
     const url = new URL(req.url);
     if (url.pathname === '/' || url.pathname === '/health') return json({ ok: true, name: 'pengulive' });
+    // Hız sınırı (Cloudflare'in kendi sınırlayıcısı; veritabanına dokunmaz): kişi başı dakikada en fazla 300 istek
+    const rip = clientIp(req, env);
+    if (env.RL && !CF_EGRESS.test(rip)) {
+      try {
+        const { success } = await env.RL.limit({ key: (url.pathname.startsWith('/video') ? 'v:' : 'a:') + rip });
+        if (!success) return json({ code: 'P0001', message: 'çok fazla istek, biraz sonra tekrar dene' }, 429);
+      } catch {}
+    }
     // Ana sayfa görseli: /img/<ad> (kontrol panelinden yüklenen)
     const im = url.pathname.match(/^\/img\/([a-z_0-9]+)$/);
     if (im && (req.method === 'GET' || req.method === 'HEAD')) {
@@ -881,7 +899,7 @@ export default {
     if (vm && (req.method === 'GET' || req.method === 'HEAD')) return serveVideo(req, env, vm[1]);
     // Video parçası yükleme (yönetici): POST /video-up?id=..&i=..  gövde: dosyanın o parçası
     if (url.pathname === '/video-up' && req.method === 'POST') {
-      const ip = req.headers.get('cf-connecting-ip') || 'x';
+      const ip = clientIp(req, env);
       try {
         await needAdmin(env.DB, env, { p_password: req.headers.get('x-pw') || '' }, ip);
         let up = null;
@@ -911,7 +929,7 @@ export default {
     } catch {
       return json({ message: 'istek okunamadı' }, 400);
     }
-    const ip = req.headers.get('cf-connecting-ip') || 'x';
+    const ip = clientIp(req, env);
     try {
       return json(await op(env.DB, args, env, ip));
     } catch (e) {

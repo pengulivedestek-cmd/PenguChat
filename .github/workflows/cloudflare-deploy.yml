@@ -89,6 +89,9 @@ jobs:
             H=$(printf 'pengulive-admin:%s' "$ADMIN_PW" | sha256sum | cut -d' ' -f1); echo "::add-mask::$H"
             printf '%s' "$H" | $WR secret put ADMIN_HASH
             echo "Yönetici şifresi ayarlandı"
+            # Site ↔ sunucu gizli anahtarı (ziyaretçinin gerçek IP'si için; sitede de aynısı kurulur)
+            P=$(printf 'pengulive-proxy:%s' "$ADMIN_PW" | sha256sum | cut -d' ' -f1); echo "::add-mask::$P"
+            printf '%s' "$P" | $WR secret put PROXY_KEY && echo "Site anahtarı ayarlandı"
           else echo "::warning::PENGULIVE_ADMIN_PASSWORD yok: kontrol paneline girilemez"; fi
           # Gmail uygulama şifresi (GitHub gizli ayarı GMAIL_APP_PASSWORD): panelden mesajlara cevap mail olarak gider
           if [ -n "$GMAIL_PW" ]; then printf '%s' "$GMAIL_PW" | $WR secret put GMAIL_APP_PASSWORD; echo "Gmail şifresi ayarlandı"

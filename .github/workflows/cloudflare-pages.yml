@@ -37,6 +37,15 @@ jobs:
       - name: Proje (yoksa oluştur)
         working-directory: /tmp/site
         run: $WR pages project list | grep -q " pengulive " || $WR pages project create pengulive --production-branch main
+      - name: Site ↔ sunucu gizli anahtarı
+        working-directory: /tmp/site
+        env:
+          ADMIN_PW: ${{ secrets.PENGULIVE_ADMIN_PASSWORD }}
+        run: |
+          if [ -n "$ADMIN_PW" ]; then
+            P=$(printf 'pengulive-proxy:%s' "$ADMIN_PW" | sha256sum | cut -d' ' -f1); echo "::add-mask::$P"
+            printf '%s' "$P" | $WR pages secret put PROXY_KEY --project-name pengulive && echo "PROXY_KEY=var" >> $GITHUB_ENV
+          fi
       - name: Kur
         working-directory: /tmp/site
         run: |
@@ -58,6 +67,9 @@ jobs:
             echo "Vitrin listesi: $(curl -s -o /dev/null -w '%{http_code}' $S/yayincilar.json)"
             echo "Site API: $(curl -s -X POST $S/api/site_status -d '{}' | head -c 160)"
             echo "Panel: $(curl -s -o /dev/null -w '%{http_code}' $S/panel/)"
+            echo "Site anahtarı: ${PROXY_KEY:-YOK}"
+            echo "Güvenlik başlıkları: $(curl -sI $S/ | grep -ciE '^(content-security-policy|x-frame-options|strict-transport-security|x-content-type-options):') / 4"
+            echo "API sadece POST: $(curl -s -o /dev/null -w '%{http_code}' $S/api/site_status)"
             echo "Olmayan sayfa: $(curl -s -o /dev/null -w '%{http_code}' $S/boyle-bir-sayfa-yok/)"
             echo "Kit ve durum: kit $(curl -s -o /dev/null -w '%{http_code}' $S/kit/) durum $(curl -s -o /dev/null -w '%{http_code}' $S/durum/) avatar $(curl -s -o /dev/null -w '%{http_code} %{content_type}' "$S/avatar?tw=feyzask")"
             echo "Sağlık: $(curl -s -X POST $S/api/site_health -d '{}' | head -c 200)"

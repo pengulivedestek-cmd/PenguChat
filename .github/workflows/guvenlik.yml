@@ -1,0 +1,50 @@
+name: PenguLive - Alan adı güvenlik ayarları (Cloudflare)
+
+# pengulive.com için Cloudflare'in ücretsiz korumalarını açar ve sonucu cloud/guvenlik-durum.txt'ye yazar:
+# HTTPS zorunlu, en az TLS 1.2, güvenlik seviyesi, tarayıcı kontrolü, bot koruması ve /api için hız sınırı kuralı.
+on:
+  push:
+    branches: [main]
+    paths: [".github/workflows/guvenlik.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  T: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+
+jobs:
+  guvenlik:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Ayarla
+        run: |
+          API=https://api.cloudflare.com/client/v4
+          H=(-H "Authorization: Bearer $T" -H "content-type: application/json")
+          OUT=cloud/guvenlik-durum.txt; mkdir -p cloud
+          sonuc() { echo "$1" | jq -c '{ok:.success, deger:(.result.value // .result.fight_mode // null), hata:[.errors[]?.message]}' 2>/dev/null || echo "$1" | head -c 200; }
+          {
+            echo "Tarih: $(date -u +%FT%TZ)"
+            Z=$(curl -s "${H[@]}" "$API/zones?name=pengulive.com" | jq -r '.result[0].id // empty')
+            echo "Alan adı bulundu: ${Z:+evet}"
+            [ -n "$Z" ] || exit 0
+            for kv in "always_use_https:\"on\"" "min_tls_version:\"1.2\"" "automatic_https_rewrites:\"on\"" "security_level:\"medium\"" "browser_check:\"on\""; do
+              k=${kv%%:*}; v=${kv#*:}
+              R=$(curl -s -X PATCH "${H[@]}" -d "{\"value\":$v}" "$API/zones/$Z/settings/$k")
+              echo "$k: $(sonuc "$R")"
+            done
+            R=$(curl -s -X PUT "${H[@]}" -d '{"fight_mode":true}' "$API/zones/$Z/bot_management")
+            echo "Bot koruması (Bot Fight Mode): $(sonuc "$R")"
+            # /api için hız sınırı: aynı yerden 10 saniyede 100'den fazla istek → 10 saniye engel
+            RULE='{"rules":[{"description":"PenguLive API hiz siniri","expression":"(starts_with(http.request.uri.path, \"/api/\") or starts_with(http.request.uri.path, \"/video\"))","action":"block","ratelimit":{"characteristics":["ip.src","cf.colo.id"],"period":10,"requests_per_period":100,"mitigation_timeout":10}}]}'
+            R=$(curl -s -X PUT "${H[@]}" -d "$RULE" "$API/zones/$Z/rulesets/phases/http_ratelimit/entrypoint")
+            echo "API hız sınırı kuralı: $(echo "$R" | jq -c '{ok:.success, kural:(.result.rules|length // null), hata:[.errors[]?.message]}' 2>/dev/null)"
+            echo "Kontrol: $(curl -s -o /dev/null -w 'http→%{http_code} %{redirect_url}' http://pengulive.com/)"
+          } > $OUT 2>&1
+          cat $OUT
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add $OUT && git commit -m "Güvenlik ayarları sonucu" && git pull --rebase -q && git push

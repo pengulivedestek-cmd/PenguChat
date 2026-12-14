@@ -336,7 +336,7 @@
         renderNews();
         renderFaq();
         loadMsgs();
-        return fetch('/api/site_status', { method: 'POST', body: '{}' }).then(function (r) { return r.json(); }).then(function (st) {
+        return fetch('/api/site_status', { method: 'POST', headers: { 'x-nocache': '1' }, body: '{}' }).then(function (r) { return r.json(); }).then(function (st) {
           renderImgs(st.images || {});
           var v = st.video || '', f = /^file:([a-f0-9]{16})$/.exec(v); $('vDel').classList.toggle('hidden', !v);
           if (document.activeElement !== $('vUrl')) $('vUrl').value = v && !f ? 'https://youtu.be/' + v : '';

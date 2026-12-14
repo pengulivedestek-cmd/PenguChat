@@ -118,9 +118,10 @@ await rpc('site_delete_news',{p_password:PW,p_id:nw.id}); r=await rpc('site_admi
 const MB='Merhaba test '+Date.now();
 ok((await rpc('site_contact',{p_mesaj:'hi'})).s===400,'contact kısa');
 ok((await rpc('site_contact',{p_mesaj:MB+' bot',p_web:'http://spam'})).s===200,'contact bot tuzağı');
+ok((await rpc('site_contact',{p_mesaj:MB+' hizli',p_t:300})).s===200,'contact çok hızlı (bot)');
 ok((await rpc('site_contact',{p_ad:'Ali',p_iletisim:'ali@ornek.com',p_konu:'soru',p_mesaj:MB})).s===200,'site_contact');
 r=await rpc('site_messages',{p_password:PW}); const mm=r.b.find(x=>x.mesaj===MB); ok(mm&&mm.konu==='soru'&&!mm.okundu,'site_messages');
-ok(!r.b.some(x=>x.mesaj===MB+' bot'),'bot mesajı kaydedilmedi');
+ok(!r.b.some(x=>x.mesaj===MB+' bot')&&!r.b.some(x=>x.mesaj===MB+' hizli'),'bot mesajı kaydedilmedi');
 ok((await rpc('site_messages',{p_password:'x'})).s>=400,'site_messages deny');
 await rpc('site_message_set',{p_password:PW,p_id:mm.id,p_okundu:true}); r=await rpc('site_messages',{p_password:PW}); ok(r.b.find(x=>x.id===mm.id).okundu===1,'site_message_set');
 ok((await rpc('site_message_reply',{p_password:'x',p_id:mm.id,p_metin:'Merhaba'})).s>=400,'reply deny');
