@@ -1,0 +1,9 @@
+User-agent: *
+Allow: /
+Disallow: /panel/
+Disallow: /yonetim/
+Disallow: /ios/
+Disallow: /api/
+Disallow: /qr/kart/
+
+Sitemap: https://pengulive.com/sitemap.xml
