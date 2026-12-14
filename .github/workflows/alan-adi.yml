@@ -27,12 +27,13 @@ jobs:
             echo "Tarih: $(date -u +%FT%TZ)"
             Z=$(curl -s -H "Authorization: Bearer $T" "$API/zones?name=pengulive.com")
             echo "Alan adı (zone): $(echo "$Z" | jq -c '{ok:.success, adet:(.result|length), durum:(.result[0].status // null), err:.errors}')"
-            for d in pengulive.com www.pengulive.com; do
+            for d in; do
               R=$(curl -s -X POST -H "Authorization: Bearer $T" -H "content-type: application/json" -d "{\"name\":\"$d\"}" "$API/accounts/$A/pages/projects/pengulive/domains")
               echo "$d ekle: $(echo "$R" | jq -c '{ok:.success, durum:(.result.status // null), err:[.errors[]?.message]}')"
             done
             sleep 20
             L=$(curl -s -H "Authorization: Bearer $T" "$API/accounts/$A/pages/projects/pengulive/domains")
+            echo "Site: $(curl -s -o /dev/null -w "%{http_code}" https://pengulive.com/) www: $(curl -s -o /dev/null -w "%{http_code}" https://www.pengulive.com/)"
             echo "Bağlı adresler: $(echo "$L" | jq -c '[.result[]? | {ad:.name, durum:.status, dogrulama:.verification_data.status, hata:.verification_data.error_message}]')"
           } > $OUT 2>&1
           cat $OUT
