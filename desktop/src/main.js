@@ -280,11 +280,9 @@ function reportHandler(fn) {
 }
 
 // Cihaz: Windows 10 / 11 + sürüm (hata kaydı ve sorun bildiriminde görünür). Windows 11'in iç sürümü de 10.0 başlar; 22000 ve sonrası 11'dir.
+// Sorun bildiriminde sadece işletim sistemi adı yazılır (sürüm / cihaz bilgisi gönderilmez)
 function deviceName() {
-  const v = process.getSystemVersion ? process.getSystemVersion() : '';
-  if (process.platform !== 'win32') return `${process.platform} ${v}`.trim().slice(0, 30);
-  const build = Number(v.split('.')[2]) || 0;
-  return `windows · Windows ${build >= 22000 ? 11 : 10} (${build})`.slice(0, 30);
+  return process.platform === 'win32' ? 'Windows' : process.platform === 'darwin' ? 'Mac' : 'Linux';
 }
 
 ipcMain.handle('report-send', reportHandler(async (_e, { message, contact, token }) => {

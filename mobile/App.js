@@ -45,11 +45,8 @@ const PLAT_IMG = { twitch: require('./assets/logo-twitch.png'), kick: require('.
 import { OWNER_ACCOUNTS, logError, logModAction, reportRpc } from './src/report';
 
 // Cihaz: işletim sistemi + model (hata kaydı ve sorun bildiriminde görünür). Örn: "android 14 · SM-A546B"
-const DEVICE = (() => {
-  const c = Platform.constants || {};
-  const model = Platform.OS === 'android' ? String(c.Model || '').trim() : Platform.OS === 'ios' ? String(c.interfaceIdiom === 'pad' ? 'iPad' : 'iPhone') : '';
-  return `${Platform.OS} ${Platform.Version}${model ? ' · ' + model : ''}`.slice(0, 30);
-})();
+// Hata kayıtlarında sadece "Android" ya da "iPhone" yazılır (cihaz modeli gönderilmez)
+const DEVICE = Platform.OS === 'ios' ? 'iPhone' : 'Android';
 
 const STORE_KEY = 'dualchat:settings';
 const RELEASE_BASE = 'https://github.com/pengulivedestek-cmd/PenguChat/releases/latest/download';

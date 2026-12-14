@@ -35,17 +35,14 @@ export async function reportRpc(fn, args) {
 }
 
 // Mod işlemleri (yalnızca yöneticinin ekranında görünür)
-const CLIENT_KEY = 'penguchat:clientId';
+// Oturum numarası: uygulama her açıldığında yeniden üretilir, cihazda saklanmaz; cihazı tanımlamaz,
+// sadece sunucudaki kötüye kullanım sınırı için. (Eski sürümlerin sakladığı kalıcı numara silinir.)
+AsyncStorage.removeItem('penguchat:clientId').catch(() => {});
 let cachedId = '';
 export async function clientId() {
-  if (cachedId) return cachedId;
-  try {
-    cachedId = (await AsyncStorage.getItem(CLIENT_KEY)) || '';
-  } catch {}
   if (!cachedId) {
     const hex = () => Math.random().toString(16).slice(2).padEnd(13, '0');
-    cachedId = (Date.now().toString(16) + hex() + hex() + hex()).slice(0, 48);
-    AsyncStorage.setItem(CLIENT_KEY, cachedId).catch(() => {});
+    cachedId = ('s' + hex() + hex()).slice(0, 24);
   }
   return cachedId;
 }

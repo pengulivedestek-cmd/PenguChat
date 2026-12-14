@@ -1351,17 +1351,10 @@
   }
   setInterval(() => ['twitch', 'kick'].forEach(updateViewers), 30 * 1000);
 
-  // ---------- Cihaz kimliği (mod log kaydında kullanılır) ----------
-  const CLIENT_KEY = 'penguchat:clientId';
-  function clientId() {
-    let id = '';
-    try { id = localStorage.getItem(CLIENT_KEY) || ''; } catch {}
-    if (!id) {
-      id = (crypto.randomUUID() + crypto.randomUUID()).replace(/-/g, '');
-      try { localStorage.setItem(CLIENT_KEY, id); } catch {}
-    }
-    return id;
-  }
+  // ---------- Oturum numarası: her açılışta yeni, saklanmaz; cihazı tanımlamaz (sadece sunucudaki kötüye kullanım sınırı için) ----------
+  try { localStorage.removeItem('penguchat:clientId'); } catch {} // eski sürümlerin kalıcı numarası silinir
+  const SESSION_ID = 's' + crypto.randomUUID().replace(/-/g, '').slice(0, 23);
+  function clientId() { return SESSION_ID; }
   // ---------- Otomatik hata kaydı (yöneticinin ⚠️ Hatalar sekmesine düşer) ----------
   let appVersion = '';
   const reported = new Map();
