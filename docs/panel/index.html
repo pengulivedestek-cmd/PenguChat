@@ -357,10 +357,10 @@
           '<div class="t">' + esc(x.mesaj) + '</div>' +
           (x.cevap ? '<div class="rep"><small>✅ Cevaplandı · ' + new Date(x.cevap_at).toLocaleString('tr-TR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) + '</small><div>' + esc(x.cevap) + '</div></div>' : '') +
           (!mail ? '<small style="color:var(--muted);display:block;margin-bottom:8px">E-posta bırakmamış, cevap gönderilemez.</small>' : '') +
-          '<div class="rbox hidden" id="rb' + x.id + '"><textarea maxlength="5000" placeholder="Cevabını yaz… (pengulive.destek@gmail.com adresinden gider)"></textarea>' +
-          '<div class="row" style="margin-top:8px"><button class="pri" data-a="send" data-id="' + x.id + '">📨 Gönder</button><button data-a="cancel" data-id="' + x.id + '">Vazgeç</button></div></div>' +
+          (x.cevap ? '' : '<div class="rbox hidden" id="rb' + x.id + '"><textarea maxlength="5000" placeholder="Cevabını yaz… (pengulive.destek@gmail.com adresinden gider)"></textarea>' +
+          '<div class="row" style="margin-top:8px"><button class="pri" data-a="send" data-id="' + x.id + '">📨 Gönder</button><button data-a="cancel" data-id="' + x.id + '">Vazgeç</button></div></div>') +
           '<div class="acts">' +
-          (mail ? '<button class="pri" data-a="reply" data-id="' + x.id + '">↩️ Cevap yaz</button>' : '') +
+          (mail && !x.cevap ? '<button class="pri" data-a="reply" data-id="' + x.id + '">↩️ Cevap yaz</button>' : '') +
           '<button data-a="read" data-id="' + x.id + '">' + (x.okundu ? '◻️ Okunmadı yap' : '✅ Okundu') + '</button>' +
           '<button class="red" data-a="del" data-id="' + x.id + '">🗑️ Sil</button></div></div>';
       }).join('');
@@ -374,6 +374,7 @@
       if (b.dataset.a === 'send') {
         var t = rb.querySelector('textarea').value.trim();
         if (t.length < 2) return say($('msgMsg'), 'Cevap boş.');
+        if (!confirm(x.iletisim + ' adresine gönderilsin mi?\n\nGönderdikten sonra bu mesaja tekrar cevap yazılamaz.')) return;
         b.disabled = true; say($('msgMsg'), 'Gönderiliyor…', true);
         return api('site_message_reply', { p_id: id, p_metin: t }).then(function () { say($('msgMsg'), 'Cevap ' + x.iletisim + ' adresine gönderildi ✓', true); return loadMsgs(); })
           .catch(function (err) { say($('msgMsg'), err.message); b.disabled = false; });
