@@ -1,4 +1,4 @@
-Tarih: 2026-12-14T10:02:06Z
+Tarih: 2026-12-14T16:47:48Z
 Alan adı (zone): {"ok":true,"adet":1,"durum":"active","err":[]}
-Site: 200 www: 200
+Site: 403 www: 403
 Bağlı adresler: [{"ad":"pengulive.com","durum":"active","dogrulama":"active","hata":null},{"ad":"www.pengulive.com","durum":"active","dogrulama":"active","hata":null}]
