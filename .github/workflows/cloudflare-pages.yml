@@ -47,7 +47,7 @@ jobs:
       - name: Dene
         if: always()
         run: |
-          sleep 45
+          sleep 90
           S=${SITE:-https://pengulive.pages.dev}
           OUT=cloud/site-durum.txt; mkdir -p cloud
           {
