@@ -1,0 +1,10 @@
+Tarih: 2026-12-14T16:40:56Z
+Alan adı bulundu: evet
+always_use_https: {"ok":false,"deger":null,"hata":["Authentication error"]}
+min_tls_version: {"ok":false,"deger":null,"hata":["Unauthorized to access requested resource"]}
+automatic_https_rewrites: {"ok":false,"deger":null,"hata":["Authentication error"]}
+security_level: {"ok":false,"deger":null,"hata":["Unauthorized to access requested resource"]}
+browser_check: {"ok":false,"deger":null,"hata":["Unauthorized to access requested resource"]}
+Bot koruması (Bot Fight Mode): {"ok":false,"deger":null,"hata":["Authentication error"]}
+API hız sınırı kuralı: {"ok":false,"kural":0,"hata":["Authentication error"]}
+Kontrol: http→301 https://pengulive.com/
