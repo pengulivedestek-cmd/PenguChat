@@ -1,13 +1,13 @@
-Tarih: 2026-12-14T16:08:51Z
+Tarih: 2026-12-14T16:16:54Z
 Adres: https://pengulive.pages.dev
-Kurulum: ✨ Success! Uploaded 4 files (27 already uploaded) (2.57 sec) ✨ Uploading Functions bundle ✨ Deployment complete! Take a peek over at https://397a89d9.pengulive.pages.dev 
+Kurulum: ✨ Success! Uploaded 2 files (29 already uploaded) (1.46 sec) ✨ Uploading Functions bundle ✨ Deployment complete! Take a peek over at https://e908f4dc.pengulive.pages.dev 
 Ana sayfa: 200
 Vitrin listesi: 200
 Site API: {"maintenance":true,"message":"YAPIM AŞAMASINDA","streamers":[{"id":1,"ad":"feyzask","isim":"","twitch":"feyzask","kick":"feyzaskk","foto":"https://static-cdn.
 Panel: 200
 Olmayan sayfa: 404
 Kit ve durum: kit 200 durum 200 avatar 200 image/png
-Sağlık: {"t":1797264535,"server":"ok","twitch":"ok","kick":"ok","downloads":"ok"}
+Sağlık: {"t":1797265018,"server":"ok","twitch":"ok","kick":"ok","downloads":"ok"}
 Yeni sayfalar: rehber 200 yenilikler 200 iletisim 200 qr-kart 200
 QR (iPhone): 302 https://pengulive.pages.dev/#indir
 QR (Android): 302 https://pengulive.pages.dev/#indir
