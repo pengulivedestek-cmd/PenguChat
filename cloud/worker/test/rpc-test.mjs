@@ -129,5 +129,10 @@ r=await rpc('site_live'); ok(r.s===200&&r.b&&typeof r.b==='object','site_live');
 ok((await rpc('site_hit',{p_kind:'qr'})).s===200,'site_hit qr');
 ok((await rpc('site_stats_reset',{p_password:'x'})).s>=400,'stats reset deny');
 await rpc('site_stats_reset',{p_password:PW}); r=await rpc('site_stats',{p_password:PW}); ok(r.b.length===0,'site_stats_reset');
+ok((await rpc('site_set_video',{p_password:'x',p_url:'https://youtu.be/abcdefghijk'})).s>=400,'video deny');
+ok((await rpc('site_set_video',{p_password:PW,p_url:'https://example.com/x'})).s===400,'video kötü link');
+await rpc('site_set_video',{p_password:PW,p_url:'https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=3'}); r=await rpc('site_status'); ok(r.b.video==='dQw4w9WgXcQ','site_set_video');
+await rpc('site_set_video',{p_password:PW,p_url:'https://youtube.com/shorts/abcdefghijk'}); r=await rpc('site_status'); ok(r.b.video==='abcdefghijk','video shorts');
+await rpc('site_set_video',{p_password:PW,p_url:''}); r=await rpc('site_status'); ok(r.b.video==='','video kaldır');
 ok((await rpc('ping',{})).s===200,'ping');
 if (!REMOTE) { for(let i=0;i<20;i++) await rpc('is_admin',{p_password:'yanlis'+i}); r=await rpc('is_admin',{p_password:PW}); ok(r.s===429,'şifre deneme kilidi'); }

@@ -157,6 +157,14 @@
         <div class="msg" id="nMsg"></div>
       </div>
 
+      <!-- Tanıtım videosu -->
+      <div class="box">
+        <h2>🎬 Tanıtım videosu</h2>
+        <p style="color:var(--muted);margin:0 0 10px;font-size:14px">Videoyu YouTube'a yükle (istersen "Liste dışı" olarak), linkini buraya yapıştır. Sitede "PenguLive'ı izle" bölümü ve üstte "▶ Videoyu izle" tuşu çıkar.</p>
+        <div class="row"><input id="vUrl" placeholder="https://youtu.be/…" style="flex:1;min-width:220px" /><button class="pri" id="vSave">Kaydet</button><button class="red hidden" id="vDel">Kaldır</button></div>
+        <div class="msg" id="vMsg"></div>
+      </div>
+
       <!-- QR / OBS -->
       <div class="box">
         <h2>📱 QR kod · OBS kartı</h2>
@@ -282,7 +290,12 @@
         renderStores();
         renderNews();
         loadMsgs();
-        return fetch('/api/site_status', { method: 'POST', body: '{}' }).then(function (r) { return r.json(); }).then(function (st) { renderImgs(st.images || {}); });
+        return fetch('/api/site_status', { method: 'POST', body: '{}' }).then(function (r) { return r.json(); }).then(function (st) {
+          renderImgs(st.images || {});
+          var v = st.video || ''; $('vDel').classList.toggle('hidden', !v);
+          if (document.activeElement !== $('vUrl')) $('vUrl').value = v ? 'https://youtu.be/' + v : '';
+          say($('vMsg'), v ? '✓ Sitede yayında' : '', true);
+        });
       }).catch(function (e) { say($('listMsg'), e.message); });
     }
     function renderMaint() {
@@ -426,6 +439,16 @@
         .then(function () { $('nEditor').classList.add('hidden'); say($('nMsg'), 'Kaydedildi ✓ Sitede hemen görünür.', true); return load(); })
         .catch(function (e) { say($('nMsg'), e.message); }).then(function () { $('nSave').disabled = false; });
     };
+    // ---- Tanıtım videosu ----
+    $('vSave').onclick = function () {
+      if (!$('vUrl').value.trim()) return say($('vMsg'), 'YouTube linkini yapıştır.');
+      api('site_set_video', { p_url: $('vUrl').value }).then(function () { say($('vMsg'), 'Kaydedildi ✓ Sitede hemen görünür.', true); return load(); }).catch(function (e) { say($('vMsg'), e.message); });
+    };
+    $('vDel').onclick = function () {
+      if (!confirm('Video siteden kaldırılsın mı?')) return;
+      api('site_set_video', { p_url: '' }).then(function () { $('vUrl').value = ''; return load(); }).catch(function (e) { say($('vMsg'), e.message); });
+    };
+
     // ---- Ana sayfa görselleri ----
     var SLOTS = [
       { key: 'f_sohbet', ad: 'Sohbet bölümü', def: '../media/ekran/sohbet.webp', w: 900 },

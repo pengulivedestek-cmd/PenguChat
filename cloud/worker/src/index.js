@@ -478,6 +478,7 @@ const OPS = {
       streamers: results.map((x) => ({ id: x.id, ad: x.ad, isim: x.isim, twitch: x.twitch, kick: x.kick, foto: x.foto })),
       images: Object.fromEntries(imgs.map((x) => [x.key, x.updated_at])),
       stores: await storesOf(db),
+      video: await kvGet(db, 'video'),
     };
   },
   // ---- Site: kontrol paneli (yönetici) ----
@@ -582,6 +583,19 @@ const OPS = {
     await kvSet(db, 'store_ios', bool(a.p_ios) ? '1' : '0');
     await kvSet(db, 'store_android', bool(a.p_android) ? '1' : '0');
     return null;
+  },
+  // Tanıtım videosu: YouTube linki verilir, sadece video kimliği saklanır ('' = kaldır)
+  async site_set_video(db, a, env, ip) {
+    await needAdmin(db, env, a, ip);
+    const u = str(a.p_url, 300).trim();
+    let id = '';
+    if (u) {
+      const m = u.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|embed\/|live\/))([A-Za-z0-9_-]{11})/) || u.match(/^([A-Za-z0-9_-]{11})$/);
+      if (!m) throw new Fail('YouTube linki anlaşılamadı');
+      id = m[1];
+    }
+    await kvSet(db, 'video', id);
+    return id;
   },
   async site_stores(db) {
     return storesOf(db);
