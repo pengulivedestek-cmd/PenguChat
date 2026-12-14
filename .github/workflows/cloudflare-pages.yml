@@ -39,19 +39,26 @@ jobs:
         run: $WR pages project list | grep -q " pengulive " || $WR pages project create pengulive --production-branch main
       - name: Kur
         working-directory: /tmp/site
-        run: $WR pages deploy public --project-name pengulive --branch main --commit-dirty=true
+        run: |
+          $WR pages deploy public --project-name pengulive --branch main --commit-dirty=true 2>&1 | tee /tmp/deploy.txt
+          D=$(curl -s -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/pages/projects/pengulive | jq -r '.result.subdomain // empty')
+          echo "SITE=https://$D" >> $GITHUB_ENV
+          echo "Site: https://$D"
       - name: Dene
         if: always()
         run: |
-          sleep 20
+          sleep 45
+          S=${SITE:-https://pengulive.pages.dev}
           OUT=cloud/site-durum.txt; mkdir -p cloud
           {
             echo "Tarih: $(date -u +%FT%TZ)"
-            echo "Ana sayfa: $(curl -s -o /dev/null -w '%{http_code}' https://pengulive.pages.dev/)"
-            echo "Vitrin listesi: $(curl -s -o /dev/null -w '%{http_code}' https://pengulive.pages.dev/yayincilar.json)"
-            echo "latest.yml: $(curl -s https://pengulive.pages.dev/indir/latest.yml | head -1)"
-            echo "APK: $(curl -sI https://pengulive.pages.dev/indir/PenguChat.apk | grep -iE '^HTTP|content-length' | tr '\r\n' '  ')"
-            echo "EXE: $(curl -sI https://pengulive.pages.dev/indir/PenguChat-Setup.exe | grep -iE '^HTTP|content-length' | tr '\r\n' '  ')"
+            echo "Adres: $S"
+            echo "Kurulum: $(grep -iE 'success|error|deployment complete|✨' /tmp/deploy.txt 2>/dev/null | tail -3 | tr '\n' ' ')"
+            echo "Ana sayfa: $(curl -s -o /dev/null -w '%{http_code}' $S/)"
+            echo "Vitrin listesi: $(curl -s -o /dev/null -w '%{http_code}' $S/yayincilar.json)"
+            echo "latest.yml: $(curl -s $S/indir/latest.yml | head -1)"
+            echo "APK: $(curl -sI $S/indir/PenguChat.apk | grep -iE '^HTTP|content-length' | tr '\r\n' '  ')"
+            echo "EXE: $(curl -sI $S/indir/PenguChat-Setup.exe | grep -iE '^HTTP|content-length' | tr '\r\n' '  ')"
           } > $OUT
           cat $OUT
           git config user.name "github-actions[bot]"
