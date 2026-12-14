@@ -1,4 +1,4 @@
-Tarih: 2026-12-14T09:34:22Z
+Tarih: 2026-12-14T09:59:20Z
 Alan adı (zone): {"ok":true,"adet":1,"durum":"active","err":[]}
-Site: 200 www: 000
-Bağlı adresler: [{"ad":"pengulive.com","durum":"active","dogrulama":"active","hata":null}]
+Site: 200 www: 522
+Bağlı adresler: [{"ad":"pengulive.com","durum":"active","dogrulama":"active","hata":null},{"ad":"www.pengulive.com","durum":"pending","dogrulama":"pending","hata":"CNAME record not set"}]
