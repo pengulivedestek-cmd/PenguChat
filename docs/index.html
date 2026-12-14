@@ -190,7 +190,8 @@
     @keyframes blink { 50% { opacity: .25; } }
 
     /* İndir */
-    .dl-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-top: 40px; }
+    .dl-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 16px; margin-top: 40px; max-width: 1000px; margin-left: auto; margin-right: auto; }
+    .dl.dl-off { display: none; }
     .dl { padding: 26px; border-radius: var(--radius); background: var(--card); border: 1px solid var(--line); display: flex; flex-direction: column; gap: 12px; }
     .dl .ic { width: 52px; height: 52px; border-radius: 16px; display: grid; place-items: center; background: rgba(255,255,255,.06); }
     .dl .ic svg { width: 28px; height: 28px; }
@@ -200,7 +201,7 @@
     .dl .go.off { background: rgba(255,255,255,.08); color: var(--muted); }
     .tag { align-self: flex-start; font-size: 11px; font-weight: 800; padding: 3px 10px; border-radius: 999px; background: rgba(83,252,24,.14); color: var(--kick); }
     .tag.wait { background: rgba(255,255,255,.08); color: var(--muted); }
-    @media (max-width: 960px) { .dl-grid { grid-template-columns: 1fr 1fr; } }
+    @media (max-width: 960px) { .dl-grid { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); } }
     @media (max-width: 520px) { .dl-grid { grid-template-columns: 1fr; } }
 
     /* SSS */
@@ -742,14 +743,14 @@
           <p>Kapalı testte. Herkese açılınca Play Store'dan indirebileceksin.</p>
           <span class="go off">Google Play · Yakında</span>
         </div>
-        <div class="dl reveal">
+        <div class="dl reveal dl-off" id="dlApk">
           <div class="ic"><svg style="color:var(--kick)"><use href="#i-android" /></svg></div>
           <span class="tag">Hazır</span>
           <h4>Android (APK)</h4>
           <p>Hemen indir, aç. Telefon "bilinmeyen kaynak" izni isterse izin ver.</p>
           <a class="go" href="https://pengulive.pages.dev/indir/PenguChat.apk">APK'yı indir</a>
         </div>
-        <div class="dl reveal">
+        <div class="dl reveal dl-off" id="dlExe">
           <div class="ic"><svg style="color:#4cc2ff"><use href="#i-win" /></svg></div>
           <span class="tag">Hazır</span>
           <h4>Windows</h4>
@@ -1071,6 +1072,8 @@
           var g = c.querySelector('.go'), a = document.createElement('a');
           a.className = 'go'; a.href = url; a.target = '_blank'; a.rel = 'noopener'; a.textContent = btn; g.replaceWith(a);
         }
+        if (st.apk) document.getElementById('dlApk').classList.remove('dl-off');
+        if (st.exe) document.getElementById('dlExe').classList.remove('dl-off');
         if (st.ios) on('dlIos', 'https://apps.apple.com/app/id6837653168', "App Store'dan indir", "App Store'dan ücretsiz indir. Güncellemeler App Store'dan gelir.");
         if (st.android) on('dlPlay', 'https://play.google.com/store/apps/details?id=com.dualchat.mobile', "Google Play'den indir", "Play Store'dan ücretsiz indir. Güncellemeler Play Store'dan gelir.");
       }

@@ -144,7 +144,11 @@ async function kvSet(db, k, v) {
   await db.prepare('INSERT OR REPLACE INTO site_kv (k, v) VALUES (?, ?)').bind(k, String(v)).run();
 }
 async function storesOf(db) {
-  return { ios: (await kvGet(db, 'store_ios')) === '1', android: (await kvGet(db, 'store_android')) === '1' };
+  return {
+    ios: (await kvGet(db, 'store_ios')) === '1', android: (await kvGet(db, 'store_android')) === '1',
+    // Sitede APK / Windows indirme kartları (kapalıyken gizli; indirme adresleri güncellemeler için çalışmaya devam eder)
+    apk: (await kvGet(db, 'store_apk')) === '1', exe: (await kvGet(db, 'store_exe')) === '1',
+  };
 }
 // Canlı yayın durumu: Twitch'ten toplu, Kick'ten tek tek (Kick cevap vermezse "bilinmiyor" sayılır)
 async function twitchLive(logins) {
@@ -626,6 +630,8 @@ const OPS = {
     await needAdmin(db, env, a, ip);
     await kvSet(db, 'store_ios', bool(a.p_ios) ? '1' : '0');
     await kvSet(db, 'store_android', bool(a.p_android) ? '1' : '0');
+    if (a.p_apk !== undefined) await kvSet(db, 'store_apk', bool(a.p_apk) ? '1' : '0');
+    if (a.p_exe !== undefined) await kvSet(db, 'store_exe', bool(a.p_exe) ? '1' : '0');
     return null;
   },
   // Tanıtım videosu: YouTube linki verilir, sadece video kimliği saklanır ('' = kaldır)
