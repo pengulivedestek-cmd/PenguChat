@@ -1,0 +1,51 @@
+name: PenguLive - App Store inceleme durumu
+
+# App Store'daki sürümlerin inceleme durumunu cloud/appstore-durum.txt dosyasına yazar (kişisel bilgi yazılmaz).
+on:
+  push:
+    branches: [main]
+    paths: [".github/workflows/appstore-durum.yml", ".github/appstore-durum-go"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  durum:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Durumu yaz
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          sudo gem install jwt --no-document -q
+          cat > /tmp/d.rb <<'RUBY'
+          require 'jwt'; require 'openssl'; require 'net/http'; require 'json'
+          key = OpenSSL::PKey::EC.new(ENV['ASC_KEY_P8'])
+          now = Time.now.to_i
+          tok = JWT.encode({ iss: ENV['ASC_ISSUER_ID'].strip, iat: now, exp: now + 1100, aud: 'appstoreconnect-v1' }, key, 'ES256', { kid: ENV['ASC_KEY_ID'].strip })
+          def get(path, tok)
+            uri = URI('https://api.appstoreconnect.apple.com' + path)
+            res = Net::HTTP.start(uri.host, uri.port, use_ssl: true) { |h| h.get(uri.request_uri, 'Authorization' => "Bearer #{tok}") }
+            [res.code.to_i, (JSON.parse(res.body) rescue {})]
+          end
+          app = '6837653168'
+          puts "Tarih: #{Time.now.utc.strftime('%Y-%m-%dT%H:%MZ')}"
+          c, v = get("/v1/apps/#{app}/appStoreVersions?limit=5", tok)
+          puts "Sürümler (#{c}):"
+          (v['data'] || []).each { |x| a = x['attributes']; puts "  #{a['platform']} #{a['versionString']} · durum: #{a['appStoreState']} · #{a['appVersionState']} · oluşturma #{a['createdDate']}" }
+          c, s = get("/v1/reviewSubmissions?filter[app]=#{app}&limit=5", tok)
+          puts "İnceleme gönderimleri (#{c}):"
+          (s['data'] || []).each { |x| a = x['attributes']; puts "  #{a['state']} · gönderim #{a['submittedDate']}" }
+          (v['errors'] || s['errors'] || []).each { |e| puts "Hata: #{e['title']} #{e['detail']}" }
+          RUBY
+          mkdir -p cloud
+          ruby /tmp/d.rb > cloud/appstore-durum.txt 2>&1 || true
+          cat cloud/appstore-durum.txt
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add cloud/appstore-durum.txt && git commit -m "App Store durumu" && git pull --rebase -q && git push
