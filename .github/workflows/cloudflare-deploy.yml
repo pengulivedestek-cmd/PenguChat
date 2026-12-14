@@ -66,7 +66,7 @@ jobs:
           $WR deploy --env dev
           TP=$(openssl rand -hex 16); echo "::add-mask::$TP"
           printf '%s' "$(printf 'pengulive-admin:%s' "$TP" | sha256sum | cut -d' ' -f1)" | $WR secret put ADMIN_HASH --env dev
-          sleep 15
+          sleep 30
           TEST_URL=https://pengulive-dev.$SUB.workers.dev TEST_PW=$TP node --no-warnings test/rpc-test.mjs | tee /tmp/remote.txt
           ! grep -q FAIL /tmp/remote.txt
 
