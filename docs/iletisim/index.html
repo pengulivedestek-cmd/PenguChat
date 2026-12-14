@@ -6,6 +6,7 @@
   <title>İletişim · PenguLive</title>
   <meta name="description" content="PenguLive ekibine soru, sorun ya da öneri gönder." />
   <meta name="theme-color" content="#071c1b" />
+  <script>try { if (localStorage.getItem('plTheme') === 'light') document.documentElement.dataset.theme = 'light'; } catch (e) {}</script>
   <link rel="icon" href="/media/icon.png" />
   <link rel="canonical" href="https://pengulive.com/iletisim/" />
   <meta property="og:title" content="İletişim · PenguLive" />
@@ -42,6 +43,7 @@ input:focus, select:focus, textarea:focus { outline: 2px solid rgba(25,195,184,.
       <div class="links" id="navLinks"><a href="/#ozellikler">Özellikler</a><a href="/rehber/">Rehber</a><a href="/yenilikler/">Yenilikler</a><a href="/#yayincilar">Yayıncılar</a><a href="/iletisim/" class="on">İletişim</a></div>
       <a class="nav-admin" id="navAdmin" href="/panel/" title="Sadece bu cihazda görünür">⚙️ Panel</a>
       <a class="nav-cta" href="/#indir">Ücretsiz indir</a>
+      <button class="theme-btn" id="themeBtn" type="button" aria-label="Açık / koyu tema">🌙</button>
       <button class="burger" id="burger" aria-label="Menü">☰</button>
     </div>
   </nav>
@@ -83,7 +85,7 @@ input:focus, select:focus, textarea:focus { outline: 2px solid rgba(25,195,184,.
     <div class="wrap">
       <div class="foot">
         <a class="brand" href="/"><img src="/media/icon.png" alt="" />PenguLive</a>
-        <a href="/rehber/">Rehber</a><a href="/yenilikler/">Yenilikler</a><a href="/iletisim/">İletişim</a><a href="/gizlilik/">Gizlilik</a><a href="/cocuk-guvenligi/">Çocuk güvenliği</a>
+        <a href="/rehber/">Rehber</a><a href="/yenilikler/">Yenilikler</a><a href="/kit/">Yayıncı kiti</a><a href="/durum/">Sistem durumu</a><a href="/iletisim/">İletişim</a><a href="/gizlilik/">Gizlilik</a><a href="/cocuk-guvenligi/">Çocuk güvenliği</a>
       </div>
       <div class="legal">© 2026 PenguLive · Twitch, Twitch Interactive Inc.'in; Kick, Kick Streaming Pty Ltd'nin markasıdır. PenguLive bu şirketlerle bağlantılı değildir.</div>
     </div>

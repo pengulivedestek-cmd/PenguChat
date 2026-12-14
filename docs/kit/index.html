@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Yayıncı kiti · PenguLive</title>
+  <meta name="description" content="Kendi PenguLive QR kartını tasarla, OBS'e ekle. Logo, görseller ve hazır yazılar." />
+  <meta name="theme-color" content="#071c1b" />
+  <script>try { if (localStorage.getItem('plTheme') === 'light') document.documentElement.dataset.theme = 'light'; } catch (e) {}</script>
+  <link rel="icon" href="/media/icon.png" />
+  <link rel="canonical" href="https://pengulive.com/kit/" />
+  <meta property="og:title" content="Yayıncı kiti · PenguLive" />
+  <meta property="og:description" content="Kendi PenguLive QR kartını tasarla, OBS'e ekle. Logo, görseller ve hazır yazılar." />
+  <meta property="og:url" content="https://pengulive.com/kit/" />
+  <meta property="og:image" content="https://pengulive.com/media/og.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Caveat:wght@600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/ortak.css" />
+  <style>
+.kit { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; align-items: start; }
+@media (max-width: 920px) { .kit { grid-template-columns: 1fr; } }
+.kit h2 { margin-bottom: 4px; }
+.f label { display: block; font-size: 14px; font-weight: 700; color: var(--muted); margin: 14px 0 6px; }
+.f input[type=text] { width: 100%; padding: 11px 13px; border-radius: 12px; border: 1px solid var(--line); background: rgba(0,0,0,.25); color: var(--text); font: inherit; }
+:root[data-theme="light"] .f input[type=text] { background: #fff; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; } @media (max-width: 520px) { .two { grid-template-columns: 1fr; } }
+.seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.seg button { font: inherit; font-weight: 800; font-size: 14px; padding: 12px 8px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); color: var(--text); cursor: pointer; }
+.seg button.on { border-color: var(--accent); background: rgba(25,195,184,.15); }
+.sw { display: flex; flex-wrap: wrap; gap: 8px; }
+.sw button { width: 38px; height: 38px; border-radius: 50%; border: 2px solid var(--line); cursor: pointer; padding: 0; }
+.sw button.on { border-color: var(--text); transform: scale(1.08); }
+.colors { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-top: 10px; }
+.colors label { margin: 0; font-size: 12px; text-align: center; }
+.colors input { width: 100%; height: 40px; border: 1px solid var(--line); border-radius: 10px; background: none; padding: 2px; cursor: pointer; }
+.chk { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: 12px; }
+.chk label { display: flex; align-items: center; gap: 8px; margin: 0; color: var(--text); font-weight: 600; cursor: pointer; }
+.f input[type=range] { width: 100%; accent-color: var(--accent); }
+.prev { position: sticky; top: 88px; }
+.stage { border-radius: 20px; border: 1px solid var(--line); padding: 24px; display: grid; place-items: center; min-height: 320px;
+  background: repeating-conic-gradient(rgba(127,127,127,.18) 0% 25%, transparent 0% 50%) 50% / 22px 22px; overflow: auto; }
+.stage svg { max-width: 100%; height: auto; filter: drop-shadow(0 14px 30px rgba(0,0,0,.35)); }
+.acts { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+.obs { margin-top: 12px; padding: 12px; border-radius: 12px; background: rgba(0,0,0,.2); font-size: 13px; word-break: break-all; color: var(--muted); }
+:root[data-theme="light"] .obs { background: rgba(7,40,38,.06); }
+.warn { color: #fbbf24; font-size: 13px; font-weight: 700; margin-top: 8px; }
+.note { color: var(--muted); font-size: 13px; margin: 8px 0 0; }
+.sec { margin-top: 26px; }
+.files { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-top: 14px; }
+@media (max-width: 860px) { .files { grid-template-columns: 1fr 1fr; } }
+.file { border-radius: 16px; border: 1px solid var(--line); background: var(--card); padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+.file .th { height: 120px; border-radius: 10px; background: #0b0f12; display: grid; place-items: center; overflow: hidden; }
+.file .th img { max-height: 120px; max-width: 100%; object-fit: contain; }
+.file b { font-size: 14px; } .file a { color: var(--accent); font-weight: 800; font-size: 14px; }
+.texts { display: grid; gap: 12px; margin-top: 14px; }
+.tx { border-radius: 16px; border: 1px solid var(--line); background: var(--card); padding: 14px 16px; }
+.tx small { color: var(--accent); font-weight: 800; } .tx p { margin: 6px 0 10px; }
+.tx button { font: inherit; font-weight: 800; font-size: 13px; padding: 8px 12px; border-radius: 10px; border: 1px solid var(--line); background: rgba(127,127,127,.12); color: var(--text); cursor: pointer; }
+.steps ol { margin: 8px 0 0; padding-left: 20px; } .steps li { margin: 6px 0; } .steps code { background: rgba(127,127,127,.18); padding: 2px 6px; border-radius: 6px; }
+</style>
+</head>
+<body>
+  <nav class="top">
+    <div class="wrap">
+      <a class="brand" href="/"><img src="/media/icon.png" alt="" />PenguLive</a>
+      <div class="links" id="navLinks"><a href="/#ozellikler">Özellikler</a><a href="/rehber/">Rehber</a><a href="/yenilikler/">Yenilikler</a><a href="/#yayincilar">Yayıncılar</a><a href="/iletisim/">İletişim</a></div>
+      <a class="nav-admin" id="navAdmin" href="/panel/" title="Sadece bu cihazda görünür">⚙️ Panel</a>
+      <a class="nav-cta" href="/#indir">Ücretsiz indir</a>
+      <button class="theme-btn" id="themeBtn" type="button" aria-label="Açık / koyu tema">🌙</button>
+      <button class="burger" id="burger" aria-label="Menü">☰</button>
+    </div>
+  </nav>
+  <header class="page-head">
+    <div class="glow g1"></div><div class="glow g2"></div>
+    <div class="wrap"><div class="kicker">Yayıncılar için</div><h1>Yayıncı kiti</h1><p class="sub">Kendi QR kartını tasarla, yayınına ekle. Logo, görseller ve hazır yazılar da burada.</p></div>
+  </header>
+  <main>
+    <div class="wrap">
+      <div class="kit">
+        <div class="box f">
+          <h2>🎨 QR kartını tasarla</h2>
+          <p class="note" style="margin-top:0">İzleyicilerin okutunca telefonlarına göre App Store, Google Play ya da indirme sayfasına gider.</p>
+          <label>Şablon</label>
+          <div class="seg" id="tpl"><button data-t="kart" class="on">🪪 Kart</button><button data-t="serit">➖ Şerit</button><button data-t="kare">⬛ Sadece QR</button></div>
+          <div class="two">
+            <div><label for="ch">Görünen ad (isteğe bağlı)</label><input type="text" id="ch" maxlength="30" placeholder="ör. feyzask" /></div>
+            <div><label for="tw">Profil fotoğrafı için kanal</label><input type="text" id="tw" maxlength="30" placeholder="Twitch ya da Kick kanal adı" /></div>
+          </div>
+          <p class="note">Görünen adı yazarsan kartın üstünde senin adın ve profil fotoğrafın çıkar. Fotoğraf Twitch'ten, yoksa Kick'ten gelir. <a href="#" id="upLink" style="color:var(--accent);font-weight:700">Kendi resmimi yükle</a> <span id="upInfo"></span></p>
+          <input type="file" id="up" accept="image/*" hidden />
+          <div class="two">
+            <div><label for="h">Başlık</label><input type="text" id="h" maxlength="40" /></div>
+            <div><label for="s">Alt yazı</label><input type="text" id="s" maxlength="40" /></div>
+          </div>
+          <label>Renkler</label>
+          <div class="sw" id="sw"></div>
+          <div class="colors">
+            <label>Arka plan<input type="color" id="bg" /></label><label>Geçiş<input type="color" id="bg2" /></label><label>Vurgu<input type="color" id="ac" /></label><label>Yazı<input type="color" id="fg" /></label><label>QR<input type="color" id="qc" /></label>
+          </div>
+          <div class="warn" id="qwarn" hidden>⚠️ QR rengi çok açık; telefonlar okuyamayabilir. Koyu bir renk seç.</div>
+          <div class="chk">
+            <label><input type="checkbox" id="grad" /> Renk geçişi</label>
+            <label><input type="checkbox" id="logo" /> PenguLive logosu</label>
+            <label><input type="checkbox" id="plat" /> Android · iPhone · PC</label>
+          </div>
+          <label for="r">Köşe yuvarlaklığı</label><input type="range" id="r" min="0" max="48" />
+        </div>
+        <div class="prev">
+          <div class="stage" id="stage"></div>
+          <div class="acts">
+            <button class="btn primary" id="png" type="button">⬇️ PNG indir</button>
+            <button class="btn" id="copy" type="button">🔗 OBS linkini kopyala</button>
+            <button class="btn" id="reset" type="button">↺ Sıfırla</button>
+          </div>
+          <div class="obs" id="obs"></div>
+          <p class="note" id="obsNote"></p>
+        </div>
+      </div>
+
+      <div class="box sec steps">
+        <h2>📺 OBS'e nasıl eklenir?</h2>
+        <ol>
+          <li>Yukarıda kartını tasarla, <b>🔗 OBS linkini kopyala</b>'ya bas.</li>
+          <li>OBS'te <b>Kaynaklar → ＋ → Tarayıcı</b> (Browser) seç, bir ad ver.</li>
+          <li><b>URL</b> kutusuna kopyaladığın linki yapıştır.</li>
+          <li><b>Genişlik</b> ve <b>Yükseklik</b>'i linkin altında yazan değerlere ayarla, <b>Tamam</b>'a bas.</li>
+          <li>Kartı sahnede istediğin yere sürükle. Arka plan şeffaftır.</li>
+        </ol>
+        <p class="note">Streamlabs ve diğer yayın programlarında da "Tarayıcı kaynağı" ya da "Browser source" adıyla aynı şekilde eklenir. Görsel olarak eklemek istersen <b>PNG indir</b> de kullanabilirsin.</p>
+      </div>
+
+      <div class="sec">
+        <h2>🖼️ Hazır görseller</h2>
+        <div class="files">
+          <div class="file"><div class="th"><img src="/media/icon.png" alt="" /></div><b>PenguLive logosu</b><a href="/media/icon.png" download="pengulive-logo.png">⬇️ İndir (PNG)</a></div>
+          <div class="file"><div class="th"><img src="/media/qr.png" alt="" style="background:#fff;padding:6px" /></div><b>QR kodu</b><a href="/media/qr.png" download="pengulive-qr.png">⬇️ PNG</a><a href="/media/qr.svg" download="pengulive-qr.svg">⬇️ SVG</a></div>
+          <div class="file"><div class="th"><img src="/media/og.png" alt="" /></div><b>Paylaşım görseli</b><a href="/media/og.png" download="pengulive-paylasim.png">⬇️ İndir (PNG)</a></div>
+          <div class="file"><div class="th"><img src="/media/ekran/sohbet.webp" alt="" /></div><b>Ekran görüntüleri</b><a href="/media/ekran/sohbet.webp" download>⬇️ Sohbet</a><a href="/media/ekran/mod.webp" download>⬇️ Mod araçları</a><a href="/media/ekran/yayin.webp" download>⬇️ Mobil yayın</a></div>
+        </div>
+      </div>
+
+      <div class="sec">
+        <h2>✍️ Hazır yazılar</h2>
+        <div class="texts">
+          <div class="tx"><small>Sohbet komutu (ör. !pengulive)</small><p>PenguLive: Twitch ve Kick sohbeti tek ekranda, tek dokunuşla mod araçları ve telefondan yayın. Ücretsiz indir: pengulive.com</p><button type="button">📋 Kopyala</button></div>
+          <div class="tx"><small>Kanal paneli / açıklama</small><p>📱 Sohbetimi PenguLive ile yönetiyorum: Twitch ve Kick sohbeti tek ekranda. Sen de ücretsiz indir 👉 pengulive.com</p><button type="button">📋 Kopyala</button></div>
+          <div class="tx"><small>Sosyal medya paylaşımı</small><p>Yayınlarımda Twitch ve Kick sohbetini PenguLive ile tek ekrandan takip ediyorum 🐧 Android, iPhone ve PC için ücretsiz: pengulive.com</p><button type="button">📋 Kopyala</button></div>
+          <div class="tx"><small>Kısa bio satırı</small><p>🐧 Sohbetim PenguLive'da · pengulive.com</p><button type="button">📋 Kopyala</button></div>
+        </div>
+        <p class="note">Logo ve görselleri ücretsiz kullanabilirsin; lütfen logoyu değiştirme.</p>
+      </div>
+    </div>
+  </main>
+  <footer>
+    <div class="wrap">
+      <div class="foot">
+        <a class="brand" href="/"><img src="/media/icon.png" alt="" />PenguLive</a>
+        <a href="/rehber/">Rehber</a><a href="/yenilikler/">Yenilikler</a><a href="/kit/">Yayıncı kiti</a><a href="/durum/">Sistem durumu</a><a href="/iletisim/">İletişim</a><a href="/gizlilik/">Gizlilik</a><a href="/cocuk-guvenligi/">Çocuk güvenliği</a>
+      </div>
+      <div class="legal">© 2026 PenguLive · Twitch, Twitch Interactive Inc.'in; Kick, Kick Streaming Pty Ltd'nin markasıdır. PenguLive bu şirketlerle bağlantılı değildir.</div>
+    </div>
+  </footer>
+  <script src="/ortak.js"></script>
+  <script src="/kit.js"></script>
+  <script>
+(function () {
+  var K = window.PLKit, D = K.DEF, $ = function (id) { return document.getElementById(id); };
+  var PRESETS = [
+    { n: 'PenguLive', bg: '#071c1b', bg2: '#0e8f8a', ac: '#19c3b8', fg: '#f2fbfa', qc: '#071c1b' },
+    { n: 'Twitch', bg: '#1f0f3d', bg2: '#9146ff', ac: '#d6b8ff', fg: '#ffffff', qc: '#2a0f5c' },
+    { n: 'Kick', bg: '#0b0f0a', bg2: '#1f6b0a', ac: '#53fc18', fg: '#ffffff', qc: '#0b0f0a' },
+    { n: 'Gece', bg: '#0b1026', bg2: '#2b2f6b', ac: '#8ea2ff', fg: '#ffffff', qc: '#0b1026' },
+    { n: 'Pembe', bg: '#3b0a2a', bg2: '#ff4fa3', ac: '#ffd1e8', fg: '#ffffff', qc: '#3b0a2a' },
+    { n: 'Turuncu', bg: '#3a1404', bg2: '#ff7a1a', ac: '#ffd166', fg: '#ffffff', qc: '#3a1404' },
+    { n: 'Açık', bg: '#ffffff', bg2: '#e3f1ef', ac: '#0e9f96', fg: '#0b2422', qc: '#0b2422' }
+  ];
+  var st = {}, own = '', SAVE = 'plKit';
+  try { st = JSON.parse(localStorage.getItem(SAVE) || '{}') || {}; } catch (e) {}
+  st = K.norm(st);
+  var timer;
+  function avUrl() { var v = ($('tw').value || '').trim().toLowerCase(); return /^[a-z0-9_-]{2,30}$/.test(v) ? '/avatar?tw=' + encodeURIComponent(v) : ''; }
+  function draw() {
+    st = K.norm(st);
+    $('stage').innerHTML = K.svg(st, { logo: '/media/icon.png', av: own || (st.ch ? (avUrl() || '/media/icon.png') : '') });
+    var q = K.query(st), sz = K.size(st), link = location.origin + '/qr/kart/' + (q ? '?' + q : '');
+    $('obs').textContent = link;
+    $('obsNote').innerHTML = 'OBS boyutu: <b>Genişlik ' + (sz[0] + 20) + '</b> · <b>Yükseklik ' + (sz[1] + 20) + '</b>' + (own ? ' · Yüklediğin resim sadece PNG\'de görünür; OBS kartında Twitch / Kick fotoğrafın kullanılır.' : '');
+    var c = st.qc.slice(1), lum = (parseInt(c.slice(0, 2), 16) * .299 + parseInt(c.slice(2, 4), 16) * .587 + parseInt(c.slice(4, 6), 16) * .114) / 255;
+    $('qwarn').hidden = lum < .55;
+    try { localStorage.setItem(SAVE, JSON.stringify(st)); } catch (e) {}
+  }
+  function fill() {
+    ['ch', 'h', 's', 'bg', 'bg2', 'ac', 'fg', 'qc', 'r'].forEach(function (k) { $(k).value = st[k]; });
+    $('tw').value = st.tw || st.kk || '';
+    ['grad', 'logo', 'plat'].forEach(function (k) { $(k).checked = !!st[k]; });
+    [].forEach.call($('tpl').children, function (b) { b.classList.toggle('on', b.dataset.t === st.t); });
+    [].forEach.call($('sw').children, function (b, i) { var p = PRESETS[i]; b.classList.toggle('on', p.bg === st.bg && p.bg2 === st.bg2 && p.ac === st.ac); });
+  }
+  $('sw').innerHTML = PRESETS.map(function (p) { return '<button type="button" title="' + p.n + '" style="background:linear-gradient(135deg,' + p.bg + ',' + p.bg2 + ')"></button>'; }).join('');
+  $('sw').onclick = function (e) { var b = e.target.closest('button'); if (!b) return; var p = PRESETS[[].indexOf.call($('sw').children, b)]; ['bg', 'bg2', 'ac', 'fg', 'qc'].forEach(function (k) { st[k] = p[k]; }); fill(); draw(); };
+  $('tpl').onclick = function (e) { var b = e.target.closest('button'); if (!b) return; st.t = b.dataset.t; fill(); draw(); };
+  ['ch', 'h', 's', 'bg', 'bg2', 'ac', 'fg', 'qc', 'r'].forEach(function (k) { $(k).oninput = function () { st[k] = $(k).value; if (['bg', 'bg2', 'ac', 'fg', 'qc'].indexOf(k) >= 0) fill(); draw(); }; });
+  ['grad', 'logo', 'plat'].forEach(function (k) { $(k).onchange = function () { st[k] = $(k).checked ? 1 : 0; draw(); }; });
+  $('tw').oninput = function () { clearTimeout(timer); timer = setTimeout(function () { var v = $('tw').value.trim().toLowerCase(); st.tw = v; st.kk = ''; draw(); }, 600); };
+  // Twitch'te bulunamazsa Kick'e bak (OBS linkine doğru platform yazılsın)
+  $('tw').onchange = function () {
+    var v = $('tw').value.trim().toLowerCase(); if (!v) return;
+    fetch('/avatar?tw=' + encodeURIComponent(v), { method: 'HEAD' }).then(function (r) { if (!r.ok) { st.tw = ''; st.kk = v.replace(/_/g, '-'); draw(); } }).catch(function () {});
+  };
+  $('upLink').onclick = function (e) { e.preventDefault(); $('up').click(); };
+  $('up').onchange = function () {
+    var f = $('up').files[0]; if (!f) return; var img = new Image();
+    img.onload = function () { var s = Math.min(img.width, img.height), c = document.createElement('canvas'); c.width = c.height = 200;
+      c.getContext('2d').drawImage(img, (img.width - s) / 2, (img.height - s) / 2, s, s, 0, 0, 200, 200); own = c.toDataURL('image/png'); URL.revokeObjectURL(img.src);
+      $('upInfo').innerHTML = '✓ yüklendi · <a href="#" id="upDel" style="color:var(--muted)">kaldır</a>'; $('upDel').onclick = function (e) { e.preventDefault(); own = ''; $('upInfo').textContent = ''; draw(); }; draw(); };
+    img.src = URL.createObjectURL(f); $('up').value = '';
+  };
+  function dataUrl(u) { return fetch(u).then(function (r) { if (!r.ok) throw 0; return r.blob(); }).then(function (b) { return new Promise(function (ok) { var fr = new FileReader(); fr.onload = function () { ok(fr.result); }; fr.readAsDataURL(b); }); }).catch(function () { return ''; }); }
+  $('png').onclick = function () {
+    var b = $('png'); b.disabled = true;
+    var x = K.norm(st), avSrc = own ? Promise.resolve(own) : (x.ch && avUrl() ? dataUrl(avUrl()) : Promise.resolve(''));
+    Promise.all([dataUrl('/media/icon.png'), avSrc]).then(function (r) {
+      var svg = K.svg(st, { logo: r[0], av: r[1] || (x.ch ? r[0] : '') }), sz = K.size(st), img = new Image();
+      img.onload = function () {
+        var c = document.createElement('canvas'); c.width = sz[0] * 3; c.height = sz[1] * 3; var g = c.getContext('2d'); g.scale(3, 3); g.drawImage(img, 0, 0);
+        c.toBlob(function (blob) { var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'pengulive-qr-kart.png'; document.body.appendChild(a); a.click(); a.remove(); b.disabled = false; }, 'image/png');
+      };
+      img.onerror = function () { b.disabled = false; alert('PNG oluşturulamadı, başka bir tarayıcıda dene.'); };
+      img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+    });
+  };
+  function copy(t, btn, done) {
+    var ok = function () { var o = btn.textContent; btn.textContent = done; setTimeout(function () { btn.textContent = o; }, 1600); };
+    if (navigator.clipboard) navigator.clipboard.writeText(t).then(ok, function () { prompt('Kopyala:', t); }); else prompt('Kopyala:', t);
+  }
+  $('copy').onclick = function () { copy($('obs').textContent, $('copy'), '✅ Kopyalandı'); };
+  $('reset').onclick = function () { st = K.norm({}); own = ''; $('upInfo').textContent = ''; fill(); draw(); };
+  document.querySelectorAll('.tx button').forEach(function (b) { b.onclick = function () { copy(b.previousElementSibling.textContent, b, '✅ Kopyalandı'); }; });
+  fill(); draw();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Sistem durumu · PenguLive</title>
+  <meta name="description" content="PenguLive sunucusu, indirmeler, Twitch ve Kick şu an çalışıyor mu?" />
+  <meta name="theme-color" content="#071c1b" />
+  <script>try { if (localStorage.getItem('plTheme') === 'light') document.documentElement.dataset.theme = 'light'; } catch (e) {}</script>
+  <link rel="icon" href="/media/icon.png" />
+  <link rel="canonical" href="https://pengulive.com/durum/" />
+  <meta property="og:title" content="Sistem durumu · PenguLive" />
+  <meta property="og:description" content="PenguLive sunucusu, indirmeler, Twitch ve Kick şu an çalışıyor mu?" />
+  <meta property="og:url" content="https://pengulive.com/durum/" />
+  <meta property="og:image" content="https://pengulive.com/media/og.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Caveat:wght@600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/ortak.css" />
+  <style>
+.big { display: flex; align-items: center; gap: 16px; padding: 22px 24px; border-radius: 22px; border: 1px solid var(--line); background: var(--card); }
+.big .dot { width: 20px; height: 20px; border-radius: 50%; flex: none; }
+.big b { font-size: clamp(20px, 3vw, 26px); display: block; } .big small { color: var(--muted); }
+.list { display: grid; gap: 12px; margin-top: 16px; }
+.row { display: flex; align-items: center; gap: 14px; padding: 16px 18px; border-radius: 18px; border: 1px solid var(--line); background: var(--card); }
+.row .ic { font-size: 24px; width: 34px; text-align: center; } .row .nm { flex: 1; } .row .nm b { display: block; } .row .nm small { color: var(--muted); }
+.pill { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 999px; font-weight: 800; font-size: 14px; white-space: nowrap; }
+.pill i { width: 10px; height: 10px; border-radius: 50%; }
+.ok { background: rgba(34,197,94,.14); color: #4ade80; } .ok i { background: #22c55e; box-shadow: 0 0 10px #22c55e; }
+.slow { background: rgba(251,191,36,.14); color: #fbbf24; } .slow i { background: #f59e0b; }
+.down { background: rgba(239,68,68,.15); color: #f87171; } .down i { background: #ef4444; }
+.unknown { background: rgba(127,127,127,.15); color: var(--muted); } .unknown i { background: #8a9a98; }
+:root[data-theme="light"] .ok { color: #15803d; } :root[data-theme="light"] .slow { color: #b45309; } :root[data-theme="light"] .down { color: #b91c1c; }
+.foot-note { color: var(--muted); font-size: 14px; margin-top: 16px; }
+.foot-note a { color: var(--accent); font-weight: 700; }
+</style>
+</head>
+<body>
+  <nav class="top">
+    <div class="wrap">
+      <a class="brand" href="/"><img src="/media/icon.png" alt="" />PenguLive</a>
+      <div class="links" id="navLinks"><a href="/#ozellikler">Özellikler</a><a href="/rehber/">Rehber</a><a href="/yenilikler/">Yenilikler</a><a href="/#yayincilar">Yayıncılar</a><a href="/iletisim/">İletişim</a></div>
+      <a class="nav-admin" id="navAdmin" href="/panel/" title="Sadece bu cihazda görünür">⚙️ Panel</a>
+      <a class="nav-cta" href="/#indir">Ücretsiz indir</a>
+      <button class="theme-btn" id="themeBtn" type="button" aria-label="Açık / koyu tema">🌙</button>
+      <button class="burger" id="burger" aria-label="Menü">☰</button>
+    </div>
+  </nav>
+  <header class="page-head">
+    <div class="glow g1"></div><div class="glow g2"></div>
+    <div class="wrap"><div class="kicker">Sistem durumu</div><h1>Her şey çalışıyor mu?</h1><p class="sub">PenguLive ve bağlı olduğu hizmetlerin şu anki durumu.</p></div>
+  </header>
+  <main>
+    <div class="wrap narrow">
+      <div class="big" id="big"><span class="dot" style="background:#8a9a98"></span><div><b>Kontrol ediliyor…</b><small>Birkaç saniye sürer</small></div></div>
+      <div class="list" id="list"></div>
+      <p class="foot-note">Bu sayfa dakikada bir kendiliğinden yenilenir. Her şey yolunda görünüyor ama uygulamada sorun mu var? <a href="/iletisim/">Bize yaz</a> ya da uygulamadaki <b>🐞 Sorun bildir</b> tuşunu kullan.</p>
+    </div>
+  </main>
+  <footer>
+    <div class="wrap">
+      <div class="foot">
+        <a class="brand" href="/"><img src="/media/icon.png" alt="" />PenguLive</a>
+        <a href="/rehber/">Rehber</a><a href="/yenilikler/">Yenilikler</a><a href="/kit/">Yayıncı kiti</a><a href="/durum/">Sistem durumu</a><a href="/iletisim/">İletişim</a><a href="/gizlilik/">Gizlilik</a><a href="/cocuk-guvenligi/">Çocuk güvenliği</a>
+      </div>
+      <div class="legal">© 2026 PenguLive · Twitch, Twitch Interactive Inc.'in; Kick, Kick Streaming Pty Ltd'nin markasıdır. PenguLive bu şirketlerle bağlantılı değildir.</div>
+    </div>
+  </footer>
+  <script src="/ortak.js"></script>
+  <script>
+(function () {
+  var ROWS = [
+    ['server', '🐧', 'PenguLive sunucusu', 'Sorun bildirme, mod log, yetkiler'],
+    ['downloads', '⬇️', 'İndirmeler', 'Android (APK) ve Windows dosyaları'],
+    ['twitch', '💜', 'Twitch', 'Twitch sohbeti ve girişi (Twitch\'in kendi durumu)'],
+    ['kick', '💚', 'Kick', 'Kick sohbeti ve girişi']
+  ];
+  var TXT = { ok: 'Çalışıyor', slow: 'Yavaş', down: 'Sorun var', unknown: 'Bilinmiyor' };
+  function pill(v) { v = TXT[v] ? v : 'unknown'; return '<span class="pill ' + v + '"><i></i>' + TXT[v] + '</span>'; }
+  function show(d) {
+    var vals = ROWS.map(function (r) { return d ? d[r[0]] : 'down'; });
+    document.getElementById('list').innerHTML = ROWS.map(function (r, i) {
+      return '<div class="row"><span class="ic">' + r[1] + '</span><div class="nm"><b>' + r[2] + '</b><small>' + r[3] + '</small></div>' + pill(vals[i]) + '</div>';
+    }).join('');
+    var bad = vals.indexOf('down') >= 0, slow = vals.indexOf('slow') >= 0;
+    var c = !d ? '#ef4444' : bad ? '#ef4444' : slow ? '#f59e0b' : '#22c55e';
+    var t = !d ? 'Sunucumuza ulaşılamıyor' : bad ? 'Bazı hizmetlerde sorun var' : slow ? 'Bazı hizmetler yavaş' : 'Her şey yolunda ✅';
+    var when = d && d.t ? Math.max(0, Math.round(Date.now() / 1000 - d.t)) : 0;
+    document.getElementById('big').innerHTML = '<span class="dot" style="background:' + c + ';box-shadow:0 0 14px ' + c + '"></span><div><b>' + t + '</b><small>' +
+      (d ? 'Son kontrol: ' + (when < 5 ? 'şimdi' : when + ' saniye önce') : 'Biraz sonra tekrar dene') + '</small></div>';
+  }
+  function load() { fetch('/api/site_health', { method: 'POST', body: '{}' }).then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(show).catch(function () { show(null); }); }
+  load(); setInterval(function () { if (!document.hidden) load(); }, 60000);
+})();
+</script>
+</body>
+</html>

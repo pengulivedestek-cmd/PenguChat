@@ -23,12 +23,24 @@
   </style>
 </head>
 <body>
-  <div class="card">
+  <div id="custom"></div>
+  <div class="card" id="def">
     <div class="top"><img src="/media/icon.png" alt="" />PenguLive</div>
     <div class="qr"><img src="/media/qr.svg" alt="pengulive.com/qr" /></div>
     <div class="t1">📱 Okut, ücretsiz indir</div>
     <div class="t2">pengulive.com</div>
     <div class="pf"><span>Android</span><span>iPhone</span><span>PC</span></div>
   </div>
+  <script src="/kit.js"></script>
+  <script>
+    // Yayıncının kendi tasarımı: pengulive.com/kit'te hazırlanan link (adres satırındaki ayarlar)
+    if (location.search.length > 1) {
+      var o = PLKit.parse(location.search), x = PLKit.norm(o);
+      var av = x.ch && (x.tw || x.kk) ? '/avatar?' + (x.tw ? 'tw=' + x.tw : 'kk=' + x.kk) : '';
+      document.getElementById('def').style.display = 'none';
+      var box = document.getElementById('custom'); box.style.padding = '10px';
+      box.innerHTML = PLKit.svg(o, { logo: '/media/icon.png', av: av });
+    }
+  </script>
 </body>
 </html>

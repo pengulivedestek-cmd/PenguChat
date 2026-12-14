@@ -521,6 +521,7 @@ const OPS = {
       images: Object.fromEntries(imgs.map((x) => [x.key, x.updated_at])),
       stores: await storesOf(db),
       video: await kvGet(db, 'video'),
+      faq: (await db.prepare('SELECT id, soru, cevap, soru_en, cevap_en FROM site_faq WHERE gizli = 0 ORDER BY sira, id').all()).results,
     };
   },
   // ---- Site: kontrol paneli (yönetici) ----
@@ -530,7 +531,8 @@ const OPS = {
     const { results } = await db.prepare(`SELECT ${STREAMER_COLS} FROM site_streamers ORDER BY sira, id`).all();
     const unread = await db.prepare('SELECT COUNT(*) AS n FROM site_messages WHERE okundu = 0').first();
     const news = (await db.prepare(`SELECT ${NEWS_COLS} FROM site_news ORDER BY at DESC, id DESC`).all()).results;
-    return { maintenance: !!c?.maintenance, message: c?.message || '', streamers: results.map(fixStreamer), stores: await storesOf(db), news, unread: unread?.n || 0 };
+    const faq = (await db.prepare('SELECT id, sira, soru, cevap, soru_en, cevap_en, gizli FROM site_faq ORDER BY sira, id').all()).results;
+    return { maintenance: !!c?.maintenance, message: c?.message || '', streamers: results.map(fixStreamer), stores: await storesOf(db), news, unread: unread?.n || 0, faq };
   },
   async site_set_maintenance(db, a, env, ip) {
     await needAdmin(db, env, a, ip);
@@ -767,6 +769,68 @@ const OPS = {
     await needAdmin(db, env, a, ip);
     await db.prepare('DELETE FROM site_stats').run();
     return null;
+  },
+  // ---- Sık sorulanlar (panelden) ----
+  async site_save_faq(db, a, env, ip) {
+    await needAdmin(db, env, a, ip);
+    const soru = str(a.p_soru, 200).trim(), cevap = str(a.p_cevap, 2000).trim();
+    if (!soru || !cevap) throw new Fail('soru ve cevap boş olamaz');
+    const row = [soru, cevap, str(a.p_soru_en, 200).trim(), str(a.p_cevap_en, 2000).trim(), bool(a.p_gizli) ? 1 : 0];
+    const id = Number(a.p_id) || 0;
+    if (id) await db.prepare('UPDATE site_faq SET soru = ?, cevap = ?, soru_en = ?, cevap_en = ?, gizli = ? WHERE id = ?').bind(...row, id).run();
+    else {
+      const m = await db.prepare('SELECT COALESCE(MAX(sira), 0) + 1 AS n FROM site_faq').first();
+      await db.prepare('INSERT INTO site_faq (soru, cevap, soru_en, cevap_en, gizli, sira) VALUES (?, ?, ?, ?, ?, ?)').bind(...row, m.n).run();
+    }
+    return null;
+  },
+  async site_delete_faq(db, a, env, ip) {
+    await needAdmin(db, env, a, ip);
+    await db.prepare('DELETE FROM site_faq WHERE id = ?').bind(Number(a.p_id) || 0).run();
+    return null;
+  },
+  async site_move_faq(db, a, env, ip) {
+    await needAdmin(db, env, a, ip);
+    const ids = (await db.prepare('SELECT id FROM site_faq ORDER BY sira, id').all()).results.map((x) => x.id);
+    const i = ids.indexOf(Number(a.p_id)), j = i + (Number(a.p_dir) < 0 ? -1 : 1);
+    if (i < 0 || j < 0 || j >= ids.length) return null;
+    [ids[i], ids[j]] = [ids[j], ids[i]];
+    await db.batch(ids.map((id, k) => db.prepare('UPDATE site_faq SET sira = ? WHERE id = ?').bind(k + 1, id)));
+    return null;
+  },
+  // ---- Sistem durumu (herkese açık; 60 saniye önbellekli) ----
+  async site_health(db, a, env) {
+    const t = Math.floor(Date.now() / 1000);
+    try {
+      const c = JSON.parse((await kvGet(db, 'health')) || 'null');
+      if (c && c.t > t - 60) return c;
+    } catch {}
+    const timed = (p, ms = 6000) => Promise.race([p, new Promise((r) => setTimeout(() => r(null), ms))]);
+    const [twitch, kick, dl] = await Promise.all([
+      // Twitch: resmi durum sayfası (none = sorun yok)
+      timed(fetch('https://status.twitch.com/api/v2/status.json').then((r) => (r.ok ? r.json() : null)).then((j) => (j && j.status ? (j.status.indicator === 'none' ? 'ok' : j.status.indicator === 'minor' ? 'slow' : 'down') : 'unknown')).catch(() => 'unknown')),
+      // Kick: kanal bilgisi cevap veriyor mu (Kick bot korumasıyla engellerse "bilinmiyor")
+      timed(fetch('https://kick.com/api/v2/channels/kick', { headers: { Accept: 'application/json', 'User-Agent': 'Mozilla/5.0' } }).then((r) => (r.ok ? 'ok' : r.status >= 500 ? 'down' : 'unknown')).catch(() => 'unknown')),
+      // İndirme dosyaları
+      timed(fetch('https://github.com/pengulivedestek-cmd/PenguChat/releases/latest/download/latest.yml', { method: 'HEAD', redirect: 'follow' }).then((r) => (r.ok ? 'ok' : 'down')).catch(() => 'down')),
+    ]);
+    const out = { t, server: 'ok', twitch: twitch || 'unknown', kick: kick || 'unknown', downloads: dl || 'unknown' };
+    await kvSet(db, 'health', JSON.stringify(out));
+    return out;
+  },
+  // ---- Yayıncı kiti: Twitch / Kick profil fotoğrafı (herkese açık; 1 gün önbellekli) ----
+  async site_avatar(db, a, env, ip) {
+    const tw = low(a.p_twitch, 30), kk = low(a.p_kick, 30);
+    if ((tw && !SLUG_RE.test(tw)) || (kk && !SLUG_RE.test(kk)) || (!tw && !kk)) throw new Fail('kanal adı hatalı');
+    const key = 'av:' + (tw ? 't:' + tw : 'k:' + kk), t = Math.floor(Date.now() / 1000);
+    try {
+      const c = JSON.parse((await kvGet(db, key)) || 'null');
+      if (c && c.t > t - 86400) return c.u;
+    } catch {}
+    await limit(db, 'av:' + (await sha256Hex('pl-av:' + ip)).slice(0, 24), 30, 3600);
+    const u = (tw && (await twitchAvatar(tw))) || (kk && (await kickAvatar(kk))) || '';
+    await kvSet(db, key, JSON.stringify({ t, u }));
+    return u;
   },
   async site_refresh_photos(db, a, env, ip) {
     await needAdmin(db, env, a, ip);

@@ -1,5 +1,10 @@
 // PenguLive alt sayfaları için ortak işler: mobil menü, yönetici cihazı, bakım modu, ziyaret sayacı
 (function () {
+  // ☀️/🌙 Tema düğmesi (seçim bu cihazda hatırlanır)
+  var tb = document.getElementById('themeBtn'), root = document.documentElement;
+  function setTheme(t) { if (t === 'light') root.dataset.theme = 'light'; else delete root.dataset.theme; if (tb) tb.textContent = t === 'light' ? '🌙' : '☀️'; }
+  setTheme(root.dataset.theme === 'light' ? 'light' : 'dark');
+  if (tb) tb.onclick = function () { var t = root.dataset.theme === 'light' ? 'dark' : 'light'; setTheme(t); try { localStorage.setItem('plTheme', t); } catch (e) {} };
   var burger = document.getElementById('burger'), links = document.getElementById('navLinks');
   if (burger && links) burger.onclick = function () { links.classList.toggle('open'); };
 

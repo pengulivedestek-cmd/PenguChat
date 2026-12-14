@@ -163,6 +163,26 @@
         <div class="msg" id="nMsg"></div>
       </div>
 
+      <!-- Sık sorulanlar -->
+      <div class="box">
+        <div class="row" style="justify-content:space-between;margin-bottom:12px">
+          <h2 style="margin:0">❓ Sık sorulanlar</h2>
+          <button class="pri" id="fAdd">＋ Soru ekle</button>
+        </div>
+        <div id="fEditor" class="hidden" style="margin-bottom:14px">
+          <label for="fqS">Soru *</label><input id="fqS" maxlength="200" placeholder="ör. Uygulama Mac'te çalışıyor mu?" />
+          <label for="fqC">Cevap *</label><textarea id="fqC" maxlength="2000" placeholder="Cevabı yaz. Link yazarsan tıklanabilir olur."></textarea>
+          <details style="margin-top:10px"><summary style="cursor:pointer;color:var(--muted);font-size:14px">🇬🇧 İngilizce sürüm (isteğe bağlı)</summary>
+            <label for="fqSe">Soru (İngilizce)</label><input id="fqSe" maxlength="200" />
+            <label for="fqCe">Cevap (İngilizce)</label><textarea id="fqCe" maxlength="2000"></textarea>
+          </details>
+          <label style="display:flex;align-items:center;gap:8px;color:var(--text)"><input type="checkbox" id="fqG" style="width:auto" /> Gizli (sitede gösterme)</label>
+          <div class="row" style="margin-top:10px"><button class="pri" id="fqSave">Kaydet</button><button id="fqCancel">Vazgeç</button></div>
+        </div>
+        <div id="fqList"></div>
+        <div class="msg" id="fqMsg"></div>
+      </div>
+
       <!-- Tanıtım videosu -->
       <div class="box">
         <h2>🎬 Tanıtım videosu</h2>
@@ -299,6 +319,7 @@
         loadStats();
         renderStores();
         renderNews();
+        renderFaq();
         loadMsgs();
         return fetch('/api/site_status', { method: 'POST', body: '{}' }).then(function (r) { return r.json(); }).then(function (st) {
           renderImgs(st.images || {});
@@ -451,6 +472,38 @@
         .then(function () { $('nEditor').classList.add('hidden'); say($('nMsg'), 'Kaydedildi ✓ Sitede hemen görünür.', true); return load(); })
         .catch(function (e) { say($('nMsg'), e.message); }).then(function () { $('nSave').disabled = false; });
     };
+    // ---- Sık sorulanlar ----
+    var fqEdit = 0;
+    function renderFaq() {
+      var l = state.faq || [];
+      $('fqList').innerHTML = l.length ? l.map(function (x, i) {
+        return '<div class="n-row' + (x.gizli ? ' off' : '') + '"><div class="info"><b>' + esc(x.soru) + (x.gizli ? ' · gizli' : '') + '</b><br><small>' + esc(String(x.cevap).slice(0, 110)) + (x.cevap.length > 110 ? '…' : '') + (x.soru_en ? ' · 🇬🇧' : '') + '</small></div>' +
+          '<div class="acts"><button data-a="up" data-id="' + x.id + '"' + (i === 0 ? ' disabled' : '') + '>▲</button><button data-a="down" data-id="' + x.id + '"' + (i === l.length - 1 ? ' disabled' : '') + '>▼</button>' +
+          '<button data-a="edit" data-id="' + x.id + '">✏️</button><button class="red" data-a="del" data-id="' + x.id + '">🗑️</button></div></div>';
+      }).join('') : '<p style="color:var(--muted);margin:0">Henüz soru yok.</p>';
+    }
+    function openFaq(x) {
+      fqEdit = x ? x.id : 0;
+      $('fqS').value = x ? x.soru : ''; $('fqC').value = x ? x.cevap : ''; $('fqSe').value = x ? x.soru_en : ''; $('fqCe').value = x ? x.cevap_en : ''; $('fqG').checked = x ? !!x.gizli : false;
+      $('fEditor').classList.remove('hidden'); $('fqS').focus();
+    }
+    $('fAdd').onclick = function () { openFaq(null); };
+    $('fqCancel').onclick = function () { $('fEditor').classList.add('hidden'); };
+    $('fqList').onclick = function (e) {
+      var b = e.target.closest('button'); if (!b) return;
+      var id = Number(b.dataset.id), x = (state.faq || []).filter(function (f) { return f.id === id; })[0];
+      if (b.dataset.a === 'edit') return openFaq(x);
+      if (b.dataset.a === 'up' || b.dataset.a === 'down') return api('site_move_faq', { p_id: id, p_dir: b.dataset.a === 'up' ? -1 : 1 }).then(load).catch(function (e) { say($('fqMsg'), e.message); });
+      if (confirm('"' + x.soru + '" silinsin mi?')) api('site_delete_faq', { p_id: id }).then(load).catch(function (e) { say($('fqMsg'), e.message); });
+    };
+    $('fqSave').onclick = function () {
+      if (!$('fqS').value.trim() || !$('fqC').value.trim()) return say($('fqMsg'), 'Soruyu ve cevabı yaz.');
+      $('fqSave').disabled = true;
+      api('site_save_faq', { p_id: fqEdit, p_soru: $('fqS').value, p_cevap: $('fqC').value, p_soru_en: $('fqSe').value, p_cevap_en: $('fqCe').value, p_gizli: $('fqG').checked })
+        .then(function () { $('fEditor').classList.add('hidden'); say($('fqMsg'), 'Kaydedildi ✓ Sitede hemen görünür.', true); return load(); })
+        .catch(function (e) { say($('fqMsg'), e.message); }).then(function () { $('fqSave').disabled = false; });
+    };
+
     // ---- Tanıtım videosu ----
     $('vSave').onclick = function () {
       if (!$('vUrl').value.trim()) return say($('vMsg'), 'YouTube linkini yapıştır.');

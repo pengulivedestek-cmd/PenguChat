@@ -72,3 +72,27 @@ body.in-maint { overflow: hidden; min-height: 100vh; min-height: 100lvh; }
 @media (max-width: 860px) { .nav-live { margin-left: auto; padding: 7px 11px; font-size: 13px; } .nav-live ~ .nav-admin, .nav-live ~ .burger { margin-left: 8px; } }
 @media (max-width: 420px) { .nav-live span { display: none; } .nav-live::after { content: "CANLI"; } }
 .kicker { font-family: Caveat, cursive; font-size: 26px; font-weight: 700; letter-spacing: 0; text-transform: none; color: #7ee8df; }
+
+/* ☀️ Açık tema */
+.theme-btn { width: 42px; height: 42px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); color: var(--text); font-size: 18px; cursor: pointer; flex: none; display: grid; place-items: center; }
+.theme-btn:hover { border-color: var(--accent); }
+@media (max-width: 860px) {
+  .theme-btn { width: 40px; height: 40px; }
+  nav.top .wrap { gap: 8px; } nav.top .brand { margin-right: auto; }
+  nav.top .nav-live, nav.top .nav-admin, nav.top .burger, nav.top .theme-btn { margin-left: 0 !important; }
+}
+:root[data-theme="light"] { --bg: #f4f9f8; --bg2: #e3f1ef; --card: #ffffff; --line: rgba(7,40,38,.12); --text: #0b2422; --muted: #4c6764; --accent: #0e9f96; --kick: #2aa800; }
+:root[data-theme="light"] nav.top { background: rgba(244,249,248,.82); }
+@media (max-width: 860px) { :root[data-theme="light"] .links { background: rgba(244,249,248,.98); } }
+:root[data-theme="light"] .box { box-shadow: 0 6px 20px rgba(7,40,38,.06); }
+:root[data-theme="light"] .glow { opacity: .14; }
+:root[data-theme="light"] .kicker { color: #0c8a82; }
+:root[data-theme="light"] .st p, :root[data-theme="light"] .st li, :root[data-theme="light"] .n-item ul { color: #23403d; }
+:root[data-theme="light"] .st code { background: rgba(7,40,38,.07); }
+:root[data-theme="light"] .tip { background: rgba(14,159,150,.08); }
+:root[data-theme="light"] input, :root[data-theme="light"] select, :root[data-theme="light"] textarea { background: #fff; }
+:root[data-theme="light"] select option { background: #fff; }
+:root[data-theme="light"] .msg.ok { color: #15803d; } :root[data-theme="light"] .msg.err { color: #b91c1c; }
+:root[data-theme="light"] .nav-live { color: #b91c1c; background: rgba(233,25,22,.08); }
+:root[data-theme="light"] .btn { background: #fff; }
+:root[data-theme="light"] .btn.primary { background: var(--accent); color: #032b28; }

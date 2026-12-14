@@ -6,6 +6,7 @@
   <title>PenguLive · Twitch ve Kick yayın yardımcısı</title>
   <meta name="description" content="Twitch ve Kick sohbetini tek ekranda takip et, tek dokunuşla modla, telefondan yayın aç. Ücretsiz; Android, iPhone ve PC." />
   <meta name="theme-color" content="#071c1b" />
+  <script>try { if (localStorage.getItem('plTheme') === 'light') document.documentElement.dataset.theme = 'light'; } catch (e) {}</script>
   <meta property="og:title" content="PenguLive · Twitch ve Kick yayın yardımcısı" />
   <meta property="og:description" content="Twitch ve Kick sohbeti tek ekranda, mod araçları ve telefondan yayın. Ücretsiz." />
   <link rel="canonical" href="https://pengulive.com/" />
@@ -357,6 +358,37 @@
     /* Dev yazı */
     .bigword { overflow: hidden; text-align: center; font-weight: 900; letter-spacing: -.04em; line-height: .85; font-size: clamp(52px, 12.4vw, 168px); margin: 30px 0 -6px; user-select: none; white-space: nowrap; }
     .bigword span { color: rgba(255,255,255,.06); } .bigword b { color: var(--accent); font-weight: 900; opacity: .9; }
+    /* ☀️ Açık tema */
+    .theme-btn { width: 42px; height: 42px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); color: var(--text); font-size: 18px; cursor: pointer; flex: none; display: grid; place-items: center; }
+    .theme-btn:hover { border-color: var(--accent); }
+    @media (max-width: 860px) {
+      .theme-btn { width: 40px; height: 40px; }
+      nav.top .wrap { gap: 8px; } nav.top .brand { margin-right: auto; }
+      nav.top .nav-live, nav.top .nav-admin, nav.top .burger, nav.top .theme-btn { margin-left: 0 !important; }
+    }
+    :root[data-theme="light"] { --bg: #f4f9f8; --bg2: #e3f1ef; --card: #ffffff; --line: rgba(7,40,38,.12); --text: #0b2422; --muted: #4c6764; --accent: #0e9f96; --kick: #2aa800; }
+    :root[data-theme="light"] body { background: var(--bg); }
+    :root[data-theme="light"] nav.top { background: rgba(244,249,248,.82); }
+    :root[data-theme="light"] .links { background: transparent; }
+    @media (max-width: 860px) { :root[data-theme="light"] .links { background: rgba(244,249,248,.98); } }
+    :root[data-theme="light"] .btn:hover, :root[data-theme="light"] .card:hover { background: #fff; box-shadow: 0 12px 30px rgba(7,40,38,.10); }
+    :root[data-theme="light"] .card, :root[data-theme="light"] .stat, :root[data-theme="light"] .dl, :root[data-theme="light"] details, :root[data-theme="light"] .box,
+    :root[data-theme="light"] .log, :root[data-theme="light"] .room-chat { box-shadow: 0 6px 20px rgba(7,40,38,.06); }
+    :root[data-theme="light"] .glow { opacity: .18; }
+    :root[data-theme="light"] .kicker { color: #0c8a82; }
+    :root[data-theme="light"] .dl .ic, :root[data-theme="light"] .dl .go.off, :root[data-theme="light"] .tag.wait, :root[data-theme="light"] .step4.next .chip { background: rgba(7,40,38,.06); }
+    :root[data-theme="light"] .dl .ic svg[style*="#fff"] { color: #0b2422 !important; }
+    :root[data-theme="light"] .tag { background: rgba(42,168,0,.12); }
+    :root[data-theme="light"] .step4 .chip { color: #0b5d57; }
+    :root[data-theme="light"] .p-arrow { background: #fff; color: var(--text); }
+    :root[data-theme="light"] .nav-live { color: #b91c1c; background: rgba(233,25,22,.08); }
+    :root[data-theme="light"] .bigword span { color: rgba(7,40,38,.07); }
+    :root[data-theme="light"] .final { background: radial-gradient(600px 300px at 20% 0%, rgba(145,70,255,.18), transparent 70%), radial-gradient(600px 300px at 80% 100%, rgba(25,195,184,.22), transparent 70%), var(--bg2); }
+    :root[data-theme="light"] .log li { background: rgba(7,40,38,.05); }
+    :root[data-theme="light"] .floater { color: #f2fbfa; }
+    :root[data-theme="light"] .admin-bar { color: #fff; }
+    /* Cihaz görünümündeki kutular (deneme uygulaması, oynatıcılar) açık temada da koyu kalır */
+    .app, .vbox, .player, .maint-dark { --text: #f2fbfa; --muted: #9fc2bf; --line: rgba(255,255,255,.10); --card: rgba(255,255,255,.045); color: var(--text); }
     .maint { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; text-align: center; padding: 24px;
       background: radial-gradient(600px 400px at 50% 30%, rgba(25,195,184,.25), transparent 70%), var(--bg); }
     body.in-maint > *:not(.maint) { display: none !important; }
@@ -401,6 +433,7 @@
       <a class="nav-live" id="navLive" target="_blank" rel="noopener"><i></i><span>Şu an yayında</span></a>
       <a class="nav-admin" id="navAdmin" href="/panel/" style="display:none" title="Sadece bu cihazda görünür">⚙️ Panel</a>
       <a class="nav-cta" href="#indir">Ücretsiz indir</a>
+      <button class="theme-btn" id="themeBtn" type="button" aria-label="Açık / koyu tema" title="Açık / koyu tema">🌙</button>
       <button class="burger" id="burger" aria-label="Menü">☰</button>
     </div>
   </nav>
@@ -648,6 +681,7 @@
         <div class="p-track" id="pTrack"></div>
         <button class="p-arrow next" type="button" aria-label="Sonraki">›</button>
       </div>
+      <p class="center reveal" style="margin-top:26px"><a class="btn" href="/kit/"><span><small>Yayıncı mısın?</small><b>🎨 Kendi QR kartını tasarla</b></span></a></p>
     </div>
   </section>
 
@@ -721,7 +755,7 @@
         <div class="kicker">Aklına takılanlar</div>
         <h2>Sık sorulanlar</h2>
       </div>
-      <div class="faq reveal">
+      <div class="faq reveal" id="faq">
         <details><summary>Ücretli mi?</summary><p>Hayır, PenguLive tamamen ücretsiz ve reklam yok.</p></details>
         <details><summary>Şifremi uygulama görüyor mu?</summary><p>Hayır. Girişi Twitch ve Kick'in kendi sayfalarında yaparsın; şifren PenguLive'a hiç gelmez.</p></details>
         <details><summary>Hesap açmam gerekiyor mu?</summary><p>Hayır. Sadece izlemek için giriş bile gerekmez. Mesaj yazmak ve modlamak için Twitch / Kick hesabınla girersin.</p></details>
@@ -760,10 +794,12 @@
           <a href="#sss">SSS</a>
           <a href="/rehber/">Nasıl kullanılır?</a>
           <a href="/yenilikler/">Yenilikler</a>
+          <a href="/kit/">Yayıncı kiti</a>
         </div>
         <div>
           <h5>Destek</h5>
           <a href="/iletisim/">Bize yaz</a>
+          <a href="/durum/">Sistem durumu</a>
           <a href="mailto:pengulive.destek@gmail.com">pengulive.destek@gmail.com</a>
           <a href="gizlilik/">Gizlilik politikası</a>
           <a href="cocuk-guvenligi/">Çocuk güvenliği</a>
@@ -775,6 +811,15 @@
   </footer>
 
   <script>
+    // ☀️/🌙 Tema düğmesi (seçim bu cihazda hatırlanır)
+    (function () {
+      var b = document.getElementById('themeBtn'), root = document.documentElement;
+      function set(t) { if (t === 'light') root.dataset.theme = 'light'; else delete root.dataset.theme; b.textContent = t === 'light' ? '🌙' : '☀️';
+        var m = document.querySelector('meta[name=theme-color]'); if (m) m.content = t === 'light' ? '#f4f9f8' : '#071c1b'; }
+      set(root.dataset.theme === 'light' ? 'light' : 'dark');
+      b.onclick = function () { var t = root.dataset.theme === 'light' ? 'dark' : 'light'; set(t); try { localStorage.setItem('plTheme', t); } catch (e) {} };
+    })();
+
     // Mobil menü
     var burger = document.getElementById('burger'), links = document.getElementById('navLinks');
     burger.onclick = function () { links.classList.toggle('open'); };
@@ -918,6 +963,7 @@
         show(d.streamers || []);
         stores(d.stores || {});
         video(d.video || '');
+        faq(d.faq);
         live();
       }).catch(function () {
         fetch('yayincilar.json?t=' + Date.now()).then(function (r) { return r.json(); }).then(show).catch(function () {});
@@ -972,6 +1018,17 @@
           else rc.innerHTML = '<div class="rc-empty">💬 Kick sohbeti burada açılamıyor.<br><br><a style="color:var(--kick);font-weight:800" target="_blank" rel="noopener" href="https://kick.com/popout/' + esc(y.kick) + '/chat">Sohbete katıl ↗</a></div>';
         };
       }
+      // Sık sorulanlar: panelden düzenlenir (gelmezse sayfadaki hazır liste kalır)
+      function faq(list) {
+        if (!list || !list.length) return;
+        var en = window.PL_LANG === 'en';
+        var link = function (t) { return esc(t).replace(/https?:\/\/[^\s<]+[^\s<.,;:!?)]/g, function (u) { return '<a style="color:var(--accent)" href="' + u + '">' + u.replace(/^https?:\/\//, '') + '</a>'; }); };
+        document.getElementById('faq').innerHTML = list.map(function (x) {
+          var q = en && x.soru_en ? x.soru_en : x.soru, a = en && x.cevap_en ? x.cevap_en : x.cevap;
+          return '<details><summary>' + esc(q) + '</summary><p>' + link(a).replace(/\n/g, '<br>') + '</p></details>';
+        }).join('');
+      }
+      window.PL_FAQ = faq;
       // Tanıtım videosu: panelden YouTube linki girilince çıkar; tıklanana kadar YouTube'a hiç bağlanılmaz
       function video(id) {
         var file = /^file:([a-f0-9]{16})$/.exec(id);

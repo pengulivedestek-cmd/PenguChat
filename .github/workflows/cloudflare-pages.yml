@@ -58,6 +58,8 @@ jobs:
             echo "Vitrin listesi: $(curl -s -o /dev/null -w '%{http_code}' $S/yayincilar.json)"
             echo "Site API: $(curl -s -X POST $S/api/site_status -d '{}' | head -c 160)"
             echo "Panel: $(curl -s -o /dev/null -w '%{http_code}' $S/panel/)"
+            echo "Kit ve durum: kit $(curl -s -o /dev/null -w '%{http_code}' $S/kit/) durum $(curl -s -o /dev/null -w '%{http_code}' $S/durum/) avatar $(curl -s -o /dev/null -w '%{http_code} %{content_type}' "$S/avatar?tw=feyzask")"
+            echo "Sağlık: $(curl -s -X POST $S/api/site_health -d '{}' | head -c 200)"
             echo "Yeni sayfalar: rehber $(curl -s -o /dev/null -w '%{http_code}' $S/rehber/) yenilikler $(curl -s -o /dev/null -w '%{http_code}' $S/yenilikler/) iletisim $(curl -s -o /dev/null -w '%{http_code}' $S/iletisim/) qr-kart $(curl -s -o /dev/null -w '%{http_code}' $S/qr/kart/)"
             echo "QR (iPhone): $(curl -s -o /dev/null -w '%{http_code} %{redirect_url}' -A 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)' $S/qr?ben=1)"
             echo "QR (Android): $(curl -s -o /dev/null -w '%{http_code} %{redirect_url}' -A 'Mozilla/5.0 (Linux; Android 14)' $S/qr?ben=1)"

@@ -156,5 +156,16 @@ await rpc('site_set_video',{p_password:PW,p_url:''}); r=await rpc('site_status')
   q=await raw('/video/'+up.id,{headers:{range:'bytes=0-1'}}); ok(q.status===206&&(await q.arrayBuffer()).byteLength===2,'video range 0-1 (Safari)');
   await rpc('site_set_video',{p_password:PW,p_url:''}); q=await raw('/video/'+up.id); ok(q.status===404,'video kaldırılınca silindi');
 }
+r=await rpc('site_status'); ok(Array.isArray(r.b.faq)&&r.b.faq.length>=6&&r.b.faq[0].soru_en,'faq listesi');
+ok((await rpc('site_save_faq',{p_password:'x',p_soru:'a',p_cevap:'b'})).s>=400,'faq deny');
+ok((await rpc('site_save_faq',{p_password:PW,p_soru:'',p_cevap:'b'})).s===400,'faq boş');
+const FQ='Test soru '+Date.now(); await rpc('site_save_faq',{p_password:PW,p_soru:FQ,p_cevap:'Test cevap',p_soru_en:'Q',p_cevap_en:'A'});
+r=await rpc('site_admin_list',{p_password:PW}); const fq=r.b.faq.find(x=>x.soru===FQ); ok(fq&&fq.cevap_en==='A','site_save_faq');
+ok((await rpc('site_move_faq',{p_password:PW,p_id:fq.id,p_dir:-1})).s===200,'site_move_faq');
+await rpc('site_save_faq',{p_password:PW,p_id:fq.id,p_soru:FQ,p_cevap:'x',p_gizli:true}); r=await rpc('site_status'); ok(!r.b.faq.some(x=>x.soru===FQ),'faq gizli');
+await rpc('site_delete_faq',{p_password:PW,p_id:fq.id}); r=await rpc('site_admin_list',{p_password:PW}); ok(!r.b.faq.some(x=>x.id===fq.id),'site_delete_faq');
+r=await rpc('site_health'); ok(r.s===200&&r.b.server==='ok'&&'twitch' in r.b&&'downloads' in r.b,'site_health');
+ok((await rpc('site_avatar',{p_twitch:'bad name!'})).s===400,'avatar hatalı ad');
+r=await rpc('site_avatar',{p_twitch:'feyzask'}); ok(r.s===200&&typeof r.b==='string','site_avatar');
 ok((await rpc('ping',{})).s===200,'ping');
 if (!REMOTE) { for(let i=0;i<20;i++) await rpc('is_admin',{p_password:'yanlis'+i}); r=await rpc('is_admin',{p_password:PW}); ok(r.s===429,'şifre deneme kilidi'); }
