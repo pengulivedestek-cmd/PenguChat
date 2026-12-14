@@ -350,6 +350,13 @@
     @keyframes vpulse { 70% { box-shadow: 0 0 0 22px rgba(25,195,184,0); } 100% { box-shadow: 0 0 0 0 rgba(25,195,184,0); } }
     .vbox b { display: block; font-size: clamp(20px, 3vw, 28px); } .vbox small { color: var(--muted); }
 
+    .room-tabs { display: flex; gap: 8px; margin-bottom: 10px; }
+    .room-tabs:empty { display: none; }
+    .room-tabs button { font: inherit; font-weight: 800; font-size: 14px; padding: 8px 16px; border-radius: 999px; border: 1px solid var(--line); background: var(--card); color: var(--text); cursor: pointer; display: inline-flex; align-items: center; gap: 8px; }
+    .room-tabs button i { width: 8px; height: 8px; border-radius: 50%; background: #ff3b3b; animation: pulse 1.6s infinite; }
+    .room-tabs button.twitch.on { background: var(--twitch); border-color: var(--twitch); color: #fff; }
+    .room-tabs button.kick.on { background: #53fc18; border-color: #53fc18; color: #062306; }
+
     /* Menüde "Şu an yayında" */
     .nav-live { display: none; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 999px; background: rgba(233,25,22,.15); border: 1px solid rgba(255,59,59,.6); color: #ffd4d4; font-weight: 800; font-size: 14px; white-space: nowrap; }
     .nav-live i { width: 9px; height: 9px; border-radius: 50%; background: #ff3b3b; box-shadow: 0 0 0 0 rgba(255,59,59,.7); animation: pulse 1.6s infinite; }
@@ -678,6 +685,7 @@
       </div>
       <div class="room">
         <div>
+          <div class="room-tabs" id="roomTabs"></div>
           <div class="player" id="player"><div class="gate"><div><img id="roomImg" alt="" /><h3 id="roomName"></h3><button id="roomPlay" type="button">▶ Canlı yayını aç</button><small id="roomNote">Tıklayınca yayıncının oynatıcısı açılır. Ses kapalı başlar.</small></div></div></div>
           <div class="room-bar"><span class="live-dot">● CANLI</span><b id="roomViewers"></b><a id="roomLink" target="_blank" rel="noopener">Kanala git ↗</a></div>
         </div>
@@ -1008,27 +1016,49 @@
         LIST.some(function (x) { if (d[x.id]) { y = x; v = d[x.id]; return true; } return false; });
         var nl = document.getElementById('navLive'), sec = document.getElementById('canli');
         if (!y) { nl.style.display = 'none'; sec.classList.remove('on'); roomFor = null; return; }
-        var tw = v.twitch !== null && y.twitch, url = tw ? 'https://www.twitch.tv/' + y.twitch : 'https://kick.com/' + y.kick;
-        var n = (v.twitch || 0) + (v.kick || 0);
-        nl.href = url; nl.style.display = 'inline-flex'; nl.title = y.ad + ' şu an yayında';
+        // Hangi platformlarda izlenebilir: canlı olduğu bilinen önce gelir; diğer kanalı da varsa sekme olarak eklenir
+        var plats = [];
+        if (y.twitch && v.twitch !== null) plats.push('twitch');
+        if (y.kick && v.kick !== null) plats.push('kick');
+        if (y.twitch && plats.indexOf('twitch') < 0) plats.push('twitch');
+        if (y.kick && plats.indexOf('kick') < 0) plats.push('kick');
+        var chUrl = function (p) { return p === 'twitch' ? 'https://www.twitch.tv/' + y.twitch : 'https://kick.com/' + y.kick; };
+        nl.href = chUrl(plats[0]); nl.style.display = 'inline-flex'; nl.title = y.ad + ' şu an yayında';
         nl.querySelector('span').textContent = y.ad + ' yayında';
         sec.classList.add('on');
         document.getElementById('roomTitle').textContent = y.ad + ' şu an yayında';
-        document.getElementById('roomViewers').textContent = n ? n.toLocaleString('tr-TR') + ' izleyici' : '';
-        var ln = document.getElementById('roomLink'); ln.href = url; ln.textContent = (tw ? 'Twitch' : 'Kick') + "'te izle ↗";
+        var parts = [];
+        if (v.twitch !== null && y.twitch) parts.push((v.twitch || 0).toLocaleString('tr-TR') + ' izleyici (Twitch)');
+        if (v.kick !== null && y.kick) parts.push((v.kick || 0).toLocaleString('tr-TR') + ' izleyici (Kick)');
+        document.getElementById('roomViewers').textContent = parts.join(' · ');
         if (roomFor === y.id) return;
         roomFor = y.id;
+        var cur = plats[0], playing = false, host = location.hostname;
         var img = document.getElementById('roomImg'); if (y.foto) { img.src = y.foto; img.style.display = ''; } else img.style.display = 'none';
         document.getElementById('roomName').textContent = y.ad;
-        document.getElementById('roomPlay').onclick = function () {
-          var host = location.hostname, f = document.createElement('iframe');
+        var tabs = document.getElementById('roomTabs');
+        function setLink() { var ln = document.getElementById('roomLink'); ln.href = chUrl(cur); ln.textContent = (cur === 'twitch' ? 'Twitch' : 'Kick') + "'te izle ↗"; }
+        function play() {
+          playing = true;
+          var f = document.createElement('iframe');
           f.allow = 'autoplay; fullscreen'; f.allowFullscreen = true;
-          f.src = tw ? 'https://player.twitch.tv/?channel=' + encodeURIComponent(y.twitch) + '&parent=' + host + '&muted=true' : 'https://player.kick.com/' + encodeURIComponent(y.kick) + '?muted=true&autoplay=true';
+          f.src = cur === 'twitch' ? 'https://player.twitch.tv/?channel=' + encodeURIComponent(y.twitch) + '&parent=' + host + '&muted=true' : 'https://player.kick.com/' + encodeURIComponent(y.kick) + '?muted=true&autoplay=true';
           var pl = document.getElementById('player'); pl.innerHTML = ''; pl.appendChild(f);
           var rc = document.getElementById('roomChat');
-          if (tw) { rc.innerHTML = ''; var c = document.createElement('iframe'); c.src = 'https://www.twitch.tv/embed/' + encodeURIComponent(y.twitch) + '/chat?parent=' + host + '&darkpopout'; rc.appendChild(c); }
+          if (cur === 'twitch') { rc.innerHTML = ''; var c = document.createElement('iframe'); c.src = 'https://www.twitch.tv/embed/' + encodeURIComponent(y.twitch) + '/chat?parent=' + host + '&darkpopout'; rc.appendChild(c); }
           else rc.innerHTML = '<div class="rc-empty">💬 Kick sohbeti burada açılamıyor.<br><br><a style="color:var(--kick);font-weight:800" target="_blank" rel="noopener" href="https://kick.com/popout/' + esc(y.kick) + '/chat">Sohbete katıl ↗</a></div>';
+        }
+        tabs.innerHTML = plats.length > 1 ? plats.map(function (p) {
+          var live = p === 'twitch' ? v.twitch !== null : v.kick !== null;
+          return '<button type="button" data-p="' + p + '" class="' + p + (p === cur ? ' on' : '') + '">' + (live ? '<i></i>' : '') + (p === 'twitch' ? 'Twitch' : 'Kick') + '</button>';
+        }).join('') : '';
+        tabs.onclick = function (e) {
+          var b = e.target.closest('button'); if (!b || b.dataset.p === cur) return;
+          cur = b.dataset.p; [].forEach.call(tabs.children, function (x) { x.classList.toggle('on', x === b); }); setLink();
+          if (playing) play();
         };
+        setLink();
+        document.getElementById('roomPlay').onclick = play;
       }
       // Sık sorulanlar: panelden düzenlenir (gelmezse sayfadaki hazır liste kalır)
       function faq(list) {

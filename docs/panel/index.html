@@ -130,6 +130,7 @@
           <div><h3 style="font-size:15px;margin:10px 0 8px">⬇️ İndirmeler</h3><div id="stDl"></div></div>
           <div><h3 style="font-size:15px;margin:10px 0 8px">🌍 Ülkeler</h3><div id="stCountry"></div></div>
         </div>
+        <h3 style="font-size:15px;margin:14px 0 8px">📱 QR okutmaları (yayıncıya göre)</h3><div id="stQr"></div>
         <div class="row" style="justify-content:space-between;margin-top:12px">
           <p style="color:var(--muted);font-size:12px;margin:0;flex:1;min-width:220px">Sadece sayılar tutulur; kim olduğu, IP ya da çerez kaydedilmez. Senin cihazındaki ziyaretler ve botlar (Google vb.) sayılmaz.</p>
           <button class="red" id="stReset" style="padding:6px 10px;font-size:13px">🧹 Sıfırla</button>
@@ -389,6 +390,11 @@
         return list.length ? list.map(function (x) { return '<div class="bar"><span class="l">' + x[0] + '</span><i style="width:' + Math.max(4, x[1] * 100 / m) + 'px"></i><span class="v">' + x[1] + '</span></div>'; }).join('') : '<p style="color:var(--muted);margin:0;font-size:14px">Henüz yok</p>'; };
       $('stDl').innerHTML = bars([['🤖 Android', sum('dl_apk')], ['🪟 Windows', sum('dl_exe')], ['🍎 iPhone', sum('dl_ipa')], ['📱 QR okutma', sum('qr')]]);
       var cs = {}; stRows.forEach(function (x) { if (x.kind.indexOf('country:') === 0 && inRange(x.day)) { var c = x.kind.slice(8); cs[c] = (cs[c] || 0) + x.n; } });
+      var qy = {}; stRows.forEach(function (x) { if (x.kind.indexOf('qry:') === 0 && inRange(x.day)) { var c = x.kind.slice(4); qy[c] = (qy[c] || 0) + x.n; } });
+      var qList = Object.keys(qy).sort(function (a, b) { return qy[b] - qy[a]; }).slice(0, 20).map(function (c) { return ['🎙️ ' + esc(c), qy[c]]; });
+      var qOther = sum('qr') - Object.keys(qy).reduce(function (a, c) { return a + qy[c]; }, 0);
+      if (qOther > 0) qList.push(['🐧 Genel QR', qOther]);
+      $('stQr').innerHTML = bars(qList);
       $('stCountry').innerHTML = bars(Object.keys(cs).sort(function (a, b) { return cs[b] - cs[a]; }).slice(0, 8).map(function (c) { return [(CN[c] || c), cs[c]]; }));
     }
     $('stReset').onclick = function () {

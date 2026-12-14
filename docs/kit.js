@@ -19,10 +19,22 @@
     x.r = Math.max(0, Math.min(48, Number(x.r) || 0));
     return x;
   }
-  function qr(x, y, size, dark) {
-    var n = QR.length, m = size / n, out = '';
+  // Yayıncıya özel QR: pengulive.com/qr?y=<kanal> (kimin QR'ıyla kaç kişi geldiği panelde görünür)
+  var cache = {};
+  function rowsFor(slug) {
+    if (!slug || !window.qrcode) return QR;
+    if (cache[slug]) return cache[slug];
+    try {
+      var q = window.qrcode(0, 'M'); q.addData('https://pengulive.com/qr?y=' + slug); q.make();
+      var n = q.getModuleCount(), rows = [];
+      for (var r = 0; r < n; r++) { var s = ''; for (var c = 0; c < n; c++) s += q.isDark(r, c) ? '1' : '0'; rows.push(s); }
+      return (cache[slug] = rows);
+    } catch (e) { return QR; }
+  }
+  function qr(x, y, size, dark, ROWS) {
+    var n = ROWS.length, m = size / n, out = '';
     for (var r = 0; r < n; r++) {
-      var row = QR[r], c = 0;
+      var row = ROWS[r], c = 0;
       while (c < n) {
         if (row[c] === '1') { var s = c; while (c < n && row[c] === '1') c++; out += '<rect x="' + (x + s * m).toFixed(2) + '" y="' + (y + r * m).toFixed(2) + '" width="' + ((c - s) * m + .3).toFixed(2) + '" height="' + (m + .3).toFixed(2) + '"/>'; }
         else c++;
@@ -37,6 +49,7 @@
   // a: { logo: 'url ya da data url', av: 'profil fotoğrafı url ya da data url' }
   function svg(o, a) {
     var x = norm(o); a = a || {};
+    var ROWS = rowsFor(x.tw || x.kk);
     var W = x.t === 'serit' ? 560 : x.t === 'kare' ? 280 : 340, H = x.t === 'serit' ? 180 : x.t === 'kare' ? 330 : 450, R = x.r;
     var defs = '<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="' + x.bg + '"/><stop offset="1" stop-color="' + (x.grad ? x.bg2 : x.bg) + '"/></linearGradient>' +
       '<clipPath id="av"><circle cx="0" cy="0" r="1"/></clipPath></defs>';
@@ -60,18 +73,18 @@
     }
     if (x.t === 'kart') {
       s += head(W / 2, 46, true);
-      s += '<rect x="52" y="82" width="236" height="236" rx="20" fill="#fff"/>' + qr(64, 94, 212, x.qc);
+      s += '<rect x="52" y="82" width="236" height="236" rx="20" fill="#fff"/>' + qr(64, 94, 212, x.qc, ROWS);
       s += txt(W / 2, 354, 20, 800, x.fg, x.h, 'middle') + txt(W / 2, 380, 14, 700, x.ac, x.s, 'middle');
       s += chips(W / 2, 398, true);
       if (x.ch && x.logo) s += txt(W / 2, 438, 11, 700, x.fg, x.lg === 'en' ? 'with PenguLive' : 'PenguLive ile', 'middle').replace('fill="', 'fill-opacity=".55" fill="');
     } else if (x.t === 'serit') {
-      s += '<rect x="18" y="18" width="144" height="144" rx="14" fill="#fff"/>' + qr(26, 26, 128, x.qc);
+      s += '<rect x="18" y="18" width="144" height="144" rx="14" fill="#fff"/>' + qr(26, 26, 128, x.qc, ROWS);
       var hx = 186;
       if (x.ch || x.logo) { s += head(hx, 48, false); }
       s += txt(hx, x.ch || x.logo ? 96 : 76, 24, 900, x.fg, x.h) + txt(hx, x.ch || x.logo ? 122 : 104, 15, 700, x.ac, x.s);
       s += chips(hx, x.ch || x.logo ? 136 : 120, false);
     } else {
-      s += '<rect x="24" y="24" width="232" height="232" rx="18" fill="#fff"/>' + qr(36, 36, 208, x.qc);
+      s += '<rect x="24" y="24" width="232" height="232" rx="18" fill="#fff"/>' + qr(36, 36, 208, x.qc, ROWS);
       s += txt(W / 2, 290, 18, 800, x.fg, x.h, 'middle') + txt(W / 2, 314, 13, 700, x.ac, x.s, 'middle');
     }
     return s + '</svg>';
@@ -87,5 +100,6 @@
     return p.toString();
   }
   function size(o) { var t = norm(o).t; return t === 'serit' ? [560, 180] : t === 'kare' ? [280, 330] : [340, 450]; }
-  window.PLKit = { svg: svg, parse: parse, query: query, norm: norm, size: size, DEF: DEF };
+  function target(o) { var x = norm(o), s = x.tw || x.kk; return 'https://pengulive.com/qr' + (s ? '?y=' + s : ''); }
+  window.PLKit = { target: target, svg: svg, parse: parse, query: query, norm: norm, size: size, DEF: DEF };
 })();

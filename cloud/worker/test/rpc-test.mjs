@@ -136,6 +136,8 @@ await rpc('site_contact',{p_mesaj:MB+'2'}); await rpc('site_contact',{p_mesaj:MB
 ok((await rpc('site_contact',{p_mesaj:MB+'4'})).s===429,'contact sınırı');
 r=await rpc('site_live'); ok(r.s===200&&r.b&&typeof r.b==='object','site_live');
 ok((await rpc('site_hit',{p_kind:'qr'})).s===200,'site_hit qr');
+await rpc('site_hit',{p_kind:'qr',p_y:'FeyzAsk'}); await rpc('site_hit',{p_kind:'qr',p_y:'<kotu ad>'});
+r=await rpc('site_stats',{p_password:PW}); ok(r.b.some(x=>x.kind==='qry:feyzask')&&!r.b.some(x=>/kotu/.test(x.kind)),'yayıncıya özel QR sayacı');
 ok((await rpc('site_stats_reset',{p_password:'x'})).s>=400,'stats reset deny');
 await rpc('site_stats_reset',{p_password:PW}); r=await rpc('site_stats',{p_password:PW}); ok(r.b.length===0,'site_stats_reset');
 ok((await rpc('site_set_video',{p_password:'x',p_url:'https://youtu.be/abcdefghijk'})).s>=400,'video deny');

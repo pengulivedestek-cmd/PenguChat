@@ -87,9 +87,9 @@
           <div class="seg" id="tpl"><button data-t="kart" class="on">🪪 Kart</button><button data-t="serit">➖ Şerit</button><button data-t="kare">⬛ Sadece QR</button></div>
           <div class="two">
             <div><label for="ch">Görünen ad (isteğe bağlı)</label><input type="text" id="ch" maxlength="30" placeholder="ör. feyzask" /></div>
-            <div><label for="tw">Profil fotoğrafı için kanal</label><input type="text" id="tw" maxlength="30" placeholder="Twitch ya da Kick kanal adı" /></div>
+            <div><label for="tw">Kanal adın (Twitch ya da Kick)</label><input type="text" id="tw" maxlength="30" placeholder="ör. feyzask" /></div>
           </div>
-          <p class="note">Görünen adı yazarsan kartın üstünde senin adın ve profil fotoğrafın çıkar. Fotoğraf Twitch'ten, yoksa Kick'ten gelir. <a href="#" id="upLink" style="color:var(--accent);font-weight:700">Kendi resmimi yükle</a> <span id="upInfo"></span></p>
+          <p class="note">Kanal adını yazınca <b>QR kodun sana özel olur</b>: senin QR'ınla kaç kişinin geldiği sayılır. Görünen adı da yazarsan kartın üstünde adın ve profil fotoğrafın çıkar (Twitch'ten, yoksa Kick'ten). <a href="#" id="upLink" style="color:var(--accent);font-weight:700">Kendi resmimi yükle</a> <span id="upInfo"></span></p>
           <input type="file" id="up" accept="image/*" hidden />
           <div class="two">
             <div><label for="h">Başlık</label><input type="text" id="h" maxlength="40" /></div>
@@ -115,6 +115,7 @@
             <button class="btn" id="copy" type="button">🔗 OBS linkini kopyala</button>
             <button class="btn" id="reset" type="button">↺ Sıfırla</button>
           </div>
+          <p class="note" id="qrTo"></p>
           <div class="obs" id="obs"></div>
           <p class="note" id="obsNote"></p>
         </div>
@@ -154,6 +155,7 @@
   </footer>
   <script>window.PLI18N && PLI18N.run();</script>
   <script src="/ortak.js"></script>
+  <script src="/vendor/qrcode.js"></script>
   <script src="/kit.js"></script>
   <script>
 (function () {
@@ -177,6 +179,7 @@
     $('stage').innerHTML = K.svg(st, { logo: '/media/icon.png', av: own || (st.ch ? (avUrl() || '/media/icon.png') : '') });
     var q = K.query(st), sz = K.size(st), link = location.origin + '/qr/kart/' + (q ? '?' + q : '');
     $('obs').textContent = link;
+    $('qrTo').innerHTML = (st.tw || st.kk) ? '✅ Sana özel QR: <b>' + K.target(st).replace('https://', '') + '</b>' : 'ℹ️ Kanal adını yazarsan QR kodun sana özel olur.';
     $('obsNote').innerHTML = 'OBS boyutu: <b>Genişlik ' + (sz[0] + 20) + '</b> · <b>Yükseklik ' + (sz[1] + 20) + '</b>' + (own ? ' · Yüklediğin resim sadece PNG\'de görünür; OBS kartında Twitch / Kick fotoğrafın kullanılır.' : '');
     var c = st.qc.slice(1), lum = (parseInt(c.slice(0, 2), 16) * .299 + parseInt(c.slice(2, 4), 16) * .587 + parseInt(c.slice(4, 6), 16) * .114) / 255;
     $('qwarn').hidden = lum < .55;

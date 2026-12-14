@@ -623,6 +623,11 @@ const OPS = {
       await db.prepare('INSERT OR REPLACE INTO hits (k, n, until) VALUES (?, 1, ?)').bind(k, t + 86400).run();
     }
     await bump(db, kind);
+    // Yayıncıya özel QR: kimin QR'ıyla gelindiği (sadece kanal adı; okutan kişi hakkında bilgi yok)
+    if (kind === 'qr') {
+      const y = low(a.p_y, 30);
+      if (y && /^[a-z0-9_-]{2,30}$/.test(y)) await bump(db, 'qry:' + y);
+    }
     if (kind === 'view' && bool(a.p_new)) {
       await bump(db, 'visitor');
       const c = String(a.p_country || '').toUpperCase();

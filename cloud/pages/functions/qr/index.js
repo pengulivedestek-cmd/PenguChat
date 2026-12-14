@@ -14,7 +14,7 @@ export async function onRequest({ request, waitUntil, env }) {
   } catch {}
   // Sayaç: sadece sayı (kim olduğu tutulmaz)
   const bot = /bot|crawl|spider|preview|curl|wget|python|headless|facebookexternalhit|whatsapp|telegram|discord/i.test(ua) || new URL(request.url).searchParams.has('ben');
-  if (!bot) waitUntil(fetch(SERVER + 'site_hit', { method: 'POST', headers: { 'content-type': 'application/json', ...ipHeaders(request, env) }, body: '{"p_kind":"qr"}' }).catch(() => {}));
+  if (!bot) waitUntil(fetch(SERVER + 'site_hit', { method: 'POST', headers: { 'content-type': 'application/json', ...ipHeaders(request, env) }, body: JSON.stringify({ p_kind: 'qr', p_y: (new URL(request.url).searchParams.get('y') || '').toLowerCase().slice(0, 30) }) }).catch(() => {}));
   const origin = new URL(request.url).origin;
   let to = origin + '/#indir';
   if (/iPhone|iPad|iPod/i.test(ua) && stores.ios) to = APP_STORE;
