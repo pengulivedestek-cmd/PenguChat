@@ -1,6 +1,6 @@
-Tarih: 2026-12-14T09:46:11Z
+Tarih: 2026-12-14T09:50:18Z
 Adres: https://pengulive.pages.dev
-Kurulum: ✨ Success! Uploaded 2 files (13 already uploaded) (2.11 sec) ✨ Uploading Functions bundle ✨ Deployment complete! Take a peek over at https://31bbf587.pengulive.pages.dev 
+Kurulum: ✨ Success! Uploaded 2 files (13 already uploaded) (0.80 sec) ✨ Uploading Functions bundle ✨ Deployment complete! Take a peek over at https://35bddca0.pengulive.pages.dev 
 Ana sayfa: 200
 Vitrin listesi: 200
 Site API: {"maintenance":true,"message":"YAPIM AŞAMASINDA","streamers":[{"id":1,"ad":"feyzask","isim":"","twitch":"feyzask","kick":"feyzaskk","foto":"https://static-cdn.
