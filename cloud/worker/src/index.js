@@ -344,7 +344,15 @@ async function notifyOwner(env, ctx, subject, text) {
   if (ctx && ctx.waitUntil) ctx.waitUntil(job); else await job;
 }
 const COLLAB_DAY = 20; // günde en fazla 20 iş birliği maili
-const COLLAB_DURUM = ['yeni', 'basvuru', 'davet', 'cevap', 'gorusuluyor', 'basladi', 'olmadi', 'istemiyor'];
+const COLLAB_DURUM = ['yeni', 'basvuru', 'davet', 'cevap', 'sirada', 'onaylandi', 'gorusuluyor', 'basladi', 'olmadi', 'istemiyor'];
+// Durum tek yönlü ilerler: Sıraya al → Onayla / Reddet → Görüşülüyor → Başladı / Olmadı. Son durumlar kilitli.
+const COLLAB_ACIK = ['yeni', 'basvuru', 'davet', 'cevap'];
+const COLLAB_NEXT = {
+  sirada: ['onaylandi', 'olmadi', 'istemiyor'],
+  onaylandi: ['gorusuluyor', 'olmadi', 'istemiyor'],
+  gorusuluyor: ['basladi', 'olmadi', 'istemiyor'],
+};
+for (const k of COLLAB_ACIK) COLLAB_NEXT[k] = ['sirada', 'onaylandi', 'olmadi', 'istemiyor'];
 const NEWS_COLS = 'id, at, surum, baslik, metin, gizli';
 const KONULAR = ['soru', 'sorun', 'oneri', 'yayinci', 'diger'];
 const SITE_IMAGE_KEYS = ['hero1', 'hero2', 'f_sohbet', 'f_mod', 'f_yayin'];
@@ -982,7 +990,13 @@ const OPS = {
     const durum = str(a.p_durum, 20);
     if (durum && !COLLAB_DURUM.includes(durum)) throw new Fail('durum hatalı');
     const id = Number(a.p_id) || 0;
-    if (durum) await db.prepare('UPDATE collab SET durum = ? WHERE id = ?').bind(durum, id).run();
+    if (durum) {
+      const c = await db.prepare('SELECT durum FROM collab WHERE id = ?').bind(id).first();
+      if (!c) throw new Fail('kayıt bulunamadı');
+      if (!(COLLAB_NEXT[c.durum] || []).includes(durum)) throw new Fail('bu durum artık değiştirilemez');
+      const r = await db.prepare('UPDATE collab SET durum = ? WHERE id = ? AND durum = ?').bind(durum, id, c.durum).run();
+      if (!r.meta || !r.meta.changes) throw new Fail('durum az önce değişti, sayfayı yenile');
+    }
     if (a.p_not !== undefined) await db.prepare('UPDATE collab SET notu = ? WHERE id = ?').bind(str(a.p_not, 1000), id).run();
     if (a.p_ad !== undefined) await db.prepare('UPDATE collab SET ad = ?, twitch = ?, kick = ?, mail = ? WHERE id = ?')
       .bind(str(a.p_ad, 60).trim(), low(a.p_twitch, 30), low(a.p_kick, 30).replace(/_/g, '-'), str(a.p_mail, 120).trim().toLowerCase(), id).run();

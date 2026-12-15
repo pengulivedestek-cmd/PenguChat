@@ -15,7 +15,7 @@ if (REMOTE) {
   class Stmt { constructor(sql){this.sql=sql;this.args=[]} bind(...a){this.args=a;return this}
     _s(){return raw.prepare(this.sql)}
     async all(){return {results:this._s().all(...this.args)}} async first(){return this._s().get(...this.args) ?? null}
-    async run(){const r=this._s().run(...this.args);return {meta:{last_row_id:Number(r.lastInsertRowid)}}} }
+    async run(){const r=this._s().run(...this.args);return {meta:{last_row_id:Number(r.lastInsertRowid),changes:Number(r.changes)}}} }
   const DB = { prepare:(s)=>new Stmt(s), batch: async (arr)=>{for(const s of arr) await s.run()} };
   WORKER = (await import(W + 'src/index.js')).default;
   const KVM = new Map();
@@ -188,7 +188,12 @@ r=await rpc('site_avatar',{p_twitch:'feyzask'}); ok(r.s===200&&typeof r.b==='str
   ok((await rpc('collab_apply',{p_ad:'Ali Yayinci',p_mail:CM,p_twitch:'aliyayinci',p_mesaj:'Merhaba'})).s===200,'collab_apply');
   if (!REMOTE) { const nm=ENV.MAIL_TEST.at(-1); ok(ENV.MAIL_TEST.length===nb+1&&nm.to==='pengulive.destek@gmail.com'&&/iş birliği başvurusu/.test(nm.subject)&&nm.text.includes('aliyayinci'),'başvuru bildirimi sahibe gitti'); }
   r=await rpc('collab_list',{p_password:PW}); const cc=r.b.list.find(x=>x.mail===CM); ok(cc&&cc.durum==='basvuru'&&cc.kaynak==='basvuru'&&!r.b.list.some(x=>x.mail==='b'+CM),'başvuru listede');
-  ok((await rpc('collab_set',{p_password:PW,p_id:cc.id,p_durum:'gorusuluyor',p_not:'pazartesi ara'})).s===200,'collab_set');
+  ok((await rpc('collab_set',{p_password:PW,p_id:cc.id,p_durum:'gorusuluyor'})).s===400,'collab_set adım atlanamaz');
+  ok((await rpc('collab_set',{p_password:PW,p_id:cc.id,p_durum:'sirada',p_not:'pazartesi ara'})).s===200,'collab_set sıraya al');
+  ok((await rpc('collab_set',{p_password:PW,p_id:cc.id,p_durum:'sirada'})).s===400,'collab_set aynı durum 2. kez olmaz');
+  ok((await rpc('collab_set',{p_password:PW,p_id:cc.id,p_durum:'onaylandi'})).s===200,'collab_set onayla');
+  ok((await rpc('collab_set',{p_password:PW,p_id:cc.id,p_durum:'sirada'})).s===400,'collab_set geri alınamaz');
+  ok((await rpc('collab_set',{p_password:PW,p_id:cc.id,p_durum:'gorusuluyor'})).s===200,'collab_set görüşülüyor');
   ok((await rpc('collab_set',{p_password:PW,p_id:cc.id,p_durum:'kotu'})).s===400,'collab_set kötü durum');
   r=await rpc('collab_stats',{p_password:PW,p_twitch:'feyzask'}); ok(r.s===200&&typeof r.b.ay==='number','collab_stats');
   ok((await rpc('collab_send',{p_password:PW,p_mail:CM,p_konu:'Merhaba {ad}',p_metin:'Bu bir deneme metni'})).s===400,'doldurulmamış boşluk');
