@@ -184,7 +184,9 @@ r=await rpc('site_avatar',{p_twitch:'feyzask'}); ok(r.s===200&&typeof r.b==='str
   ok((await rpc('collab_apply',{p_ad:'Ali',p_mail:'kotu',p_twitch:'abc'})).s===400,'başvuru mail hatalı');
   ok((await rpc('collab_apply',{p_ad:'Ali',p_mail:CM,p_twitch:'',p_kick:''})).s===400,'başvuru kanal yok');
   ok((await rpc('collab_apply',{p_ad:'Bot',p_mail:'b'+CM,p_twitch:'abc',p_t:200})).s===200,'başvuru bot (hızlı)');
+  const nb=(ENV&&ENV.MAIL_TEST||[]).length;
   ok((await rpc('collab_apply',{p_ad:'Ali Yayinci',p_mail:CM,p_twitch:'aliyayinci',p_mesaj:'Merhaba'})).s===200,'collab_apply');
+  if (!REMOTE) { const nm=ENV.MAIL_TEST.at(-1); ok(ENV.MAIL_TEST.length===nb+1&&nm.to==='pengulive.destek@gmail.com'&&/iş birliği başvurusu/.test(nm.subject)&&nm.text.includes('aliyayinci'),'başvuru bildirimi sahibe gitti'); }
   r=await rpc('collab_list',{p_password:PW}); const cc=r.b.list.find(x=>x.mail===CM); ok(cc&&cc.durum==='basvuru'&&cc.kaynak==='basvuru'&&!r.b.list.some(x=>x.mail==='b'+CM),'başvuru listede');
   ok((await rpc('collab_set',{p_password:PW,p_id:cc.id,p_durum:'gorusuluyor',p_not:'pazartesi ara'})).s===200,'collab_set');
   ok((await rpc('collab_set',{p_password:PW,p_id:cc.id,p_durum:'kotu'})).s===400,'collab_set kötü durum');

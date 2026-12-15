@@ -109,6 +109,9 @@ jobs:
             sleep 5
             jq -n --arg p "$ADMIN_PW" '{p_password:$p}' | curl -s -X POST https://pengulive.$SUB.workers.dev/rest/v1/rpc/site_kick_check -H 'content-type: application/json' -d @- > /tmp/kick.txt || true
           fi
+          if git log -1 --format=%s | grep -q bildirim-test && [ -n "$ADMIN_PW" ]; then
+            jq -n --arg p "$ADMIN_PW" '{p_password:$p}' | curl -s -X POST https://pengulive.$SUB.workers.dev/rest/v1/rpc/site_notify_test -H 'content-type: application/json' -d @- > /tmp/bildirim.txt || true
+          fi
           if git log -1 --format=%s | grep -q mail-test && [ -n "$ADMIN_PW" ]; then
             jq -n --arg p "$ADMIN_PW" '{p_password:$p}' | curl -s -X POST https://pengulive.$SUB.workers.dev/rest/v1/rpc/site_mail_test -H 'content-type: application/json' -d @- > /tmp/mail.txt || true
           fi
@@ -131,6 +134,7 @@ jobs:
             echo "Yönetici şifresi: ${{ secrets.PENGULIVE_ADMIN_PASSWORD != '' && 'var' || 'YOK' }}"
             echo "Gmail uygulama şifresi: ${{ secrets.GMAIL_APP_PASSWORD != '' && 'var' || 'YOK' }}"
             echo "Mail denemesi: $(cat /tmp/mail.txt 2>/dev/null || echo yapılmadı)"
+            echo "Bildirim denemesi: $(cat /tmp/bildirim.txt 2>/dev/null || echo yapılmadı)"
             echo "Kick resmi API: $(cat /tmp/kick.txt 2>/dev/null || echo 'anahtar yok')"
             echo "Site durumu: $(curl -s -X POST https://pengulive.${SUB}.workers.dev/rest/v1/rpc/site_status -d '{}' | head -c 200)"
           } > $OUT

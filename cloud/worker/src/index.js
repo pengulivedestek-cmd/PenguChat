@@ -325,6 +325,24 @@ async function serveVideo(req, env, id) {
   });
   return new Response(body, { status: partial ? 206 : 200, headers: h });
 }
+// ---- Sahibe bildirim maili (yeni başvuru / mesaj) ----
+// Cloudflare Email Routing'in "send_email" bağlantısıyla bildirim@pengulive.com'dan doğrulanmış Gmail adresine gider
+// (Gmail'e dışarıdan gelen bir mail olarak düşer, telefona bildirim gelir). Bağlantı yoksa Gmail'in kendisiyle gönderilir.
+const NOTIFY_TO = 'pengulive.destek@gmail.com';
+async function notifyOwner(env, ctx, subject, text) {
+  const job = (async () => {
+    try {
+      if (env.NOTIFY) {
+        const { EmailMessage } = await import('cloudflare:email');
+        const raw = buildMail(NOTIFY_TO, subject, text).replace(`From: "PenguLive" <${MAIL_FROM}>`, 'From: "PenguLive Bildirim" <bildirim@pengulive.com>');
+        await env.NOTIFY.send(new EmailMessage('bildirim@pengulive.com', NOTIFY_TO, raw));
+      } else if (env.MAIL_TEST || env.GMAIL_APP_PASSWORD) {
+        await sendMail(env, NOTIFY_TO, subject, text);
+      }
+    } catch (e) {}
+  })();
+  if (ctx && ctx.waitUntil) ctx.waitUntil(job); else await job;
+}
 const COLLAB_DAY = 20; // günde en fazla 20 iş birliği maili
 const COLLAB_DURUM = ['yeni', 'basvuru', 'davet', 'cevap', 'gorusuluyor', 'basladi', 'olmadi', 'istemiyor'];
 const NEWS_COLS = 'id, at, surum, baslik, metin, gizli';
@@ -751,7 +769,7 @@ const OPS = {
     return null;
   },
   // ---- İletişim formu (herkese açık; kişi başı saatte 3, toplamda günde 300 mesaj) ----
-  async site_contact(db, a, env, ip) {
+  async site_contact(db, a, env, ip, ctx) {
     if (str(a.p_web, 200)) return null; // bot tuzağı: gizli alan doluysa sessizce yok say
     if (a.p_t !== undefined && Number(a.p_t) < 2500) return null; // insan bu kadar hızlı yazamaz
     const mesaj = str(a.p_mesaj, 2000).trim();
@@ -763,6 +781,9 @@ const OPS = {
     await db.prepare('INSERT INTO site_messages (at, ad, iletisim, konu, mesaj) VALUES (?, ?, ?, ?, ?)')
       .bind(now(), str(a.p_ad, 60).trim(), str(a.p_iletisim, 120).trim(), konu, mesaj).run();
     await db.prepare('DELETE FROM site_messages WHERE id NOT IN (SELECT id FROM site_messages ORDER BY id DESC LIMIT 2000)').run();
+    await notifyOwner(env, ctx, '✉️ Siteden yeni mesaj (' + konu + '): ' + (str(a.p_ad, 60).trim() || 'İsimsiz'),
+      'Siteden yeni bir mesaj geldi.\n\nAd: ' + (str(a.p_ad, 60).trim() || '-') + '\nE-posta: ' + (str(a.p_iletisim, 120).trim() || '-') + '\nKonu: ' + konu + '\n\n' + mesaj +
+      '\n\nPanelden cevapla: https://pengulive.com/panel/');
     return null;
   },
   async site_messages(db, a, env, ip) {
@@ -817,6 +838,12 @@ const OPS = {
     }
     await kvSet(db, 'live', JSON.stringify({ t, d }));
     return d;
+  },
+  // Bildirim mailini dener (yönetici)
+  async site_notify_test(db, a, env, ip) {
+    await needAdmin(db, env, a, ip);
+    await notifyOwner(env, null, '🔔 PenguLive bildirim denemesi', 'Bu bir deneme bildirimidir. Yeni iş birliği başvurusu ya da siteden mesaj gelince böyle bir mail alacaksın.\n\nPanel: https://pengulive.com/panel/');
+    return env.NOTIFY ? 'bildirim@pengulive.com ile gönderildi' : 'Gmail ile gönderildi';
   },
   // Mail ayarını dener: pengulive.destek@gmail.com'a kendine bir deneme maili gönderir
   async site_mail_test(db, a, env, ip) {
@@ -989,7 +1016,7 @@ const OPS = {
     return null;
   },
   // Sitedeki iş birliği başvuru formu (herkese açık; kişi başı saatte 3, günde toplam 100)
-  async collab_apply(db, a, env, ip) {
+  async collab_apply(db, a, env, ip, ctx) {
     if (str(a.p_web, 200)) return null;
     if (a.p_t !== undefined && Number(a.p_t) < 3000) return null;
     const mail = str(a.p_mail, 120).trim().toLowerCase(), ad = str(a.p_ad, 60).trim();
@@ -1003,6 +1030,11 @@ const OPS = {
     const old = await db.prepare('SELECT id FROM collab WHERE mail = ?').bind(mail).first();
     if (old) await db.prepare("UPDATE collab SET mesaj = ?, twitch = CASE WHEN twitch = '' THEN ? ELSE twitch END, kick = CASE WHEN kick = '' THEN ? ELSE kick END, durum = CASE WHEN durum IN ('yeni', 'olmadi') THEN 'basvuru' ELSE durum END WHERE id = ?").bind(str(a.p_mesaj, 1500).trim(), tw, kk, old.id).run();
     else await db.prepare('INSERT INTO collab (at, ad, twitch, kick, mail, durum, kaynak, mesaj) VALUES (?, ?, ?, ?, ?, ?, ?, ?)').bind(now(), ad, tw, kk, mail, 'basvuru', 'basvuru', str(a.p_mesaj, 1500).trim()).run();
+    await notifyOwner(env, ctx, '🤝 Yeni iş birliği başvurusu: ' + ad,
+      'Bir yayıncı iş birliği başvurusu yaptı, hemen kontrol et!\n\n' +
+      'Ad: ' + ad + '\n' + (tw ? 'Twitch: https://www.twitch.tv/' + tw + '\n' : '') + (kk ? 'Kick: https://kick.com/' + kk + '\n' : '') + 'E-posta: ' + mail + '\n' +
+      (str(a.p_mesaj, 1500).trim() ? '\nMesajı:\n' + str(a.p_mesaj, 1500).trim() + '\n' : '') +
+      '\nPanelden cevapla: https://pengulive.com/panel/');
     return null;
   },
   async site_refresh_photos(db, a, env, ip) {
@@ -1026,7 +1058,7 @@ const json = (body, status = 200) =>
   new Response(body === undefined ? 'null' : JSON.stringify(body), { status, headers: { 'content-type': 'application/json; charset=utf-8', ...CORS } });
 
 export default {
-  async fetch(req, env) {
+  async fetch(req, env, ctx) {
     if (req.method === 'OPTIONS') return new Response(null, { headers: CORS });
     const url = new URL(req.url);
     if (url.pathname === '/' || url.pathname === '/health') return json({ ok: true, name: 'pengulive' });
@@ -1084,7 +1116,7 @@ export default {
     }
     const ip = clientIp(req, env);
     try {
-      return json(await op(env.DB, args, env, ip));
+      return json(await op(env.DB, args, env, ip, ctx));
     } catch (e) {
       if (e instanceof Fail) return json({ code: 'P0001', message: e.message }, e.status);
       return json({ message: 'sunucu hatası' }, 500);
