@@ -207,7 +207,11 @@
     @media (max-width: 520px) { .dl-grid { grid-template-columns: 1fr; } }
 
     /* SSS */
-    .faq { max-width: 780px; margin: 36px auto 0; display: grid; gap: 10px; }
+    .faq { max-width: 780px; margin: 14px auto 0; display: grid; gap: 10px; }
+    .faq-s { max-width: 780px; margin: 30px auto 0; }
+    .faq-s input { width: 100%; padding: 14px 18px; border-radius: 14px; border: 1px solid var(--line); background: var(--card); color: var(--text); font: inherit; font-size: 16px; }
+    .faq-s input:focus { outline: 2px solid rgba(25,195,184,.5); border-color: transparent; }
+    .faq-s p { color: var(--muted); margin: 12px 4px 0; }
     details { border-radius: 16px; background: var(--card); border: 1px solid var(--line); padding: 4px 20px; }
     summary { cursor: pointer; font-weight: 700; padding: 14px 0; list-style: none; display: flex; justify-content: space-between; gap: 10px; }
     summary::-webkit-details-marker { display: none; }
@@ -473,7 +477,7 @@
         <p class="lead">İki sohbeti aynı anda takip et, tek dokunuşla modla, telefondan yayın aç. PenguLive, yayıncılar ve moderatörler için yapıldı.</p>
         <div class="cta">
           <a class="btn primary" href="#indir"><svg><use href="#i-check" /></svg><span><small>Hemen başla</small><b>Ücretsiz indir</b></span></a>
-          <a class="btn" href="#ozellikler"><span><small>2 dakikada tanı</small><b>Neler yapabiliyor?</b></span></a>
+          <a class="btn" href="/izle/"><span><small>İndirmeden</small><b>💬 Tarayıcıdan dene</b></span></a>
         </div>
         <div class="trust">
           <span><svg><use href="#i-lock" /></svg>Şifren bize gelmez</span>
@@ -776,6 +780,7 @@
         <div class="kicker">Aklına takılanlar</div>
         <h2>Sık sorulanlar</h2>
       </div>
+      <div class="faq-s reveal"><input id="faqQ" type="search" placeholder="🔍 Soru ara…" aria-label="Soru ara" autocomplete="off" /><p id="faqNone" hidden>Bulamadık. <a href="/iletisim/" style="color:var(--accent)">Bize sor →</a></p></div>
       <div class="faq reveal" id="faq">
         <details><summary>Ücretli mi?</summary><p>PenguLive'ı indirmek ücretsiz ve uygulamada reklam yok.</p></details>
         <details><summary>Şifremi uygulama görüyor mu?</summary><p>Hayır. Girişi Twitch ve Kick'in kendi sayfalarında yaparsın; şifren PenguLive'a hiç gelmez.</p></details>
@@ -815,6 +820,8 @@
           <a href="#sss">SSS</a>
           <a href="/rehber/">Nasıl kullanılır?</a>
           <a href="/yenilikler/">Yenilikler</a>
+          <a href="/izle/">Tarayıcıdan dene</a>
+          <a href="/oneriler/">Öneriler</a>
           <a href="/isbirligi/">İş birliği</a>
         </div>
         <div>
@@ -966,11 +973,11 @@
       var track = document.getElementById('pTrack');
       function esc(t) { return String(t || '').replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
       function card(y) {
-        var link = y.twitch ? 'https://www.twitch.tv/' + y.twitch : y.kick ? 'https://kick.com/' + y.kick : '#';
+        var link = '/y/' + (y.twitch || y.kick);
         var photo = y.foto ? '<img loading="lazy" src="' + esc(y.foto) + '" alt="' + esc(y.ad) + '">' : '<div class="ini">' + esc((y.ad || '?')[0].toUpperCase()) + '</div>';
         var l = (y.twitch ? '<a class="tw" target="_blank" rel="noopener" href="https://www.twitch.tv/' + esc(y.twitch) + '">Twitch</a>' : '') +
                 (y.kick ? '<a class="kk" target="_blank" rel="noopener" href="https://kick.com/' + esc(y.kick) + '">Kick</a>' : '');
-        return '<div class="p-item" data-id="' + esc(y.id) + '"><a href="' + esc(link) + '" target="_blank" rel="noopener"><div class="p-photo">' + photo + '</div>' +
+        return '<div class="p-item" data-id="' + esc(y.id) + '"><a href="' + esc(link) + '"><div class="p-photo">' + photo + '</div>' +
                '<div class="p-name">' + esc(y.ad) + '</div>' + (y.isim ? '<div class="p-real">' + esc(y.isim) + '</div>' : '') + '</a>' +
                '<div class="p-links">' + l + '</div></div>';
       }
@@ -1005,8 +1012,6 @@
             var b = document.createElement('span'); b.className = 'p-live';
             b.innerHTML = '<i></i>CANLI' + (n ? ' <small>· ' + n.toLocaleString('tr-TR') + ' izleyici</small>' : '');
             it.querySelector('.p-photo').appendChild(b);
-            var a = it.querySelector('a'), y = it.querySelector('.p-links a.' + (plat === 'kick' ? 'kk' : 'tw'));
-            if (a && y) a.href = y.href;
             track.insertBefore(it, track.firstChild);
           });
         }).catch(function () {});
@@ -1072,8 +1077,23 @@
           var q = en && x.soru_en ? x.soru_en : x.soru, a = en && x.cevap_en ? x.cevap_en : x.cevap;
           return '<details><summary>' + esc(q) + '</summary><p>' + link(a).replace(/\n/g, '<br>') + '</p></details>';
         }).join('');
+        var fq = document.getElementById('faqQ'); if (fq && fq.value && fq.oninput) fq.oninput();
       }
       window.PL_FAQ = faq;
+      // SSS arama: yazdıkça uyan sorular kalır (büyük/küçük harf ve Türkçe harf farkı gözetilmez)
+      (function () {
+        var q = document.getElementById('faqQ'); if (!q) return;
+        var norm = function (t) { return String(t || '').toLocaleLowerCase('tr').replace(/[çğıöşü]/g, function (c) { return { 'ç': 'c', 'ğ': 'g', 'ı': 'i', 'ö': 'o', 'ş': 's', 'ü': 'u' }[c]; }).replace(/i̇/g, 'i'); };
+        q.oninput = function () {
+          var w = norm(q.value).split(/\s+/).filter(Boolean), n = 0;
+          [].forEach.call(document.querySelectorAll('#faq details'), function (d) {
+            var t = norm(d.textContent), hit = w.every(function (x) { return t.indexOf(x) >= 0; });
+            d.hidden = !hit; if (hit) n++;
+            d.open = !!(w.length && hit && n <= 2);
+          });
+          document.getElementById('faqNone').hidden = n > 0;
+        };
+      })();
       // Tanıtım videosu: panelden YouTube linki girilince çıkar; tıklanana kadar YouTube'a hiç bağlanılmaz
       function video(id) {
         var file = /^file:([a-f0-9]{16})$/.exec(id);

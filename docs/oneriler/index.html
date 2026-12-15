@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Öneriler · PenguLive</title>
+  <meta name="description" content="PenguLive'a ne eklensin? Önerini yaz, diğer önerilere 👍 ver. En çok istenenleri önce yapıyoruz." />
+  <meta name="theme-color" content="#071c1b" />
+  <script>try { if (localStorage.getItem('plTheme') === 'light') document.documentElement.dataset.theme = 'light'; } catch (e) {}</script>
+  <script src="/i18n.js"></script>
+  <link rel="icon" href="/media/icon.png" />
+  <link rel="canonical" href="https://pengulive.com/oneriler/" />
+  <meta property="og:title" content="Öneriler · PenguLive" />
+  <meta property="og:description" content="PenguLive'a ne eklensin? Önerini yaz, diğer önerilere 👍 ver. En çok istenenleri önce yapıyoruz." />
+  <meta property="og:url" content="https://pengulive.com/oneriler/" />
+  <meta property="og:image" content="https://pengulive.com/media/og.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Caveat:wght@600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/ortak.css" />
+  <style>
+label { display: block; font-size: 14px; font-weight: 600; color: var(--muted); margin: 14px 0 6px; }
+input, textarea { width: 100%; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--line); background: rgba(0,0,0,.25); color: var(--text); font: inherit; }
+textarea { min-height: 120px; resize: vertical; }
+input:focus, textarea:focus { outline: 2px solid rgba(25,195,184,.5); border-color: transparent; }
+.hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+.msg { margin-top: 12px; min-height: 22px; font-weight: 600; } .msg.ok { color: #86efac; } .msg.err { color: #fca5a5; }
+:root[data-theme="light"] input, :root[data-theme="light"] textarea { background: #fff; }
+:root[data-theme="light"] .msg.ok { color: #15803d; } :root[data-theme="light"] .msg.err { color: #b91c1c; }
+
+.o-grid { display: grid; grid-template-columns: 1.5fr 1fr; gap: 20px; align-items: start; }
+@media (max-width: 860px) { .o-grid { grid-template-columns: 1fr; } .o-grid .side { order: -1; } }
+.o-sec h2 { font-size: 20px; margin: 22px 0 10px; } .o-sec h2:first-child { margin-top: 0; }
+.idea { display: flex; gap: 14px; align-items: flex-start; padding: 14px 16px; border-radius: 16px; border: 1px solid var(--line); background: var(--card); margin-bottom: 10px; }
+.idea .t { flex: 1; min-width: 0; word-break: break-word; }
+.idea .r { margin-top: 8px; padding: 8px 10px; border-radius: 10px; background: rgba(25,195,184,.1); font-size: 14px; }
+.idea .r b { color: var(--accent); }
+.vote { flex: none; display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 58px; padding: 8px 6px; border-radius: 12px; border: 1px solid var(--line); background: rgba(255,255,255,.04); color: var(--text); font: inherit; font-weight: 800; cursor: pointer; }
+.vote span { font-size: 20px; line-height: 1; } .vote.on { background: var(--accent); color: #032b28; border-color: transparent; cursor: default; }
+.vote:disabled { cursor: default; }
+.done .vote { opacity: .6; }
+.tag { display: inline-block; font-size: 12px; font-weight: 800; padding: 2px 9px; border-radius: 999px; margin-bottom: 6px; }
+.tag.y { background: rgba(251,191,36,.18); color: #fcd34d; } .tag.d { background: rgba(34,197,94,.18); color: #86efac; }
+:root[data-theme="light"] .tag.y { color: #92400e; } :root[data-theme="light"] .tag.d { color: #166534; }
+.empty { color: var(--muted); }
+.cnt { float: right; font-size: 12px; color: var(--muted); margin-top: 4px; }
+</style>
+</head>
+<body>
+  <nav class="top">
+    <div class="wrap">
+      <a class="brand" href="/"><img src="/media/icon.png" alt="" /><span>PenguLive</span></a>
+      <div class="links" id="navLinks"><a href="/#ozellikler">Özellikler</a><a href="/rehber/">Rehber</a><a href="/yenilikler/">Yenilikler</a><a href="/#yayincilar">Yayıncılar</a><a href="/iletisim/">İletişim</a></div>
+      <a class="nav-admin" id="navAdmin" href="/panel/" title="Sadece bu cihazda görünür">⚙️<span class="t"> Panel</span></a>
+      <a class="nav-cta" href="/#indir">Ücretsiz indir</a>
+      <button class="theme-btn" id="themeBtn" type="button" aria-label="Açık / koyu tema">🌙</button>
+      <button class="burger" id="burger" aria-label="Menü">☰</button>
+    </div>
+  </nav>
+  <header class="page-head">
+    <div class="glow g1"></div><div class="glow g2"></div>
+    <div class="wrap"><div class="kicker">Birlikte geliştirelim</div><h1>Öneriler</h1><p class="sub">PenguLive'a ne eklensin? Önerini yaz, başkalarının önerilerine 👍 ver. En çok istenenleri önce yapıyoruz.</p></div>
+  </header>
+  <main>
+    <div class="wrap">
+      <div class="o-grid">
+        <div class="o-sec" id="ideas"><p class="empty">Yükleniyor…</p></div>
+        <div class="side">
+          <form class="box" id="oForm" autocomplete="off">
+            <h2 style="margin:0 0 6px;font-size:20px">💡 Önerini yaz</h2>
+            <p style="color:var(--muted);margin:0;font-size:14px">Kısaca anlat: ne olsun, ne işine yarasın? İnceledikten sonra burada herkese görünür.</p>
+            <label for="oMsg">Önerin</label>
+            <textarea id="oMsg" maxlength="400" placeholder="ör. Sohbette yazı rengi seçilebilsin"></textarea>
+            <small class="cnt" id="oCnt">0 / 400</small>
+            <div class="hp" aria-hidden="true"><label for="oWeb">Web siten</label><input id="oWeb" tabindex="-1" autocomplete="off" /></div>
+            <button class="btn primary" type="submit" id="oBtn" style="margin-top:14px">Gönder</button>
+            <div class="msg" id="oOut"></div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </main>
+  <footer>
+    <div class="wrap">
+      <div class="foot">
+        <a class="brand" href="/"><img src="/media/icon.png" alt="" />PenguLive</a>
+        <a href="/rehber/">Rehber</a><a href="/yenilikler/">Yenilikler</a><a href="/izle/">Tarayıcıdan dene</a><a href="/oneriler/">Öneriler</a><a href="/isbirligi/">İş birliği</a><a href="/durum/">Sistem durumu</a><a href="/iletisim/">İletişim</a><a href="/gizlilik/">Gizlilik</a><a href="/cocuk-guvenligi/">Çocuk güvenliği</a>
+      </div>
+      <div class="legal">© 2026 PenguLive · Twitch, Twitch Interactive Inc.'in; Kick, Kick Streaming Pty Ltd'nin markasıdır. PenguLive bu şirketlerle bağlantılı değildir.</div>
+    </div>
+  </footer>
+  <script>window.PLI18N && PLI18N.run();</script>
+  <script src="/ortak.js"></script>
+  <script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); }, E = window.PL_ESC, T0 = Date.now(), KEY = 'plVoted', voted = {};
+  try { voted = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) {}
+  function item(x) {
+    var done = x.durum === 'yapildi', on = !!voted[x.id];
+    return '<div class="idea' + (done ? ' done' : '') + '">' +
+      '<button class="vote' + (on ? ' on' : '') + '" type="button" data-id="' + x.id + '"' + (done || on ? ' disabled' : '') + ' aria-label="Bu öneriyi destekle"><span>👍</span>' + x.oy + '</button>' +
+      '<div class="t">' + (x.durum === 'yapiliyor' ? '<span class="tag y">🔨 Yapılıyor</span><br>' : done ? '<span class="tag d">✅ Yapıldı</span><br>' : '') + E(x.metin) +
+      (x.cevap ? '<div class="r"><b>PenguLive:</b> ' + E(x.cevap) + '</div>' : '') + '</div></div>';
+  }
+  function load() {
+    fetch('/api/idea_list', { method: 'POST', body: '{}' }).then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (l) {
+      var g = function (d) { return l.filter(function (x) { return x.durum === d; }); };
+      var y = g('yapiliyor'), a = g('acik'), d = g('yapildi');
+      $('ideas').innerHTML = (y.length ? '<h2>🔨 Yapılıyor</h2>' + y.map(item).join('') : '') +
+        '<h2>💡 Öneriler</h2>' + (a.length ? a.map(item).join('') : '<p class="empty">Henüz öneri yok. İlk öneriyi sen yaz!</p>') +
+        (d.length ? '<h2>✅ Yapıldı</h2>' + d.map(item).join('') : '');
+    }).catch(function () { $('ideas').innerHTML = '<p class="empty">Öneriler şu an yüklenemedi, biraz sonra tekrar dene.</p>'; });
+  }
+  $('ideas').onclick = function (e) {
+    var b = e.target.closest('.vote'); if (!b || b.disabled) return;
+    var id = b.dataset.id; b.disabled = true;
+    fetch('/api/idea_vote', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ p_id: Number(id) }) })
+      .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw j; return j; }); })
+      .then(function (j) { voted[id] = 1; try { localStorage.setItem(KEY, JSON.stringify(voted)); } catch (e) {} b.classList.add('on'); b.innerHTML = '<span>👍</span>' + j.oy; })
+      .catch(function () { b.disabled = false; });
+  };
+  $('oMsg').oninput = function () { $('oCnt').textContent = $('oMsg').value.length + ' / 400'; };
+  $('oForm').onsubmit = function (e) {
+    e.preventDefault();
+    var out = $('oOut'), m = $('oMsg').value.trim();
+    out.className = 'msg';
+    if (m.length < 10) { out.className = 'msg err'; out.textContent = 'Önerini biraz daha açık yaz (en az 10 harf).'; return; }
+    $('oBtn').disabled = true;
+    fetch('/api/idea_add', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ p_metin: m, p_web: $('oWeb').value, p_t: Date.now() - T0 }) })
+      .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw j; return j; }, function () { if (!r.ok) throw {}; return null; }); })
+      .then(function () { $('oMsg').value = ''; $('oCnt').textContent = '0 / 400'; out.className = 'msg ok'; out.textContent = 'Önerin gönderildi, teşekkürler! İnceledikten sonra burada görünecek.'; })
+      .catch(function (j) { out.className = 'msg err'; out.textContent = (j && j.message) ? j.message.charAt(0).toUpperCase() + j.message.slice(1) + '.' : 'Gönderilemedi, biraz sonra tekrar dene.'; })
+      .then(function () { $('oBtn').disabled = false; });
+  };
+  load();
+})();
+</script>
+</body>
+</html>

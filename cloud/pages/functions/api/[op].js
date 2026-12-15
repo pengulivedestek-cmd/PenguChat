@@ -5,7 +5,7 @@ import { ipHeaders } from '../_ip.js';
 const SERVER = 'https://pengulive.pengulive-destek.workers.dev/rest/v1/rpc/';
 const BOT = /bot|crawl|spider|slurp|headless|preview|curl|wget|python|go-http|java\/|okhttp|httpclient|axios|node-fetch|facebookexternalhit|whatsapp|telegram|discord|lighthouse|pingdom|uptime|monitor|scan/i;
 // Herkese açık, sadece okuyan işlemler → saniye cinsinden önbellek süresi
-const CACHE = { site_status: 10, site_news: 30, site_live: 30, site_health: 30, site_stores: 30 };
+const CACHE = { site_status: 10, site_news: 30, site_live: 30, site_health: 30, site_stores: 30, idea_list: 15 };
 // Yönetici işlemleri büyük olabilir (fotoğraf yükleme); diğerleri küçüktür
 const BIG = /^(site_set_image|site_save_streamer)$/;
 const json = (b, s = 200, h = {}) => new Response(typeof b === 'string' ? b : JSON.stringify(b), { status: s, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...h } });

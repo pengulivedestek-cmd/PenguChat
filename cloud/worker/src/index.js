@@ -1090,6 +1090,63 @@ const OPS = {
       '\nPanelden cevapla: https://pengulive.com/panel/');
     return null;
   },
+  // ---- Yayıncı profil sayfası: pengulive.com/y/<kanal> ----
+  async site_streamer(db, a) {
+    const slug = low(a.p_slug, 30);
+    if (!SLUG_RE.test(slug)) throw new Fail('bulunamadı', 404);
+    const x = await db.prepare(`SELECT ${STREAMER_COLS} FROM site_streamers WHERE aktif = 1 AND (twitch = ? OR kick = ?) ORDER BY sira LIMIT 1`).bind(slug, slug.replace(/_/g, '-')).first();
+    if (!x) throw new Fail('bulunamadı', 404);
+    return { id: x.id, ad: x.ad, isim: x.isim, twitch: x.twitch, kick: x.kick, foto: x.foto };
+  },
+  // ---- 💡 Özellik önerileri ----
+  async idea_list(db) {
+    return (await db.prepare("SELECT id, at, metin, durum, oy, cevap FROM site_ideas WHERE durum IN ('acik', 'yapiliyor', 'yapildi') ORDER BY CASE durum WHEN 'yapiliyor' THEN 0 WHEN 'acik' THEN 1 ELSE 2 END, oy DESC, id DESC LIMIT 200").all()).results;
+  },
+  async idea_add(db, a, env, ip, ctx) {
+    if (str(a.p_web, 200)) return null;
+    if (a.p_t !== undefined && Number(a.p_t) < 3000) return null;
+    const metin = str(a.p_metin, 400).trim().replace(/\s+/g, ' ');
+    if (metin.length < 10) throw new Fail('önerini biraz daha açık yaz (en az 10 harf)');
+    if (/https?:\/\/|www\./i.test(metin)) throw new Fail('öneride link olmasın');
+    const who = (await sha256Hex('pl-idea:' + ip)).slice(0, 24);
+    await limit(db, 'idea:' + who, 3, 3600);
+    await limit(db, 'idea:all', 60, 86400);
+    await db.prepare("INSERT INTO site_ideas (at, metin, durum) VALUES (?, ?, 'bekliyor')").bind(now(), metin).run();
+    await notifyOwner(env, ctx, '💡 Yeni özellik önerisi', 'Siteden yeni bir özellik önerisi geldi:\n\n' + metin + '\n\nPanelden yayınla ya da sil: https://pengulive.com/panel/');
+    return null;
+  },
+  async idea_vote(db, a, env, ip) {
+    const id = Number(a.p_id) || 0;
+    const x = await db.prepare("SELECT id FROM site_ideas WHERE id = ? AND durum IN ('acik', 'yapiliyor')").bind(id).first();
+    if (!x) throw new Fail('bu öneri oylamaya kapalı');
+    const who = (await sha256Hex('pl-vote:' + ip)).slice(0, 24);
+    await limit(db, 'vote:' + who, 60, 3600);
+    const h = (await sha256Hex('pl-vote:' + id + ':' + ip + ':' + (env.ADMIN_HASH || ''))).slice(0, 32);
+    const r = await db.prepare('INSERT OR IGNORE INTO site_idea_votes (idea_id, h) VALUES (?, ?)').bind(id, h).run();
+    const yeni = !!(r.meta && r.meta.changes);
+    if (yeni) await db.prepare('UPDATE site_ideas SET oy = oy + 1 WHERE id = ?').bind(id).run();
+    const o = await db.prepare('SELECT oy FROM site_ideas WHERE id = ?').bind(id).first();
+    return { oy: o ? o.oy : 0, yeni };
+  },
+  async idea_admin_list(db, a, env, ip) {
+    await needAdmin(db, env, a, ip);
+    return (await db.prepare("SELECT id, at, metin, durum, oy, cevap FROM site_ideas ORDER BY CASE durum WHEN 'bekliyor' THEN 0 ELSE 1 END, oy DESC, id DESC LIMIT 300").all()).results;
+  },
+  async idea_set(db, a, env, ip) {
+    await needAdmin(db, env, a, ip);
+    const id = Number(a.p_id) || 0, d = str(a.p_durum, 20);
+    if (d && !['acik', 'yapiliyor', 'yapildi', 'gizli'].includes(d)) throw new Fail('durum hatalı');
+    if (d) await db.prepare('UPDATE site_ideas SET durum = ? WHERE id = ?').bind(d, id).run();
+    if (a.p_metin !== undefined) { const m = str(a.p_metin, 400).trim(); if (m.length < 3) throw new Fail('metin boş'); await db.prepare('UPDATE site_ideas SET metin = ? WHERE id = ?').bind(m, id).run(); }
+    if (a.p_cevap !== undefined) await db.prepare('UPDATE site_ideas SET cevap = ? WHERE id = ?').bind(str(a.p_cevap, 300).trim(), id).run();
+    return null;
+  },
+  async idea_delete(db, a, env, ip) {
+    await needAdmin(db, env, a, ip);
+    const id = Number(a.p_id) || 0;
+    await db.batch([db.prepare('DELETE FROM site_ideas WHERE id = ?').bind(id), db.prepare('DELETE FROM site_idea_votes WHERE idea_id = ?').bind(id)]);
+    return null;
+  },
   async site_refresh_photos(db, a, env, ip) {
     await needAdmin(db, env, a, ip);
     const { results } = await db.prepare('SELECT id, twitch, kick FROM site_streamers WHERE foto_elle = 0').all();

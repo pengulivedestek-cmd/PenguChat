@@ -230,6 +230,27 @@ r=await rpc('site_avatar',{p_twitch:'feyzask'}); ok(r.s===200&&typeof r.b==='str
     await rpc('collab_delete',{p_password:PW,p_id:vv.id});
     ok((await rpc('kit_check',{p_k:kc})).s===404,'silinen yayıncının kit linki kapanır');
   }
+  // 👤 Yayıncı profil sayfası
+  r=await rpc('site_streamer',{p_slug:'feyzask'}); ok(r.s===200&&r.b.twitch==='feyzask'||r.s===404,'profil: vitrindeki yayıncı');
+  ok((await rpc('site_streamer',{p_slug:'yok-boyle-biri-123'})).s===404,'profil: olmayan yayıncı 404');
+  ok((await rpc('site_streamer',{p_slug:'../x'})).s===404,'profil: hatalı ad 404');
+  // 💡 Öneriler
+  ok((await rpc('idea_add',{p_metin:'kısa'})).s===400,'öneri çok kısa');
+  ok((await rpc('idea_add',{p_metin:'şuraya bak https://spam.com çok güzel'})).s===400,'öneride link olmaz');
+  ok((await rpc('idea_vote',{p_id:999999})).s===400,'olmayan öneriye oy olmaz');
+  if (!REMOTE) {
+    ok((await rpc('idea_add',{p_metin:'Sohbette emoji büyütme olsun lütfen'})).s===200,'öneri gönderildi');
+    r=await rpc('idea_list'); ok(r.s===200&&!r.b.some(x=>/emoji büyütme/.test(x.metin)),'onaysız öneri sitede görünmez');
+    ok((await rpc('idea_admin_list',{p_password:'x'})).s>=400,'öneri paneli sadece yönetici');
+    r=await rpc('idea_admin_list',{p_password:PW}); const id=r.b.find(x=>/emoji büyütme/.test(x.metin)); ok(id&&id.durum==='bekliyor','öneri panelde bekliyor');
+    ok((await rpc('idea_vote',{p_id:id.id})).s===400,'onaysız öneriye oy olmaz');
+    ok((await rpc('idea_set',{p_password:PW,p_id:id.id,p_durum:'acik',p_cevap:'Güzel fikir!'})).s===200,'öneri yayınlandı');
+    r=await rpc('idea_vote',{p_id:id.id}); ok(r.s===200&&r.b.oy===1&&r.b.yeni,'oy verildi');
+    r=await rpc('idea_vote',{p_id:id.id}); ok(r.s===200&&r.b.oy===1&&!r.b.yeni,'aynı kişi iki kez oy veremez');
+    r=await rpc('idea_list'); const pub=r.b.find(x=>x.id===id.id); ok(pub&&pub.oy===1&&pub.cevap==='Güzel fikir!','öneri sitede görünüyor');
+    ok((await rpc('idea_set',{p_password:PW,p_id:id.id,p_durum:'kotu'})).s===400,'öneri kötü durum');
+    await rpc('idea_delete',{p_password:PW,p_id:id.id}); r=await rpc('idea_list'); ok(!r.b.some(x=>x.id===id.id),'öneri silindi');
+  }
   ok((await rpc('tpl_save',{p_password:PW,p_ad:'Test şablon',p_konu:'K',p_metin:'Merhaba {ad}'})).s===200,'tpl_save');
   r=await rpc('collab_list',{p_password:PW}); const tt=r.b.tpl.find(x=>x.ad==='Test şablon'); ok(!!tt,'şablon eklendi');
   await rpc('tpl_delete',{p_password:PW,p_id:tt.id}); await rpc('collab_delete',{p_password:PW,p_id:cc.id});

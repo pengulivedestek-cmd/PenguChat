@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Tarayıcıdan dene · PenguLive</title>
+  <meta name="description" content="PenguLive'ı indirmeden dene: kanal adını yaz, Twitch ve Kick sohbetini tarayıcıda canlı izle." />
+  <meta name="theme-color" content="#071c1b" />
+  <script>try { if (localStorage.getItem('plTheme') === 'light') document.documentElement.dataset.theme = 'light'; } catch (e) {}</script>
+  <script src="/i18n.js"></script>
+  <link rel="icon" href="/media/icon.png" />
+  <link rel="canonical" href="https://pengulive.com/izle/" />
+  <meta property="og:title" content="Tarayıcıdan dene · PenguLive" />
+  <meta property="og:description" content="PenguLive'ı indirmeden dene: kanal adını yaz, Twitch ve Kick sohbetini tarayıcıda canlı izle." />
+  <meta property="og:url" content="https://pengulive.com/izle/" />
+  <meta property="og:image" content="https://pengulive.com/media/og.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Caveat:wght@600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/ortak.css" />
+  <style>
+label { display: block; font-size: 14px; font-weight: 600; color: var(--muted); margin: 14px 0 6px; }
+input, textarea { width: 100%; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--line); background: rgba(0,0,0,.25); color: var(--text); font: inherit; }
+textarea { min-height: 120px; resize: vertical; }
+input:focus, textarea:focus { outline: 2px solid rgba(25,195,184,.5); border-color: transparent; }
+.hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+.msg { margin-top: 12px; min-height: 22px; font-weight: 600; } .msg.ok { color: #86efac; } .msg.err { color: #fca5a5; }
+:root[data-theme="light"] input, :root[data-theme="light"] textarea { background: #fff; }
+:root[data-theme="light"] .msg.ok { color: #15803d; } :root[data-theme="light"] .msg.err { color: #b91c1c; }
+
+.iz-form { display: grid; grid-template-columns: 1fr 1fr auto; gap: 12px; align-items: end; }
+.iz-form label { margin-top: 0; }
+@media (max-width: 760px) { .iz-form { grid-template-columns: 1fr; } }
+.picks { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; align-items: center; color: var(--muted); font-size: 14px; }
+.picks button { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px 6px 6px; border-radius: 999px; border: 1px solid var(--line); background: var(--card); color: var(--text); font: inherit; font-weight: 700; cursor: pointer; }
+.picks img { width: 26px; height: 26px; border-radius: 50%; object-fit: cover; }
+.chats { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 22px; }
+.chats.one { grid-template-columns: 1fr; max-width: 640px; }
+.chat { border: 1px solid var(--line); border-radius: 18px; overflow: hidden; background: var(--card); display: flex; flex-direction: column; }
+.chat .hd { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-bottom: 1px solid var(--line); font-weight: 800; }
+.chat .hd .dot { width: 10px; height: 10px; border-radius: 50%; }
+.chat .hd a { margin-left: auto; color: var(--muted); font-weight: 600; font-size: 14px; text-decoration: none; }
+.chat iframe { width: 100%; height: 620px; border: 0; background: #0e0e10; display: block; }
+.chat .nt { padding: 8px 14px; font-size: 13px; color: var(--muted); border-top: 1px solid var(--line); }
+.tabs { display: none; gap: 8px; margin-top: 18px; }
+.tabs button { flex: 1; padding: 10px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); color: var(--text); font: inherit; font-weight: 800; cursor: pointer; }
+.tabs button.on { background: var(--accent); color: #032b28; border-color: transparent; }
+@media (max-width: 860px) {
+  .chats { grid-template-columns: 1fr; }
+  .tabs.show { display: flex; }
+  .chats.tabbed .chat.off { display: none; }
+  .chat iframe { height: 70vh; min-height: 420px; }
+}
+.empty-ch { margin-top: 22px; text-align: center; color: var(--muted); padding: 40px 20px; border: 1px dashed var(--line); border-radius: 18px; }
+.cta-box { margin-top: 26px; display: flex; flex-wrap: wrap; gap: 16px; align-items: center; justify-content: space-between; }
+.cta-box p { margin: 0; color: var(--muted); max-width: 620px; }
+</style>
+</head>
+<body>
+  <nav class="top">
+    <div class="wrap">
+      <a class="brand" href="/"><img src="/media/icon.png" alt="" /><span>PenguLive</span></a>
+      <div class="links" id="navLinks"><a href="/#ozellikler">Özellikler</a><a href="/rehber/">Rehber</a><a href="/yenilikler/">Yenilikler</a><a href="/#yayincilar">Yayıncılar</a><a href="/iletisim/">İletişim</a></div>
+      <a class="nav-admin" id="navAdmin" href="/panel/" title="Sadece bu cihazda görünür">⚙️<span class="t"> Panel</span></a>
+      <a class="nav-cta" href="/#indir">Ücretsiz indir</a>
+      <button class="theme-btn" id="themeBtn" type="button" aria-label="Açık / koyu tema">🌙</button>
+      <button class="burger" id="burger" aria-label="Menü">☰</button>
+    </div>
+  </nav>
+  <header class="page-head">
+    <div class="glow g1"></div><div class="glow g2"></div>
+    <div class="wrap"><div class="kicker">İndirmeden dene</div><h1>Tarayıcıdan dene</h1><p class="sub">Kanal adını yaz, Twitch ve Kick sohbetini burada canlı izle. Beğenirsen uygulamayı indir.</p></div>
+  </header>
+  <main>
+    <div class="wrap">
+      <div class="box">
+        <form class="iz-form" id="izForm" autocomplete="off">
+          <div><label for="izTw">Twitch kanalı</label><input id="izTw" maxlength="30" placeholder="ör. feyzask" autocapitalize="off" spellcheck="false" /></div>
+          <div><label for="izKk">Kick kanalı (farklıysa)</label><input id="izKk" maxlength="30" placeholder="ör. feyzaskk" autocapitalize="off" spellcheck="false" /></div>
+          <button class="btn primary" type="submit">💬 Sohbeti aç</button>
+        </form>
+        <div class="picks" id="picks" hidden><span>Vitrinden seç:</span></div>
+      </div>
+      <div class="tabs" id="tabs"><button type="button" data-p="tw" class="on">Twitch</button><button type="button" data-p="kk">Kick</button></div>
+      <div class="chats" id="chats"></div>
+      <div class="empty-ch" id="emptyCh">👆 Bir kanal adı yaz ya da vitrinden bir yayıncı seç. Sohbet burada canlı akar; giriş yapman gerekmez.</div>
+      <div class="box cta-box">
+        <p><b>Beğendin mi?</b> Uygulamada iki sohbet tek ekranda yan yana akar, tek dokunuşla timeout / ban atarsın ve telefondan yayın açabilirsin.</p>
+        <a class="btn primary" href="/#indir">Ücretsiz indir</a>
+      </div>
+    </div>
+  </main>
+  <footer>
+    <div class="wrap">
+      <div class="foot">
+        <a class="brand" href="/"><img src="/media/icon.png" alt="" />PenguLive</a>
+        <a href="/rehber/">Rehber</a><a href="/yenilikler/">Yenilikler</a><a href="/izle/">Tarayıcıdan dene</a><a href="/oneriler/">Öneriler</a><a href="/isbirligi/">İş birliği</a><a href="/durum/">Sistem durumu</a><a href="/iletisim/">İletişim</a><a href="/gizlilik/">Gizlilik</a><a href="/cocuk-guvenligi/">Çocuk güvenliği</a>
+      </div>
+      <div class="legal">© 2026 PenguLive · Twitch, Twitch Interactive Inc.'in; Kick, Kick Streaming Pty Ltd'nin markasıdır. PenguLive bu şirketlerle bağlantılı değildir.</div>
+    </div>
+  </footer>
+  <script>window.PLI18N && PLI18N.run();</script>
+  <script src="/ortak.js"></script>
+  <script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); }, E = window.PL_ESC;
+  var SLUG = /^[a-z0-9_-]{2,30}$/, cur = 'tw';
+  function host() { var h = location.hostname; return ['pengulive.com', 'www.pengulive.com', 'pengulive.pages.dev'].concat(h && h !== 'localhost' ? [h] : ['localhost']).filter(function (x, i, a) { return a.indexOf(x) === i; }).map(function (x) { return 'parent=' + x; }).join('&'); }
+  function panel(p, ch) {
+    var tw = p === 'tw', dark = document.documentElement.dataset.theme !== 'light';
+    var src = tw ? 'https://www.twitch.tv/embed/' + encodeURIComponent(ch) + '/chat?' + host() + (dark ? '&darkpopout' : '') : 'https://kick.com/popout/' + encodeURIComponent(ch) + '/chat';
+    var out = tw ? 'https://www.twitch.tv/popout/' + encodeURIComponent(ch) + '/chat' : 'https://kick.com/popout/' + encodeURIComponent(ch) + '/chat';
+    return '<div class="chat" data-p="' + p + '"><div class="hd"><span class="dot" style="background:' + (tw ? '#9146ff' : '#53fc18') + '"></span>' + (tw ? 'Twitch' : 'Kick') + ' · ' + E(ch) +
+      '<a href="' + out + '" target="_blank" rel="noopener">↗ Yeni sekmede aç</a></div><iframe src="' + src + '" title="' + (tw ? 'Twitch' : 'Kick') + ' sohbeti" loading="lazy"></iframe>' +
+      (tw ? '' : '<div class="nt">Kick sohbeti burada açılmazsa "↗ Yeni sekmede aç" ile aç.</div>') + '</div>';
+  }
+  function open(tw, kk, push) {
+    tw = (tw || '').trim().toLowerCase().replace(/^@/, ''); kk = (kk || '').trim().toLowerCase().replace(/^@/, '').replace(/_/g, '-');
+    if (tw && !SLUG.test(tw)) tw = ''; if (kk && !SLUG.test(kk)) kk = '';
+    if (!tw && !kk) return;
+    if (!kk && tw) kk = tw.replace(/_/g, '-');
+    $('izTw').value = tw; $('izKk').value = kk;
+    var h = (tw ? panel('tw', tw) : '') + (kk ? panel('kk', kk) : '');
+    var both = !!(tw && kk);
+    $('chats').innerHTML = h; $('chats').className = 'chats' + (both ? ' tabbed' : ' one');
+    $('tabs').classList.toggle('show', both); $('emptyCh').hidden = true;
+    cur = tw ? 'tw' : 'kk'; tab();
+    if (push) try { history.replaceState(null, '', '/izle/?' + (tw ? 'tw=' + tw : '') + (tw && kk ? '&' : '') + (kk ? 'kk=' + kk : '')); } catch (e) {}
+  }
+  function tab() {
+    [].forEach.call($('tabs').children, function (b) { b.classList.toggle('on', b.dataset.p === cur); });
+    [].forEach.call($('chats').children, function (c) { c.classList.toggle('off', c.dataset.p !== cur); });
+  }
+  $('tabs').onclick = function (e) { var b = e.target.closest('button'); if (!b) return; cur = b.dataset.p; tab(); };
+  $('izForm').onsubmit = function (e) { e.preventDefault(); open($('izTw').value, $('izKk').value, true); };
+  var q = new URLSearchParams(location.search);
+  if (q.get('tw') || q.get('kk')) open(q.get('tw') || '', q.get('kk') || '', false);
+  (window.PL_STATUS || Promise.resolve(null)).then(function (st) {
+    var l = (st && st.streamers) || []; if (!l.length) return;
+    $('picks').hidden = false;
+    $('picks').insertAdjacentHTML('beforeend', l.map(function (y, i) {
+      var img = y.foto ? '<img src="' + E(y.foto) + '" alt="">' : '';
+      return '<button type="button" data-i="' + i + '">' + img + E(y.ad) + '</button>';
+    }).join(''));
+    $('picks').onclick = function (e) { var b = e.target.closest('button'); if (!b) return; var y = l[Number(b.dataset.i)]; open(y.twitch || '', y.kick || '', true); };
+  });
+})();
+</script>
+</body>
+</html>

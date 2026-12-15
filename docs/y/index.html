@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Yayıncı · PenguLive</title>
+  <meta name="description" content="PenguLive ile yayın yapan yayıncı: Twitch ve Kick kanalları, canlı yayın durumu ve QR kodu." />
+  <meta name="theme-color" content="#071c1b" />
+  <script>try { if (localStorage.getItem('plTheme') === 'light') document.documentElement.dataset.theme = 'light'; } catch (e) {}</script>
+  <script src="/i18n.js"></script>
+  <link rel="icon" href="/media/icon.png" />
+  <link rel="canonical" href="https://pengulive.com/y/" />
+  <meta property="og:title" content="Yayıncı · PenguLive" />
+  <meta property="og:description" content="PenguLive ile yayın yapan yayıncı: Twitch ve Kick kanalları, canlı yayın durumu ve QR kodu." />
+  <meta property="og:url" content="https://pengulive.com/y/" />
+  <meta property="og:image" content="https://pengulive.com/media/og.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Caveat:wght@600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/ortak.css" />
+  <style>
+.page-head { padding: 30px 0 6px; }
+.prof { display: grid; grid-template-columns: 1.6fr 1fr; gap: 20px; align-items: start; }
+@media (max-width: 860px) { .prof { grid-template-columns: 1fr; } }
+.who { display: flex; gap: 20px; align-items: center; flex-wrap: wrap; }
+.who .ph { position: relative; width: 120px; height: 120px; flex: none; }
+.who .ph img, .who .ph .ini { width: 120px; height: 120px; border-radius: 50%; object-fit: cover; border: 3px solid var(--accent); background: #0e8f8a; display: grid; place-items: center; font-size: 48px; font-weight: 900; color: #fff; }
+.who .ph.live img, .who .ph.live .ini { border-color: #ef4444; }
+.who h1 { margin: 0; font-size: clamp(32px, 6vw, 48px); line-height: 1.05; word-break: break-word; }
+.who .real { color: var(--muted); font-weight: 600; margin-top: 4px; }
+.lv { display: inline-flex; align-items: center; gap: 6px; margin-top: 10px; padding: 4px 12px; border-radius: 999px; background: #ef4444; color: #fff; font-weight: 800; font-size: 14px; }
+.lv i { width: 8px; height: 8px; border-radius: 50%; background: #fff; animation: blink 1.2s infinite; }
+@keyframes blink { 50% { opacity: .2; } }
+.off-air { display: inline-block; margin-top: 10px; color: var(--muted); font-size: 14px; font-weight: 600; }
+.chs { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
+.chs a { display: inline-flex; align-items: center; gap: 10px; padding: 12px 18px; border-radius: 14px; font-weight: 800; text-decoration: none; color: #fff; }
+.chs a.tw { background: #9146ff; } .chs a.kk { background: #53fc18; color: #0b0f0a; }
+.chs a small { font-weight: 600; opacity: .85; }
+.player { margin-top: 20px; border-radius: 18px; overflow: hidden; aspect-ratio: 16 / 9; background: #000; }
+.player iframe { width: 100%; height: 100%; border: 0; display: block; }
+.qrb { text-align: center; }
+.qrb .q { width: 200px; height: 200px; margin: 10px auto; background: #fff; border-radius: 16px; padding: 12px; }
+.qrb .q svg { width: 100%; height: 100%; display: block; }
+.qrb p { color: var(--muted); margin: 6px 0 14px; font-size: 14px; }
+.more { margin-top: 26px; } .more h2 { font-size: 20px; margin: 0 0 12px; }
+.mates { display: flex; flex-wrap: wrap; gap: 10px; }
+.mates a { display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px 6px 6px; border-radius: 999px; border: 1px solid var(--line); background: var(--card); color: var(--text); font-weight: 700; text-decoration: none; }
+.mates img, .mates .ini { width: 30px; height: 30px; border-radius: 50%; object-fit: cover; background: #0e8f8a; display: grid; place-items: center; font-size: 13px; color: #fff; }
+.nf { text-align: center; padding: 30px 10px; } .nf p { color: var(--muted); }
+</style>
+</head>
+<body>
+  <nav class="top">
+    <div class="wrap">
+      <a class="brand" href="/"><img src="/media/icon.png" alt="" /><span>PenguLive</span></a>
+      <div class="links" id="navLinks"><a href="/#ozellikler">Özellikler</a><a href="/rehber/">Rehber</a><a href="/yenilikler/">Yenilikler</a><a href="/#yayincilar">Yayıncılar</a><a href="/iletisim/">İletişim</a></div>
+      <a class="nav-admin" id="navAdmin" href="/panel/" title="Sadece bu cihazda görünür">⚙️<span class="t"> Panel</span></a>
+      <a class="nav-cta" href="/#indir">Ücretsiz indir</a>
+      <button class="theme-btn" id="themeBtn" type="button" aria-label="Açık / koyu tema">🌙</button>
+      <button class="burger" id="burger" aria-label="Menü">☰</button>
+    </div>
+  </nav>
+  <header class="page-head">
+    <div class="glow g1"></div><div class="glow g2"></div>
+    <div class="wrap"><div class="kicker">PenguLive yayıncısı</div></div>
+  </header>
+  <main>
+    <div class="wrap">
+      <div id="prof"><p style="color:var(--muted)">Yükleniyor…</p></div>
+      <div class="more" id="more" hidden><h2>Diğer yayıncılarımız</h2><div class="mates" id="mates"></div></div>
+    </div>
+  </main>
+  <footer>
+    <div class="wrap">
+      <div class="foot">
+        <a class="brand" href="/"><img src="/media/icon.png" alt="" />PenguLive</a>
+        <a href="/rehber/">Rehber</a><a href="/yenilikler/">Yenilikler</a><a href="/izle/">Tarayıcıdan dene</a><a href="/oneriler/">Öneriler</a><a href="/isbirligi/">İş birliği</a><a href="/durum/">Sistem durumu</a><a href="/iletisim/">İletişim</a><a href="/gizlilik/">Gizlilik</a><a href="/cocuk-guvenligi/">Çocuk güvenliği</a>
+      </div>
+      <div class="legal">© 2026 PenguLive · Twitch, Twitch Interactive Inc.'in; Kick, Kick Streaming Pty Ltd'nin markasıdır. PenguLive bu şirketlerle bağlantılı değildir.</div>
+    </div>
+  </footer>
+  <script>window.PLI18N && PLI18N.run();</script>
+  <script src="/ortak.js"></script>
+  <script src="/vendor/qrcode.js"></script>
+  <script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); }, E = window.PL_ESC;
+  var m = location.pathname.match(/^\/y\/([a-z0-9_-]{2,30})\/?$/i), slug = m ? m[1].toLowerCase() : '';
+  function nf() { $('prof').innerHTML = '<div class="box nf"><div style="font-size:44px">🐧</div><h2>Yayıncı bulunamadı</h2><p>Bu kanal PenguLive vitrininde değil.</p><a class="btn primary" href="/#yayincilar">Yayıncılarımızı gör</a></div>'; }
+  function ph(y, size) { return y.foto ? '<img src="' + E(y.foto) + '" alt="' + E(y.ad) + '"' + (size ? ' loading="lazy"' : '') + '>' : '<div class="ini">' + E((y.ad || '?')[0].toUpperCase()) + '</div>'; }
+  function qrSvg(text) {
+    try { var q = window.qrcode(0, 'M'); q.addData(text); q.make(); var n = q.getModuleCount(), s = '';
+      for (var r = 0; r < n; r++) for (var c = 0; c < n; c++) if (q.isDark(r, c)) s += 'M' + c + ' ' + r + 'h1v1h-1z';
+      return '<svg viewBox="0 0 ' + n + ' ' + n + '" shape-rendering="crispEdges" aria-label="QR kod"><path d="' + s + '" fill="#071c1b"/></svg>'; } catch (e) { return ''; }
+  }
+  function host() { return location.hostname && location.hostname !== 'localhost' ? location.hostname : 'pengulive.com'; }
+  function show(y, live) {
+    var tw = live && live.twitch != null, kk = live && live.kick != null, on = tw || kk, key = y.twitch || y.kick;
+    var v = function (n) { return n != null ? ' <small>· ' + n + ' izleyici</small>' : ''; };
+    var player = on ? '<div class="player"><iframe allowfullscreen title="Canlı yayın" src="' + (tw ? 'https://player.twitch.tv/?channel=' + encodeURIComponent(y.twitch) + '&parent=' + host() + '&muted=true' : 'https://player.kick.com/' + encodeURIComponent(y.kick) + '?muted=true&autoplay=true') + '"></iframe></div>' : '';
+    $('prof').innerHTML = '<div class="prof"><div><div class="box"><div class="who"><div class="ph' + (on ? ' live' : '') + '">' + ph(y) + '</div><div>' +
+      '<h1>' + E(y.ad) + '</h1>' + (y.isim ? '<div class="real">' + E(y.isim) + '</div>' : '') +
+      (on ? '<span class="lv"><i></i>ŞU AN CANLI</span>' : '<span class="off-air">Şu an yayında değil</span>') + '</div></div>' +
+      '<div class="chs">' + (y.twitch ? '<a class="tw" target="_blank" rel="noopener" href="https://www.twitch.tv/' + E(y.twitch) + '">Twitch\'te izle' + (tw ? v(live.twitch) : '') + '</a>' : '') +
+      (y.kick ? '<a class="kk" target="_blank" rel="noopener" href="https://kick.com/' + E(y.kick) + '">Kick\'te izle' + (kk ? v(live.kick) : '') + '</a>' : '') + '</div>' + player + '</div></div>' +
+      '<div class="box qrb"><h2 style="margin:0;font-size:20px">📱 QR kod</h2><div class="q">' + qrSvg('https://pengulive.com/qr?y=' + key) + '</div>' +
+      '<p>Telefonla okut, PenguLive\'ı indir: Twitch ve Kick sohbeti tek ekranda.</p>' +
+      '<a class="btn" href="/izle/?' + (y.twitch ? 'tw=' + E(y.twitch) : '') + (y.twitch && y.kick ? '&amp;' : '') + (y.kick ? 'kk=' + E(y.kick) : '') + '">💬 Sohbetini tarayıcıda izle</a></div></div>';
+  }
+  if (!slug) { location.replace('/#yayincilar'); return; }
+  (window.PL_STATUS || Promise.resolve(null)).then(function (st) {
+    var list = (st && st.streamers) || [];
+    var y = list.filter(function (x) { return x.twitch === slug || x.kick === slug || x.kick === slug.replace(/_/g, '-'); })[0];
+    if (!y) {
+      if (st) return nf();
+      return fetch('/api/site_streamer', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ p_slug: slug }) })
+        .then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (x) { show(x, null); }).catch(nf);
+    }
+    show(y, null);
+    var mates = list.filter(function (x) { return x.id !== y.id; });
+    if (mates.length) { $('more').hidden = false; $('mates').innerHTML = mates.map(function (x) { return '<a href="/y/' + E(x.twitch || x.kick) + '">' + ph(x, 1) + E(x.ad) + '</a>'; }).join(''); }
+    fetch('/api/site_live', { method: 'POST', body: '{}' }).then(function (r) { return r.ok ? r.json() : {}; }).then(function (d) { if (d && d[y.id]) show(y, d[y.id]); }).catch(function () {});
+  });
+})();
+</script>
+</body>
+</html>

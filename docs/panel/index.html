@@ -302,6 +302,14 @@
         <div class="msg" id="fqMsg"></div>
       </div>
 
+      <!-- 💡 Öneriler -->
+      <div class="box" id="ideaBox">
+        <div class="row" style="justify-content:space-between;margin-bottom:6px"><h2 style="margin:0">💡 Öneriler<span class="badge hidden" id="ideaNew"></span></h2><a class="lnk" href="/oneriler/" target="_blank">Sayfayı gör ↗</a></div>
+        <p class="hint">Ziyaretçilerin önerileri önce burada bekler; <b>✅ Yayınla</b> deyince sitede herkese görünür ve oylanır. İstersen kısa bir cevap yaz, önerinin altında "PenguLive:" diye çıkar.</p>
+        <div id="ideas"></div>
+        <div class="msg" id="ideaMsg"></div>
+      </div>
+
       <!-- Tanıtım videosu -->
       <div class="box">
         <h2>🎬 Tanıtım videosu</h2>
@@ -436,6 +444,7 @@
         renderFaq();
         loadCollab();
         loadMsgs();
+        loadIdeas();
         return fetch('/api/site_status', { method: 'POST', headers: { 'x-nocache': '1' }, body: '{}' }).then(function (r) { return r.json(); }).then(function (st) {
           renderImgs(st.images || {});
           var v = st.video || '', f = /^file:([a-f0-9]{16})$/.exec(v); $('vDel').classList.toggle('hidden', !v);
@@ -625,6 +634,33 @@
         .then(function () { $('fEditor').classList.add('hidden'); say($('fqMsg'), 'Kaydedildi ✓ Sitede hemen görünür.', true); return load(); })
         .catch(function (e) { say($('fqMsg'), e.message); }).then(function () { $('fqSave').disabled = false; });
     };
+
+    // ---- 💡 Öneriler ----
+    var ideas = [], IDUR = { bekliyor: '⏳ Onay bekliyor', acik: '💡 Sitede', yapiliyor: '🔨 Yapılıyor', yapildi: '✅ Yapıldı', gizli: '🙈 Gizli' };
+    var IACT = { bekliyor: [['acik', '✅ Yayınla', 'pri']], acik: [['yapiliyor', '🔨 Yapılıyor', 'pri'], ['yapildi', '✅ Yapıldı', ''], ['gizli', '🙈 Gizle', '']],
+      yapiliyor: [['yapildi', '✅ Yapıldı', 'pri'], ['acik', '↩️ Öneriye dön', '']], yapildi: [['acik', '↩️ Tekrar aç', '']], gizli: [['acik', '↩️ Tekrar yayınla', '']] };
+    function loadIdeas() { return api('idea_admin_list').then(function (l) { ideas = l; renderIdeas(); }).catch(function (e) { say($('ideaMsg'), e.message); }); }
+    function renderIdeas() {
+      var nb = ideas.filter(function (x) { return x.durum === 'bekliyor'; }).length;
+      $('ideaNew').textContent = nb + ' yeni'; $('ideaNew').classList.toggle('hidden', !nb);
+      $('ideas').innerHTML = ideas.length ? ideas.map(function (x) {
+        return '<div class="m-item' + (x.durum === 'bekliyor' ? ' new' : '') + '" data-id="' + x.id + '"><div class="h"><span class="dur">' + IDUR[x.durum] + '</span><span>👍 ' + x.oy + '</span><span>' + new Date(x.at).toLocaleDateString('tr-TR') + '</span></div>' +
+          '<div class="t">' + esc(x.metin) + '</div>' +
+          '<input data-a="cevap" maxlength="300" placeholder="Cevabın (isteğe bağlı) — ör. Güzel fikir, sıraya aldık!" value="' + esc(x.cevap) + '" style="margin-bottom:8px" />' +
+          '<div class="acts">' + (IACT[x.durum] || []).map(function (b) { return '<button data-d="' + b[0] + '" class="' + b[2] + '">' + b[1] + '</button>'; }).join('') + '<button class="red" data-a="sil">🗑️ Sil</button></div></div>';
+      }).join('') : '<p class="hint" style="margin:0">Henüz öneri yok. Ziyaretçiler pengulive.com/oneriler sayfasından yazınca burada görünür.</p>';
+    }
+    $('ideas').onclick = function (e) {
+      var b = e.target.closest('button'); if (!b) return;
+      var row = b.closest('.m-item'), id = Number(row.dataset.id);
+      if (b.dataset.a === 'sil') { if (!confirm('Bu öneri silinsin mi? (oyları da silinir)')) return; return api('idea_delete', { p_id: id }).then(function () { say($('ideaMsg'), 'Silindi ✓', true); return loadIdeas(); }).catch(function (y) { say($('ideaMsg'), y.message); }); }
+      if (b.dataset.d) { b.disabled = true; return api('idea_set', { p_id: id, p_durum: b.dataset.d, p_cevap: row.querySelector('[data-a=cevap]').value }).then(function () { say($('ideaMsg'), IDUR[b.dataset.d] + ' ✓', true); return loadIdeas(); }).catch(function (y) { b.disabled = false; say($('ideaMsg'), y.message); }); }
+    };
+    $('ideas').addEventListener('change', function (e) {
+      if (e.target.dataset.a !== 'cevap') return;
+      var row = e.target.closest('.m-item'), id = Number(row.dataset.id);
+      api('idea_set', { p_id: id, p_cevap: e.target.value }).then(function () { say($('ideaMsg'), 'Cevap kaydedildi ✓', true); }).catch(function (y) { say($('ideaMsg'), y.message); });
+    });
 
     // ---- 🤝 Yayıncı iş birliği ----
     var col = { list: [], tpl: [], bugun: 0, sinir: 20 }, colTpl = null, colQr = { ay: 0, otuz: 0 }, colManual = false, colFilter = '';

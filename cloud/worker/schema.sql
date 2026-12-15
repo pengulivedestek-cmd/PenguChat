@@ -292,3 +292,19 @@ Bu arada PenguLive''ı kullanmaya devam edebilirsin, önerilerin her zaman baş�
 Sevgiler,
 {imza}')
   ) WHERE NOT EXISTS (SELECT 1 FROM mail_templates);
+
+-- 💡 Özellik önerileri: ziyaretçi önerir, sahibi panelden onaylayınca sitede görünür, herkes 👍 verir
+CREATE TABLE IF NOT EXISTS site_ideas (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  at TEXT NOT NULL,
+  metin TEXT NOT NULL,
+  durum TEXT NOT NULL DEFAULT 'bekliyor',
+  oy INTEGER NOT NULL DEFAULT 0,
+  cevap TEXT NOT NULL DEFAULT ''
+);
+-- Aynı kişi aynı öneriye iki kez oy veremesin diye: IP değil, geri çevrilemeyen tek yönlü özet tutulur
+CREATE TABLE IF NOT EXISTS site_idea_votes (
+  idea_id INTEGER NOT NULL,
+  h TEXT NOT NULL,
+  PRIMARY KEY (idea_id, h)
+);
