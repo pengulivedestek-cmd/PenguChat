@@ -214,6 +214,10 @@ r=await rpc('site_avatar',{p_twitch:'feyzask'}); ok(r.s===200&&typeof r.b==='str
     r=await rpc('collab_send',{p_password:PW,p_id:vv.id,p_mail:'veli'+CM,p_sablon:'Cevap',p_konu:'Re: PenguLive x veli',p_metin:'Harika, yarın konuşalım!',p_cevap:true});
     const ml2=ENV.MAIL_TEST.at(-1); ok(r.s===200&&ml2.raw.includes('In-Reply-To: <abc123@mail.gmail.com>')&&ml2.raw.includes('References: <abc123@mail.gmail.com>'),'panelden cevap aynı mail zincirine gider');
     r=await rpc('collab_list',{p_password:PW}); ok(r.b.list.find(x=>x.mail==='veli'+CM).durum==='cevap'&&r.b.list.find(x=>x.mail==='veli'+CM).cevap_konu==='Re: PenguLive x veli','cevap verince durum değişmez');
+    // Sahte: başkası yayıncı adına yazmış (gönderen uyuşmuyor) ya da doğrulama başarısız → durum/cevap değişmez ama Gmail'e gider
+    let fw3=0; const sahte=(env,extra)=>WORKER.email({from:env,raw:new Blob(['From: <veli'+CM+'>\r\n'+extra+'Subject: Re: x\r\n\r\nSahte cevap metni']).stream(),forward:async()=>{fw3++}},ENV,{waitUntil(){}});
+    await sahte('kotu@saldirgan.com',''); await sahte('veli'+CM,'Authentication-Results: mx.cloudflare.net; dkim=fail; spf=fail; dmarc=fail\r\n');
+    r=await rpc('collab_list',{p_password:PW}); ok(fw3===2&&r.b.list.find(x=>x.mail==='veli'+CM).cevap==='Kabul ediyorum, konuşalım!','sahte gönderen cevap/durum değiştiremez');
     let fw2=null; await WORKER.email({from:'yabanci@ornek.com',raw:new Blob(['From: yabanci@ornek.com\r\nSubject: Merhaba\r\n\r\nSelam']).stream(),forward:async(t)=>{fw2=t}},ENV,{waitUntil(){}});
     ok(fw2==='pengulive.destek@gmail.com','tanımadığımız kişinin maili de Gmail\'e gider');
     ok((await rpc('collab_set',{p_password:PW,p_id:vv.id,p_durum:'istemiyor'})).s===400,'mail istemiyor tuşu yok');

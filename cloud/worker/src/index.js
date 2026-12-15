@@ -1166,13 +1166,20 @@ async function parseMail(raw) {
   const p = splitPart(s);
   const from = ((p.h.from || '').match(/<([^>]+)>/) || [null, p.h.from || ''])[1].trim().toLowerCase();
   const mid = ((p.h['message-id'] || '').match(/<[^<>\s]{3,250}>/) || [''])[0];
-  return { from, mid, subject: decodeWords(p.h.subject || '').slice(0, 160), text: replyOnly(findText(p)) };
+  // Sahte gönderen kontrolü: Cloudflare'in doğrulama sonucu "başarısız" diyorsa durumu değiştirme
+  const auth = ((p.h['arc-authentication-results'] || '') + ' ' + (p.h['authentication-results'] || '')).toLowerCase();
+  const fake = /dmarc=fail/.test(auth) || (/spf=/.test(auth) && /dkim=/.test(auth) && !/spf=pass/.test(auth) && !/dkim=pass/.test(auth));
+  return { from, mid, fake, dmarc: /dmarc=pass/.test(auth), subject: decodeWords(p.h.subject || '').slice(0, 160), text: replyOnly(findText(p)) };
 }
 async function inboundMail(message, env) {
   try {
     const raw = await new Response(message.raw).arrayBuffer();
     const m = await parseMail(new Uint8Array(raw));
-    const who = [m.from, String(message.from || '').toLowerCase()].filter((x) => MAIL_RE.test(x));
+    if (m.fake) return null;
+    // Mailin üstündeki gönderen ile gerçek gönderen aynı olmalı (başkası adına yazılmış mail sayılmaz)
+    const env_from = String(message.from || '').toLowerCase();
+    // (DMARC "pass" ise üstteki adres doğrulanmıştır, bazı servislerin farklı gönderen adresi kullanmasına izin verilir)
+    const who = (m.from && env_from && m.from !== env_from && !m.dmarc ? [] : [m.from || env_from]).filter((x) => MAIL_RE.test(x));
     for (const addr of who) {
       const c = await env.DB.prepare('SELECT id, durum FROM collab WHERE mail = ?').bind(addr).first();
       if (!c) continue;
