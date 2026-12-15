@@ -1,12 +1,12 @@
-Tarih: 2026-12-14T17:47Z
+Tarih: 2026-12-15T06:28Z
 Sonuç: success
 Asıl sunucu: https://pengulive.pengulive-destek.workers.dev
 Deneme sunucusu: https://pengulive-dev.pengulive-destek.workers.dev
-Bilgisayarda test: 111 geçti, 0 hata
-Sunucuda test: 105 geçti, 0 hata
+Bilgisayarda test: 132 geçti, 0 hata
+Sunucuda test: 120 geçti, 0 hata
 Asıl sunucu cevabı: {"maintenance":false,"message":"","eta":"","announcement":"","announcement_at":null}
 Yönetici şifresi: var
 Gmail uygulama şifresi: var
 Mail denemesi: yapılmadı
-Kick resmi API: {"anahtar":true,"token":true,"kanallar":["feyzaskk"],"canli":{"feyzaskk":6}}
-Site durumu: {"maintenance":false,"message":"YAPIM AŞAMASINDA","streamers":[{"id":1,"ad":"feyzask","isim":"","twitch":"feyzask","kick":"feyzaskk","foto":"https://static-cdn.jtvnw.net/jtv_user_pictures/9fb72780-76
+Kick resmi API: {"anahtar":true,"token":true,"kanallar":["feyzaskk"],"canli":{}}
+Site durumu: {"maintenance":true,"message":"YAPIM AŞAMASINDA","streamers":[{"id":1,"ad":"feyzask","isim":"","twitch":"feyzask","kick":"feyzaskk","foto":"https://static-cdn.jtvnw.net/jtv_user_pictures/9fb72780-760
