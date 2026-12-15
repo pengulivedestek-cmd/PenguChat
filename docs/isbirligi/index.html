@@ -121,7 +121,7 @@ textarea { min-height: 110px; resize: vertical; }
     btn.disabled = true; say('Gönderiliyor…', true);
     fetch('/api/collab_apply', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ p_ad: ad, p_mail: mail, p_twitch: tw, p_kick: kk, p_mesaj: $('aMsg').value, p_web: $('aWeb').value, p_t: Date.now() - T0 }) })
       .then(function (r) { return r.json().catch(function () { return null; }).then(function (b) { if (!r.ok) throw new Error(r.status === 429 ? 'Çok fazla deneme yaptın, biraz sonra tekrar dene.' : ((b && b.message) || 'Gönderilemedi, biraz sonra tekrar dene.')); }); })
-      .then(function () { f.innerHTML = '<div class="done"><b>🎉</b><h2>Başvurun geldi, teşekkürler!</h2><p style="color:var(--muted)">İnceleyip en kısa sürede mail ile dönüyoruz.</p><a class="btn" href="/kit/">🎨 Bu arada QR kartını tasarla</a></div>'; })
+      .then(function () { f.innerHTML = '<div class="done"><b>🎉</b><h2>Başvurun gönderildi, teşekkürler!</h2><p style="color:var(--muted)">İnceleyip en kısa sürede mail ile dönüyoruz.</p><a class="btn" href="/kit/">🎨 Bu arada QR kartını tasarla</a></div>'; })
       .catch(function (err) { say(err.message); btn.disabled = false; });
   };
 })();

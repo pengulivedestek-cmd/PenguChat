@@ -109,7 +109,7 @@ input:focus, select:focus, textarea:focus { outline: 2px solid rgba(25,195,184,.
       p_ad: document.getElementById('cAd').value, p_iletisim: document.getElementById('cIl').value, p_konu: document.getElementById('cKonu').value,
       p_mesaj: m, p_web: document.getElementById('cWeb').value, p_t: Date.now() - T0 }) })
       .then(function (r) { return r.json().catch(function () { return null; }).then(function (b) { if (!r.ok) throw new Error(r.status === 429 ? 'Çok fazla mesaj gönderdin, biraz sonra tekrar dene.' : ((b && b.message) || 'Gönderilemedi, biraz sonra tekrar dene.')); }); })
-      .then(function () { f.innerHTML = '<div class="done"><b>✅</b><h2>Mesajın geldi, teşekkürler!</h2><p style="color:var(--muted)">En kısa sürede bakacağız.</p><a class="btn" href="/">Ana sayfaya dön</a></div>'; })
+      .then(function () { f.innerHTML = '<div class="done"><b>✅</b><h2>Mesajın gönderildi, teşekkürler!</h2><p style="color:var(--muted)">En kısa sürede bakacağız.</p><a class="btn" href="/">Ana sayfaya dön</a></div>'; })
       .catch(function (err) { say(err.message || 'Gönderilemedi.'); btn.disabled = false; });
   };
 })();
