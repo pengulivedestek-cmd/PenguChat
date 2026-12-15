@@ -4,6 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Yayıncı kiti · PenguLive</title>
+  <meta name="robots" content="noindex, nofollow" />
   <meta name="description" content="Kendi PenguLive QR kartını tasarla, OBS'e ekle. Hazır yazılar da burada." />
   <meta name="theme-color" content="#071c1b" />
   <script>try { if (localStorage.getItem('plTheme') === 'light') document.documentElement.dataset.theme = 'light'; } catch (e) {}</script>
@@ -75,9 +76,17 @@
   </nav>
   <header class="page-head">
     <div class="glow g1"></div><div class="glow g2"></div>
-    <div class="wrap"><div class="kicker">Yayıncılar için</div><h1>Yayıncı kiti</h1><p class="sub">Kendi QR kartını tasarla, yayınına ekle. Hazır yazılar da burada.</p></div>
+    <div class="wrap"><div class="kicker">Yayıncılar için</div><h1>Yayıncı kiti</h1><p class="sub">Kendi QR kartını tasarla, yayınına ekle. Hazır yazılar da burada.</p><p class="sub" id="kitWho" hidden></p></div>
   </header>
-  <main>
+  <main id="kitLock" hidden>
+    <div class="wrap"><div class="box" style="max-width:560px;margin:0 auto;text-align:center">
+      <div style="font-size:44px">🔒</div>
+      <h2 style="margin:6px 0 8px">Bu sayfa iş birliği yaptığımız yayıncılar için</h2>
+      <p style="color:var(--muted);margin:0 0 18px" id="kitLockMsg">QR kartı tasarlama, PenguLive ile iş birliği yapan yayıncılara açık. İş birliği başlayınca sana özel giriş linkini mail ile gönderiyoruz.</p>
+      <a class="btn primary" href="/isbirligi/">🤝 İş birliği için başvur</a>
+    </div></div>
+  </main>
+  <main id="kitMain" hidden>
     <div class="wrap">
       <div class="kit">
         <div class="box f">
@@ -148,7 +157,7 @@
     <div class="wrap">
       <div class="foot">
         <a class="brand" href="/"><img src="/media/icon.png" alt="" />PenguLive</a>
-        <a href="/rehber/">Rehber</a><a href="/yenilikler/">Yenilikler</a><a href="/kit/">Yayıncı kiti</a><a href="/isbirligi/">İş birliği</a><a href="/durum/">Sistem durumu</a><a href="/iletisim/">İletişim</a><a href="/gizlilik/">Gizlilik</a><a href="/cocuk-guvenligi/">Çocuk güvenliği</a>
+        <a href="/rehber/">Rehber</a><a href="/yenilikler/">Yenilikler</a><a href="/isbirligi/">İş birliği</a><a href="/durum/">Sistem durumu</a><a href="/iletisim/">İletişim</a><a href="/gizlilik/">Gizlilik</a><a href="/cocuk-guvenligi/">Çocuk güvenliği</a>
       </div>
       <div class="legal">© 2026 PenguLive · Twitch, Twitch Interactive Inc.'in; Kick, Kick Streaming Pty Ltd'nin markasıdır. PenguLive bu şirketlerle bağlantılı değildir.</div>
     </div>
@@ -232,7 +241,27 @@
   $('copy').onclick = function () { copy($('obs').textContent, $('copy'), '✅ Kopyalandı'); };
   $('reset').onclick = function () { st = K.norm({}); own = ''; $('upInfo').textContent = ''; fill(); draw(); };
   document.querySelectorAll('.tx button').forEach(function (b) { b.onclick = function () { copy(b.previousElementSibling.textContent, b, '✅ Kopyalandı'); }; });
-  fill(); draw();
+  // Giriş: sana özel link (?k=kod) ya da bu cihazda daha önce açılmış link. Yönetici cihazı her zaman girer.
+  function open(who) {
+    if (who) {
+      st.tw = who.twitch || ''; st.kk = who.twitch ? '' : (who.kick || '');
+      if (!st.ch) st.ch = who.ad || st.tw || st.kk;
+      $('tw').readOnly = true; $('tw').title = 'Sana özel QR, kanalına bağlı';
+      $('tw').oninput = $('tw').onchange = null;
+      $('kitWho').hidden = false; $('kitWho').textContent = '👋 Hoş geldin ' + (who.ad || st.tw || st.kk) + '! QR kodun kanalına özel.';
+    }
+    $('kitMain').hidden = false; fill(); draw();
+  }
+  function lock(bad) { $('kitLock').hidden = false; if (bad) $('kitLockMsg').textContent = 'Bu giriş linki geçersiz ya da kapatılmış. Linki sana gönderdiğimiz maildeki gibi aç; sorun devam ederse bize yaz.'; }
+  var admin = false, code = '';
+  try { admin = !!localStorage.getItem('penguAdminDevice'); } catch (e) {}
+  try { code = new URLSearchParams(location.search).get('k') || localStorage.getItem('plKitK') || ''; } catch (e) {}
+  code = String(code).toLowerCase().replace(/[^a-z0-9]/g, '');
+  if (!code) { if (admin) open(null); else lock(false); return; }
+  fetch('/api/kit_check', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ p_k: code }) })
+    .then(function (r) { if (r.status === 404) throw 'bad'; if (!r.ok) throw 'net'; return r.json(); })
+    .then(function (who) { try { localStorage.setItem('plKitK', code); } catch (e) {} if (/[?&]k=/.test(location.search)) history.replaceState(null, '', '/kit/'); open(who); })
+    .catch(function (e) { if (e === 'bad') { try { localStorage.removeItem('plKitK'); } catch (x) {} } if (admin) open(null); else lock(e === 'bad'); });
 })();
 </script>
 </body>

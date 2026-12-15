@@ -1021,9 +1021,33 @@ const OPS = {
     await needAdmin(db, env, a, ip);
     return (await db.prepare('SELECT id, at, sablon, konu, metin FROM collab_mails WHERE collab_id = ? ORDER BY id DESC LIMIT 50').bind(Number(a.p_id) || 0).all()).results;
   },
+  // Yayıncı kiti (QR kartı tasarımı) sadece iş birliği yapılan yayıncılara: kişiye özel link pengulive.com/kit/?k=<kod>
+  async collab_kit(db, a, env, ip) {
+    await needAdmin(db, env, a, ip);
+    const id = Number(a.p_id) || 0;
+    if (!(await db.prepare('SELECT id FROM collab WHERE id = ?').bind(id).first())) throw new Fail('kayıt bulunamadı');
+    let code = await kvGet(db, 'kitc:' + id);
+    if (!code) {
+      const r = crypto.getRandomValues(new Uint8Array(9));
+      code = Array.from(r, (x) => 'abcdefghjkmnpqrstuvwxyz23456789'[x % 31]).join('');
+      await kvSet(db, 'kitc:' + id, code);
+      await kvSet(db, 'kit:' + code, String(id));
+    }
+    return { code, link: 'https://pengulive.com/kit/?k=' + code };
+  },
+  async kit_check(db, a) {
+    const k = str(a.p_k, 20).toLowerCase();
+    if (!/^[a-z0-9]{6,20}$/.test(k)) throw new Fail('link geçersiz', 404);
+    const id = Number(await kvGet(db, 'kit:' + k)) || 0;
+    const c = id && (await db.prepare('SELECT ad, twitch, kick, durum FROM collab WHERE id = ?').bind(id).first());
+    if (!c || c.durum === 'olmadi') throw new Fail('link geçersiz', 404);
+    return { ad: c.ad, twitch: c.twitch, kick: c.kick };
+  },
   async collab_delete(db, a, env, ip) {
     await needAdmin(db, env, a, ip);
     const id = Number(a.p_id) || 0;
+    const kc = await kvGet(db, 'kitc:' + id);
+    if (kc) await db.batch([db.prepare('DELETE FROM site_kv WHERE k = ?').bind('kit:' + kc), db.prepare('DELETE FROM site_kv WHERE k = ?').bind('kitc:' + id)]);
     await db.batch([db.prepare('DELETE FROM collab WHERE id = ?').bind(id), db.prepare('DELETE FROM collab_mails WHERE collab_id = ?').bind(id), db.prepare('DELETE FROM site_kv WHERE k = ?').bind('mid:' + id)]);
     return null;
   },

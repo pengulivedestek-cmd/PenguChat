@@ -218,7 +218,13 @@ r=await rpc('site_avatar',{p_twitch:'feyzask'}); ok(r.s===200&&typeof r.b==='str
     ok(fw2==='pengulive.destek@gmail.com','tanımadığımız kişinin maili de Gmail\'e gider');
     ok((await rpc('collab_set',{p_password:PW,p_id:vv.id,p_durum:'istemiyor'})).s===400,'mail istemiyor tuşu yok');
     r=await rpc('collab_mails',{p_password:PW,p_id:vv.id}); ok(r.b.length===3&&r.b[1].sablon==='gelen','collab_mails (giden + gelen + cevap)');
+    ok((await rpc('collab_kit',{p_password:'x',p_id:vv.id})).s>=400,'kit linki sadece yönetici');
+    r=await rpc('collab_kit',{p_password:PW,p_id:vv.id}); const kc=r.b&&r.b.code; ok(r.s===200&&/^[a-z0-9]{9}$/.test(kc)&&r.b.link.endsWith('/kit/?k='+kc),'kit linki oluştu');
+    ok((await rpc('collab_kit',{p_password:PW,p_id:vv.id})).b.code===kc,'kit linki hep aynı');
+    r=await rpc('kit_check',{p_k:kc}); ok(r.s===200&&r.b.twitch==='veli'&&r.b.ad==='Veli','kit linki açılıyor (kanal sabit)');
+    ok((await rpc('kit_check',{p_k:'yanliskod123'})).s===404,'yanlış kit linki açılmaz');
     await rpc('collab_delete',{p_password:PW,p_id:vv.id});
+    ok((await rpc('kit_check',{p_k:kc})).s===404,'silinen yayıncının kit linki kapanır');
   }
   ok((await rpc('tpl_save',{p_password:PW,p_ad:'Test şablon',p_konu:'K',p_metin:'Merhaba {ad}'})).s===200,'tpl_save');
   r=await rpc('collab_list',{p_password:PW}); const tt=r.b.tpl.find(x=>x.ad==='Test şablon'); ok(!!tt,'şablon eklendi');

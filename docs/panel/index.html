@@ -89,6 +89,8 @@
     .crow .m.reply { color: var(--text); padding: 8px 10px; border-radius: 10px; border-left: 3px solid #22c55e; background: rgba(34,197,94,.08); }
     .crow .m.reply b { color: #86efac; font-size: 13px; } :root[data-theme=light] .crow .m.reply b { color: #15803d; }
     .hist div.in { border-left-color: #22c55e; }
+    .kbox { margin-top: 8px; padding: 10px; border-radius: 12px; border: 1px dashed var(--accent); } .kbox textarea { min-height: 200px; font-size: 14px; }
+    .klink { flex: 1; min-width: 0; word-break: break-all; font-size: 13px; background: rgba(25,195,184,.12); padding: 6px 8px; border-radius: 8px; }
     .rbox2 { margin-top: 8px; } .rbox2 textarea { min-height: 140px; font-size: 14px; }
     .hidden { display: none !important; }
     .badge { background: var(--red); color: #fff; font-size: 12px; font-weight: 800; padding: 1px 8px; border-radius: 99px; margin-left: 6px; vertical-align: middle; }
@@ -740,7 +742,10 @@
           '<div class="h dset">' + opts + '</div><div class="h" style="margin-top:6px"><small>' + (x.son_mail ? 'Son mail: ' + new Date(x.son_mail).toLocaleDateString('tr-TR') + ' · ' + x.mail_sayi + ' mail' : 'Henüz mail gitmedi') + '</small></div>' +
           '<textarea data-a="not" placeholder="Not (ör. pazartesi ara)">' + esc(x.notu) + '</textarea>' +
           '<div class="acts"><button data-a="mail" class="pri">✉️ Mail yaz</button><button data-a="rapor">📊 Rapor gönder</button>' + (inVitrin(x) ? '' : '<button data-a="vitrin">➕ Vitrine ekle</button>') +
-          '<button data-a="gecmis">📜 Geçmiş</button><button class="red" data-a="sil">🗑️</button></div><div class="hist hidden"></div></div>';
+          (x.durum !== 'olmadi' ? '<button data-a="kit">🎨 QR kit linki</button>' : '') +
+          '<button data-a="gecmis">📜 Geçmiş</button><button class="red" data-a="sil">🗑️</button></div>' +
+          '<div class="kbox hidden"><p class="hint" style="margin:8px 0 4px">Sadece bu yayıncıya özel giriş linki. Bu linkle QR kartını tasarlar; QR kodu kanalına sabit olur.</p><div class="row"><code class="klink"></code><button data-a="kcopy">📋 Kopyala</button></div><textarea data-a="ktext"></textarea><div class="acts"><button data-a="ksend" class="pri">📤 Mail ile gönder</button><button data-a="kiptal">Vazgeç</button></div></div>' +
+          '<div class="hist hidden"></div></div>';
       }).join('') : '<p class="hint">' + (col.list.length ? 'Bu filtrede kimse yok.' : 'Henüz kimse yok. ✉️ Mail gönder sekmesinden ilk daveti gönder; sitedeki başvurular da buraya düşer.') + '</p>';
     }
     $('colFilter').onclick = function (e) { var b = e.target.closest('button'); if (!b) return; colFilter = b.dataset.f; [].forEach.call($('colFilter').children, function (x) { x.className = x === b ? 'pri' : ''; }); renderColRows(); };
@@ -768,6 +773,32 @@
         b.disabled = true;
         return api('collab_send', { p_id: x.id, p_mail: x.mail, p_ad: x.ad, p_sablon: 'Cevap', p_konu: konu, p_metin: t2, p_cevap: true })
           .then(function () { say($('colMsg'), 'Cevap gönderildi ✓ ' + x.mail, true); return loadCollab(); })
+          .catch(function (y) { b.disabled = false; say($('colMsg'), y.message); });
+      }
+      if (b.dataset.a === 'kit') {
+        var kb = row.querySelector('.kbox'); if (!kb.classList.contains('hidden')) return kb.classList.add('hidden');
+        b.disabled = true;
+        return api('collab_kit', { p_id: x.id }).then(function (k) {
+          b.disabled = false; kb.querySelector('.klink').textContent = k.link;
+          var im = 'PenguLive Ekibi'; try { im = localStorage.getItem('plImza') || im; } catch (y) {}
+          var ta = kb.querySelector('textarea');
+          if (!ta.value) ta.value = 'Merhaba ' + x.ad + ',\n\nİş birliğimiz için çok mutluyuz! 🎉\n\nSana özel QR kartı tasarım sayfan hazır:\n' + k.link + '\n\nBu linkle kendi renklerin, adın ve profil fotoğrafınla kartını tasarlayabilir, PNG olarak indirebilir ya da OBS\'e ekleyebilirsin. QR kodun kanalına özel; senin QR\'ınla kaç kişinin geldiğini ayda bir rapor olarak göndereceğiz.\n\nLinki kimseyle paylaşma, sadece sana özel.\n\nSevgiler,\n' + im;
+          kb.classList.remove('hidden');
+        }).catch(function (y) { b.disabled = false; say($('colMsg'), y.message); });
+      }
+      if (b.dataset.a === 'kiptal') return row.querySelector('.kbox').classList.add('hidden');
+      if (b.dataset.a === 'kcopy') {
+        var lk = row.querySelector('.klink').textContent, done = function () { b.textContent = '✅ Kopyalandı'; setTimeout(function () { b.textContent = '📋 Kopyala'; }, 1500); };
+        if (navigator.clipboard) navigator.clipboard.writeText(lk).then(done, function () { prompt('Kopyala:', lk); }); else prompt('Kopyala:', lk);
+        return;
+      }
+      if (b.dataset.a === 'ksend') {
+        var t3 = row.querySelector('.kbox textarea').value.trim();
+        if (t3.indexOf('/kit/?k=') < 0) return say($('colMsg'), 'Mailde kit linki olmalı.');
+        if (!confirm(x.mail + ' adresine kit linki gönderilsin mi?')) return;
+        b.disabled = true;
+        return api('collab_send', { p_id: x.id, p_mail: x.mail, p_ad: x.ad, p_sablon: 'Kit linki', p_konu: x.cevap_konu ? 'Re: ' + String(x.cevap_konu).replace(/^((re|ynt|yanıt|fwd?)\s*:\s*)+/i, '') : 'PenguLive QR kartın hazır 🎨', p_metin: t3, p_cevap: true })
+          .then(function () { say($('colMsg'), 'Kit linki gönderildi ✓ ' + x.mail, true); return loadCollab(); })
           .catch(function (y) { b.disabled = false; say($('colMsg'), y.message); });
       }
       if (b.dataset.a === 'durum') {
