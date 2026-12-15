@@ -1,3 +1,4 @@
+try { if ('scrollRestoration' in history) history.scrollRestoration = 'manual'; } catch (e) {}
 // PenguLive alt sayfaları için ortak işler: mobil menü, yönetici cihazı, bakım modu, ziyaret sayacı
 (function () {
   // ☀️/🌙 Tema düğmesi (seçim bu cihazda hatırlanır)

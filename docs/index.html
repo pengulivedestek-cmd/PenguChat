@@ -7,6 +7,7 @@
   <meta name="description" content="Twitch ve Kick sohbetini tek ekranda takip et, tek dokunuşla modla, telefondan yayın aç. Android, iPhone ve PC için ücretsiz indir." />
   <meta name="theme-color" content="#071c1b" />
   <script>try { if (localStorage.getItem('plTheme') === 'light') document.documentElement.dataset.theme = 'light'; } catch (e) {}</script>
+  <script>try { if ('scrollRestoration' in history) history.scrollRestoration = 'manual'; } catch (e) {}</script>
   <script src="/i18n.js"></script>
   <meta property="og:title" content="PenguLive · Twitch ve Kick yayın yardımcısı" />
   <meta property="og:description" content="Twitch ve Kick sohbeti tek ekranda, mod araçları ve telefondan yayın. Ücretsiz indir." />
@@ -33,7 +34,7 @@
     }
     * { box-sizing: border-box; }
     html { scroll-behavior: smooth; background: var(--bg); }
-    body { margin: 0; color: var(--text); font: 16px/1.6 Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); overflow-x: hidden; }
+    body { margin: 0; color: var(--text); font: 16px/1.6 Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); }
     a { color: inherit; text-decoration: none; }
     img { max-width: 100%; display: block; }
     .wrap { max-width: 1160px; margin: 0 auto; padding: 0 20px; }
@@ -70,7 +71,8 @@
 
     /* Giriş */
     header.hero { position: relative; padding: 70px 0 40px; overflow: hidden; }
-    html, body { max-width: 100%; overflow-x: hidden; }
+    html, body { max-width: 100%; overflow-x: clip; }
+    @supports not (overflow-x: clip) { body { overflow-x: hidden; } }
     .hero-grid { position: relative; z-index: 1; display: grid; grid-template-columns: 1.05fr .95fr; gap: 40px; align-items: center; }
     .pill { display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px; border-radius: 999px; background: var(--card); border: 1px solid var(--line); font-size: 13px; font-weight: 600; color: var(--muted); }
     .pill i { width: 8px; height: 8px; border-radius: 50%; background: var(--kick); box-shadow: 0 0 10px var(--kick); }
