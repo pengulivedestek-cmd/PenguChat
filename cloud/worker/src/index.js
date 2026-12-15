@@ -345,14 +345,19 @@ async function notifyOwner(env, ctx, subject, text) {
 }
 const COLLAB_DAY = 20; // günde en fazla 20 iş birliği maili
 const COLLAB_DURUM = ['yeni', 'basvuru', 'davet', 'cevap', 'sirada', 'onaylandi', 'gorusuluyor', 'basladi', 'olmadi', 'istemiyor'];
-// Durum tek yönlü ilerler: Sıraya al → Onayla / Reddet → Görüşülüyor → Başladı / Olmadı. Son durumlar kilitli.
-const COLLAB_ACIK = ['yeni', 'basvuru', 'davet', 'cevap'];
+// Durum tek yönlü ilerler, son durumlar kilitli.
+// Başvuru: Sıraya al → Onayla / Reddet → Görüşülüyor → Başladı / Olmadı
+// Bizim davetimiz: Davet gönderildi → Cevap geldi / Olmadı → Görüşülüyor → Başladı / Olmadı
+// "yeni" (henüz mail gitmedi): davet maili gönderilince "davet" olur.
 const COLLAB_NEXT = {
+  yeni: ['istemiyor'],
+  basvuru: ['sirada', 'onaylandi', 'olmadi', 'istemiyor'],
   sirada: ['onaylandi', 'olmadi', 'istemiyor'],
   onaylandi: ['gorusuluyor', 'olmadi', 'istemiyor'],
+  davet: ['cevap', 'olmadi', 'istemiyor'],
+  cevap: ['gorusuluyor', 'olmadi', 'istemiyor'],
   gorusuluyor: ['basladi', 'olmadi', 'istemiyor'],
 };
-for (const k of COLLAB_ACIK) COLLAB_NEXT[k] = ['sirada', 'onaylandi', 'olmadi', 'istemiyor'];
 const NEWS_COLS = 'id, at, surum, baslik, metin, gizli';
 const KONULAR = ['soru', 'sorun', 'oneri', 'yayinci', 'diger'];
 const SITE_IMAGE_KEYS = ['hero1', 'hero2', 'f_sohbet', 'f_mod', 'f_yayin'];

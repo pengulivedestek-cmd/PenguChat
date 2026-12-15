@@ -204,6 +204,8 @@ r=await rpc('site_avatar',{p_twitch:'feyzask'}); ok(r.s===200&&typeof r.b==='str
     const ml=ENV.MAIL_TEST.at(-1); ok(ml.to==='veli'+CM&&ml.raw.includes('Reply-To: <destek@pengulive.com>')&&ml.text.includes('istemiyorum'),'davet maili + cevap adresi + çıkış satırı');
     ok((await rpc('collab_send',{p_password:PW,p_mail:'veli'+CM,p_sablon:'Davet: iş birliği teklifi',p_konu:'Tekrar',p_metin:'Merhaba tekrar davet.'})).s===400,'30 gün içinde ikinci davet engellendi');
     r=await rpc('collab_list',{p_password:PW}); const vv=r.b.list.find(x=>x.mail==='veli'+CM); ok(vv&&vv.durum==='davet'&&vv.mail_sayi===1&&r.b.bugun>=1,'davet listede');
+    ok((await rpc('collab_set',{p_password:PW,p_id:vv.id,p_durum:'sirada'})).s===400,'davette sıraya al yok');
+    ok((await rpc('collab_set',{p_password:PW,p_id:vv.id,p_durum:'cevap'})).s===200,'davet → cevap geldi');
     await rpc('collab_set',{p_password:PW,p_id:vv.id,p_durum:'istemiyor'});
     ok((await rpc('collab_send',{p_password:PW,p_id:vv.id,p_mail:'veli'+CM,p_konu:'X',p_metin:'Merhaba yine ben.'})).s===400,'istemeyene mail gitmez');
     r=await rpc('collab_mails',{p_password:PW,p_id:vv.id}); ok(r.b.length===1,'collab_mails');
