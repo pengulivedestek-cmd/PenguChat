@@ -198,3 +198,97 @@ INSERT INTO site_faq (sira, soru, cevap, soru_en, cevap_en)
   ) WHERE NOT EXISTS (SELECT 1 FROM site_faq);
 UPDATE site_faq SET cevap = 'PenguLive''ı indirmek ücretsiz ve uygulamada reklam yok.', cevap_en = 'Downloading PenguLive is free and there are no ads in the app.'
   WHERE cevap = 'Hayır, PenguLive tamamen ücretsiz ve reklam yok.';
+
+-- 🤝 Yayıncı iş birliği: yayıncılar (davet edilen ya da başvuran), gönderilen mailler ve mail şablonları
+CREATE TABLE IF NOT EXISTS collab (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  at TEXT NOT NULL,
+  ad TEXT NOT NULL,
+  twitch TEXT NOT NULL DEFAULT '',
+  kick TEXT NOT NULL DEFAULT '',
+  mail TEXT NOT NULL,
+  durum TEXT NOT NULL DEFAULT 'yeni',
+  kaynak TEXT NOT NULL DEFAULT 'davet',
+  mesaj TEXT NOT NULL DEFAULT '',
+  notu TEXT NOT NULL DEFAULT '',
+  son_mail TEXT NOT NULL DEFAULT ''
+);
+CREATE TABLE IF NOT EXISTS collab_mails (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  collab_id INTEGER NOT NULL,
+  at TEXT NOT NULL,
+  sablon TEXT NOT NULL DEFAULT '',
+  konu TEXT NOT NULL,
+  metin TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS mail_templates (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  sira INTEGER NOT NULL DEFAULT 0,
+  ad TEXT NOT NULL,
+  konu TEXT NOT NULL,
+  metin TEXT NOT NULL
+);
+INSERT INTO mail_templates (sira, ad, konu, metin)
+  SELECT * FROM (VALUES
+  (1, 'Davet: iş birliği teklifi', 'PenguLive x {kanal} iş birliği', 'Merhaba {ad},
+
+Yayınlarını takip ediyoruz ve PenguLive olarak seninle iş birliği yapmak istiyoruz.
+
+PenguLive, Twitch ve Kick sohbetini tek ekranda toplayan, tek dokunuşla mod araçları ve telefondan yayın sunan bir uygulama.
+
+İş birliği yaparsak:
+- pengulive.com''daki yayıncı vitrinimizde yer alırsın
+- Sana özel bir QR kartı tasarlarsın, kaç kişinin senin QR''ınla geldiğini ayda bir rapor olarak gönderiyoruz
+- Yeni özellikleri herkesten önce denersin, önerilerin önceliklidir
+
+{ek_not}
+
+İlgilenirsen bu maile cevap yazman yeterli. Uygun bir zamanda kısaca konuşalım.
+
+Sevgiler,
+{imza}'),
+  (2, 'Takip: hatırlatma', 'PenguLive iş birliği hakkında', 'Merhaba {ad},
+
+Birkaç gün önce PenguLive iş birliği için sana yazmıştık. Gözünden kaçmış olabilir diye tekrar yazıyorum.
+
+Kısaca: vitrinde yer, sana özel QR kartı ve aylık rapor. Uygulamayı denemek istersen: pengulive.com
+
+Uygun değilsen de sorun değil, bir cevap yazarsan bir daha rahatsız etmeyiz.
+
+Sevgiler,
+{imza}'),
+  (3, 'Aylık rapor', '{ay} raporun: senin QR''ınla {qr_sayi} kişi geldi 🎉', 'Merhaba {ad},
+
+{ay} ayında PenguLive için yaptıkların:
+- Senin QR kodunla gelen kişi: {qr_sayi}
+
+{ek_not}
+
+QR kartını güncellemek ya da yeni bir tasarım yapmak istersen: pengulive.com/kit/
+
+Desteğin için teşekkürler!
+{imza}'),
+  (4, 'Başvuruya cevap: kabul', 'PenguLive iş birliği başvurun kabul edildi 🎉', 'Merhaba {ad},
+
+İş birliği başvurun için teşekkürler, seninle çalışmaktan mutluluk duyarız!
+
+Sıradaki adımlar:
+1. pengulive.com/kit/ adresinden kanal adını yazarak sana özel QR kartını oluştur
+2. Kartı OBS''e ekle (sayfada adım adım anlatıyor)
+3. Birkaç gün içinde vitrinimize ekliyoruz
+
+{ek_not}
+
+Sevgiler,
+{imza}'),
+  (5, 'Başvuruya cevap: şimdilik olmadı', 'PenguLive iş birliği başvurun hakkında', 'Merhaba {ad},
+
+İş birliği başvurun için çok teşekkürler. Şu an için yeni iş birliği alamıyoruz, ama bilgilerini sakladık; yer açıldığında ilk sana yazacağız.
+
+Bu arada PenguLive''ı kullanmaya devam edebilirsin, önerilerin her zaman başımızın üstünde.
+
+{ek_not}
+
+Sevgiler,
+{imza}')
+  ) WHERE NOT EXISTS (SELECT 1 FROM mail_templates);

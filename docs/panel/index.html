@@ -60,6 +60,28 @@
     .bar i { height: 8px; border-radius: 4px; background: var(--accent); display: block; }
     .bar .l { width: 110px; flex: none; } .bar .v { margin-left: auto; font-weight: 700; }
     #stRange button.pri { background: var(--accent); color: #032b28; }
+    .ctabs { margin-bottom: 12px; } .ctabs button { padding: 8px 12px; font-size: 14px; }
+    .hint { color: var(--muted); font-size: 13px; margin: 4px 0 10px; } .hint code { background: rgba(255,255,255,.08); padding: 1px 5px; border-radius: 5px; }
+    .tcards { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; }
+    .tcard { text-align: left; padding: 12px 14px; border-radius: 14px; border: 1px solid var(--line); background: rgba(0,0,0,.15); color: var(--text); cursor: pointer; font: inherit; }
+    .tcard:hover, .tcard.on { border-color: var(--accent); background: rgba(25,195,184,.1); }
+    .tcard b { display: block; font-size: 14px; } .tcard small { color: var(--muted); font-size: 12px; font-weight: 500; }
+    select { width: 100%; padding: 11px 12px; border-radius: 10px; border: 1px solid var(--line); background: rgba(0,0,0,.25); color: var(--text); font: inherit; }
+    select option { background: #0a2928; }
+    .mprev { white-space: pre-wrap; word-break: break-word; padding: 14px 16px; border-radius: 12px; border: 1px solid var(--line); background: #f8faf9; color: #1a2b2a; font-size: 14px; line-height: 1.6; max-height: 420px; overflow: auto; }
+    .mprev .mk { display: block; font-weight: 800; margin-bottom: 10px; padding-bottom: 8px; border-bottom: 1px solid #dfe7e6; }
+    .mprev mark { background: #ffe58a; border-radius: 4px; padding: 0 3px; }
+    .crow { padding: 12px; border-radius: 14px; border: 1px solid var(--line); background: rgba(0,0,0,.15); margin-bottom: 10px; }
+    .crow.basvuru { border-color: rgba(25,195,184,.6); } .crow.takip { border-color: rgba(251,191,36,.6); }
+    .crow .h { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; }
+    .crow .h b { font-size: 15px; } .crow .h small { color: var(--muted); }
+    .crow .m { margin: 8px 0; font-size: 14px; white-space: pre-wrap; color: var(--muted); }
+    .crow .acts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; } .crow .acts button { padding: 6px 10px; font-size: 13px; }
+    .crow select { width: auto; padding: 6px 8px; font-size: 13px; }
+    .crow textarea { min-height: 50px; font-size: 13px; margin-top: 6px; }
+    .pill2 { font-size: 11px; font-weight: 800; padding: 2px 8px; border-radius: 99px; background: rgba(255,255,255,.1); }
+    .pill2.y { background: rgba(251,191,36,.2); color: #fcd34d; } .pill2.g { background: rgba(34,197,94,.2); color: #86efac; } .pill2.b { background: rgba(25,195,184,.2); color: #7ee8df; }
+    .hist { margin-top: 8px; font-size: 13px; } .hist div { padding: 6px 8px; border-left: 3px solid var(--accent); margin: 4px 0; background: rgba(0,0,0,.15); }
     .hidden { display: none !important; }
     .badge { background: var(--red); color: #fff; font-size: 12px; font-weight: 800; padding: 1px 8px; border-radius: 99px; margin-left: 6px; vertical-align: middle; }
     .m-item { padding: 12px; border-radius: 14px; border: 1px solid var(--line); background: rgba(0,0,0,.15); margin-bottom: 10px; }
@@ -145,6 +167,56 @@
         </div>
         <div id="msgs"></div>
         <div class="msg" id="msgMsg"></div>
+      </div>
+
+      <!-- Yayıncı iş birliği -->
+      <div class="box" id="colBox">
+        <div class="row" style="justify-content:space-between;margin-bottom:10px">
+          <h2 style="margin:0">🤝 Yayıncı iş birliği<span class="badge hidden" id="colNew"></span></h2>
+          <small style="color:var(--muted)" id="colDay"></small>
+        </div>
+        <div class="row ctabs" id="colTabs"><button data-t="mail" class="pri">✉️ Mail gönder</button><button data-t="list">📋 Yayıncılar <span id="colCount"></span></button><button data-t="tpl">🧩 Şablonlar</button></div>
+
+        <div id="colMail" class="cpane">
+          <p class="hint">Bir şablona tıkla, boşlukları doldur, altta mailin son halini gör ve gönder.</p>
+          <div class="tcards" id="tCards"></div>
+          <div id="cEd" class="hidden">
+            <h3 style="font-size:16px;margin:16px 0 4px" id="cEdTitle"></h3>
+            <label>Kime</label>
+            <select id="cWho"></select>
+            <div class="grid2">
+              <div><label for="cAdI">Yayıncının adı *</label><input id="cAdI" maxlength="60" placeholder="ör. Feyza" /></div>
+              <div><label for="cMailI">E-posta *</label><input id="cMailI" maxlength="120" placeholder="ornek@gmail.com" /></div>
+              <div><label for="cTwI">Twitch kanalı</label><input id="cTwI" maxlength="30" placeholder="feyzask" /></div>
+              <div><label for="cKkI">Kick kanalı</label><input id="cKkI" maxlength="30" placeholder="feyzaskk" /></div>
+            </div>
+            <div id="cBlanks"></div>
+            <label for="cKonu">Konu</label><input id="cKonu" maxlength="160" />
+            <label>Önizleme <small style="color:var(--muted)">(boşluklar sarı görünür)</small> <button id="cEditBtn" type="button" style="padding:4px 10px;font-size:12px;margin-left:6px">✏️ Metni elle düzenle</button></label>
+            <div class="mprev" id="cPrev"></div>
+            <textarea id="cText" class="hidden" style="min-height:260px"></textarea>
+            <p class="hint">Mailin altına kendiliğinden "PenguLive · pengulive.com" ve "bir daha mail almak istemiyorsan…" satırı eklenir. Cevaplar destek@pengulive.com'a (Gmail'ine) gelir.</p>
+            <div class="row"><button class="pri" id="cSend">📨 Gönder</button><button id="cCancel">Vazgeç</button></div>
+          </div>
+        </div>
+
+        <div id="colList" class="cpane hidden">
+          <div class="row" id="colFilter" style="margin-bottom:10px"><button data-f="" class="pri">Tümü</button><button data-f="basvuru">📝 Başvurular</button><button data-f="takip">⏰ Takip zamanı</button><button data-f="basladi">✅ İş birliği</button></div>
+          <div id="colRows"></div>
+        </div>
+
+        <div id="colTpl" class="cpane hidden">
+          <p class="hint">Boşlukları süslü parantezle yaz: <code>{ad}</code> <code>{kanal}</code> <code>{qr_sayi}</code> <code>{ay}</code> <code>{imza}</code> kendiliğinden dolar. İstediğin yeni boşluğu da yazabilirsin, ör. <code>{teklif}</code>; mail yazarken sorulur. <code>{ek_not}</code> boş bırakılırsa satırı silinir.</p>
+          <div id="tplRows"></div>
+          <button class="pri" id="tplAdd" style="margin-top:10px">＋ Yeni şablon</button>
+          <div id="tplEd" class="hidden" style="margin-top:12px">
+            <label for="tplAd">Şablon adı</label><input id="tplAd" maxlength="60" placeholder="ör. Davet: kısa" />
+            <label for="tplKonu">Konu</label><input id="tplKonu" maxlength="160" />
+            <label for="tplMetin">Metin</label><textarea id="tplMetin" style="min-height:240px"></textarea>
+            <div class="row" style="margin-top:10px"><button class="pri" id="tplSave">Kaydet</button><button id="tplCancel">Vazgeç</button></div>
+          </div>
+        </div>
+        <div class="msg" id="colMsg"></div>
       </div>
 
       <!-- Mağaza durumu -->
@@ -336,6 +408,7 @@
         renderStores();
         renderNews();
         renderFaq();
+        loadCollab();
         loadMsgs();
         return fetch('/api/site_status', { method: 'POST', headers: { 'x-nocache': '1' }, body: '{}' }).then(function (r) { return r.json(); }).then(function (st) {
           renderImgs(st.images || {});
@@ -526,6 +599,157 @@
         .catch(function (e) { say($('fqMsg'), e.message); }).then(function () { $('fqSave').disabled = false; });
     };
 
+    // ---- 🤝 Yayıncı iş birliği ----
+    var col = { list: [], tpl: [], bugun: 0, sinir: 20 }, colTpl = null, colQr = { ay: 0, otuz: 0 }, colManual = false, colFilter = '';
+    var DUR = { yeni: 'Yeni', basvuru: '📝 Başvurdu', davet: '✉️ Davet gönderildi', cevap: '💬 Cevap geldi', gorusuluyor: '🤝 Görüşülüyor', basladi: '✅ İş birliği başladı', olmadi: '❌ Olmadı', istemiyor: '🚫 Mail istemiyor' };
+    var AYLAR = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
+    var AUTO = ['ad', 'kanal', 'qr_sayi', 'ay', 'imza'];
+    var LABEL = { ek_not: 'Ek not (isteğe bağlı, boş kalırsa satır silinir)' };
+    function takip(x) { return x.durum === 'davet' && x.son_mail && Date.now() - Date.parse(x.son_mail) > 5 * 86400000; }
+    function loadCollab() {
+      return api('collab_list').then(function (d) { col = d; renderCollab(); }).catch(function (e) { say($('colMsg'), e.message); });
+    }
+    function renderCollab() {
+      var nb = col.list.filter(function (x) { return x.durum === 'basvuru'; }).length, tk = col.list.filter(takip).length;
+      $('colNew').textContent = nb + ' başvuru'; $('colNew').classList.toggle('hidden', !nb);
+      $('colDay').textContent = 'Bugün gönderilen: ' + col.bugun + ' / ' + col.sinir;
+      $('colCount').textContent = col.list.length ? '(' + col.list.length + (tk ? ' · ⏰' + tk : '') + ')' : '';
+      $('tCards').innerHTML = col.tpl.map(function (t) { return '<button type="button" class="tcard' + (colTpl && colTpl.id === t.id ? ' on' : '') + '" data-id="' + t.id + '"><b>' + esc(t.ad) + '</b><small>' + esc(t.konu) + '</small></button>'; }).join('') || '<p class="hint">Henüz şablon yok. 🧩 Şablonlar sekmesinden ekle.</p>';
+      var keep = $('cWho').value;
+      $('cWho').innerHTML = '<option value="">➕ Yeni kişi</option>' + col.list.map(function (x) { return '<option value="' + x.id + '">' + esc(x.ad) + ' · ' + esc(x.mail) + (x.durum === 'istemiyor' ? ' (mail istemiyor)' : '') + '</option>'; }).join('');
+      $('cWho').value = keep;
+      renderColRows(); renderTpl();
+    }
+    $('colTabs').onclick = function (e) {
+      var b = e.target.closest('button'); if (!b) return;
+      [].forEach.call($('colTabs').children, function (x) { x.className = x === b ? 'pri' : ''; });
+      $('colMail').classList.toggle('hidden', b.dataset.t !== 'mail'); $('colList').classList.toggle('hidden', b.dataset.t !== 'list'); $('colTpl').classList.toggle('hidden', b.dataset.t !== 'tpl');
+    };
+    function showTab(t) { $('colTabs').querySelector('[data-t="' + t + '"]').click(); }
+    // Şablon seç → boşluk doldurma
+    function blanksOf(t) { var s = (t.konu + '\n' + t.metin).match(/\{[a-z_0-9]+\}/g) || []; return s.map(function (x) { return x.slice(1, -1); }).filter(function (x, i, a) { return a.indexOf(x) === i; }); }
+    function openTpl(t, person) {
+      colTpl = t; colManual = false; $('cText').classList.add('hidden'); $('cPrev').classList.remove('hidden'); $('cEditBtn').textContent = '✏️ Metni elle düzenle';
+      $('cEd').classList.remove('hidden'); $('cEdTitle').textContent = '✉️ ' + t.ad;
+      $('cKonu').value = t.konu;
+      var extra = blanksOf(t).filter(function (b) { return AUTO.indexOf(b) < 0; });
+      if (blanksOf(t).indexOf('imza') >= 0) extra.unshift('imza');
+      $('cBlanks').innerHTML = extra.map(function (b) {
+        var lab = b === 'imza' ? 'İmza' : (LABEL[b] || (b.charAt(0).toUpperCase() + b.slice(1).replace(/_/g, ' ')));
+        var big = b === 'ek_not' || b === 'imza';
+        var def = b === 'imza' ? (localStorage.getItem('plImza') || 'PenguLive Ekibi') : '';
+        return '<label>' + esc(lab) + '</label>' + (big ? '<textarea data-b="' + b + '" style="min-height:60px">' + esc(def) + '</textarea>' : '<input data-b="' + b + '" value="' + esc(def) + '" />');
+      }).join('');
+      renderCollab();
+      $('cWho').value = person ? String(person.id) : '';
+      fillWho(person); $('cEd').scrollIntoView({ behavior: 'smooth' });
+    }
+    function fillWho(p) {
+      $('cAdI').value = p ? p.ad : ''; $('cMailI').value = p ? p.mail : ''; $('cTwI').value = p ? p.twitch : ''; $('cKkI').value = p ? p.kick : '';
+      loadQr(); preview();
+    }
+    function loadQr() {
+      colQr = { ay: 0, otuz: 0 };
+      if (!colTpl || blanksOf(colTpl).indexOf('qr_sayi') < 0) return;
+      api('collab_stats', { p_twitch: $('cTwI').value, p_kick: $('cKkI').value }).then(function (r) { colQr = r; preview(); }).catch(function () {});
+    }
+    function values() {
+      var v = { ad: $('cAdI').value.trim(), kanal: $('cTwI').value.trim() || $('cKkI').value.trim(), qr_sayi: String(colQr.ay), ay: AYLAR[new Date().getMonth()] };
+      [].forEach.call($('cBlanks').querySelectorAll('[data-b]'), function (el) { v[el.dataset.b] = el.value.trim(); });
+      return v;
+    }
+    function fill(text, v, mark) {
+      text = text.replace(/^[ \t]*\{ek_not\}[ \t]*\n?/m, v.ek_not ? '{ek_not}\n' : '');
+      return text.replace(/\{([a-z_0-9]+)\}/g, function (m, k) {
+        var val = v[k];
+        if (mark) return val ? '<mark>' + esc(val) + '</mark>' : '<mark>{' + k + '}</mark>';
+        return val || m;
+      });
+    }
+    function preview() {
+      if (!colTpl || colManual) return;
+      var v = values();
+      $('cPrev').innerHTML = '<span class="mk">Konu: ' + fill(esc($('cKonu').value), v, true) + '</span>' + fill(esc(colTpl.metin), v, true).replace(/\n{3,}/g, '\n\n');
+    }
+    $('tCards').onclick = function (e) { var b = e.target.closest('.tcard'); if (!b) return; var t = col.tpl.filter(function (x) { return x.id === Number(b.dataset.id); })[0]; var p = col.list.filter(function (x) { return x.id === Number($('cWho').value); })[0]; openTpl(t, p); };
+    $('cWho').onchange = function () { fillWho(col.list.filter(function (x) { return x.id === Number($('cWho').value); })[0]); };
+    ['cAdI', 'cMailI', 'cKonu'].forEach(function (id) { $(id).oninput = preview; });
+    $('cTwI').oninput = $('cKkI').oninput = function () { preview(); clearTimeout(window.__qrT); window.__qrT = setTimeout(loadQr, 600); };
+    $('cBlanks').oninput = function (e) { if (e.target.dataset.b === 'imza') try { localStorage.setItem('plImza', e.target.value); } catch (x) {} preview(); };
+    $('cEditBtn').onclick = function () {
+      if (!colTpl) return;
+      if (!colManual) { $('cText').value = fill(colTpl.metin, values(), false).replace(/\n{3,}/g, '\n\n'); colManual = true; $('cPrev').classList.add('hidden'); $('cText').classList.remove('hidden'); $('cEditBtn').textContent = '↩ Şablona dön'; }
+      else { colManual = false; $('cText').classList.add('hidden'); $('cPrev').classList.remove('hidden'); $('cEditBtn').textContent = '✏️ Metni elle düzenle'; preview(); }
+    };
+    $('cCancel').onclick = function () { $('cEd').classList.add('hidden'); colTpl = null; renderCollab(); };
+    $('cSend').onclick = function () {
+      var v = values(), konu = fill($('cKonu').value, v, false), metin = colManual ? $('cText').value : fill(colTpl.metin, v, false).replace(/\n{3,}/g, '\n\n');
+      var mail = $('cMailI').value.trim();
+      if (!$('cAdI').value.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(mail)) return say($('colMsg'), 'Yayıncının adını ve e-postasını doğru yaz.');
+      var miss = (konu + metin).match(/\{[a-z_0-9]+\}/); if (miss) return say($('colMsg'), 'Doldurulmamış boşluk var: ' + miss[0]);
+      if (!confirm(mail + ' adresine "' + konu + '" konulu mail gönderilsin mi?')) return;
+      $('cSend').disabled = true; say($('colMsg'), 'Gönderiliyor…', true);
+      api('collab_send', { p_id: Number($('cWho').value) || 0, p_ad: $('cAdI').value, p_mail: mail, p_twitch: $('cTwI').value, p_kick: $('cKkI').value, p_sablon: colTpl.ad, p_konu: konu, p_metin: metin })
+        .then(function () { say($('colMsg'), 'Mail gönderildi ✓ ' + mail, true); $('cEd').classList.add('hidden'); colTpl = null; return loadCollab(); })
+        .catch(function (e) { say($('colMsg'), e.message); }).then(function () { $('cSend').disabled = false; });
+    };
+    // Yayıncı listesi
+    function renderColRows() {
+      var l = col.list.filter(function (x) { return !colFilter || (colFilter === 'takip' ? takip(x) : x.durum === colFilter); });
+      var inVitrin = function (x) { return (state.streamers || []).some(function (s) { return (x.twitch && s.twitch === x.twitch) || (x.kick && s.kick === x.kick); }); };
+      $('colRows').innerHTML = l.length ? l.map(function (x) {
+        var tk = takip(x), cls = x.durum === 'basvuru' ? ' basvuru' : tk ? ' takip' : '';
+        var opts = Object.keys(DUR).map(function (k) { return '<option value="' + k + '"' + (k === x.durum ? ' selected' : '') + '>' + DUR[k] + '</option>'; }).join('');
+        return '<div class="crow' + cls + '" data-id="' + x.id + '"><div class="h"><b>' + esc(x.ad) + '</b>' +
+          (x.twitch ? '<span class="tag tw">Twitch: ' + esc(x.twitch) + '</span>' : '') + (x.kick ? '<span class="tag kk">Kick: ' + esc(x.kick) + '</span>' : '') +
+          '<small>' + esc(x.mail) + '</small><span class="pill2' + (x.kaynak === 'basvuru' ? ' b">Başvuru' : '">Davet') + '</span>' + (tk ? '<span class="pill2 y">⏰ Takip zamanı</span>' : '') + (inVitrin(x) ? '<span class="pill2 g">Vitrinde</span>' : '') + '</div>' +
+          (x.mesaj ? '<div class="m">💬 ' + esc(x.mesaj) + '</div>' : '') +
+          '<div class="h" style="margin-top:8px"><select data-a="durum">' + opts + '</select><small>' + (x.son_mail ? 'Son mail: ' + new Date(x.son_mail).toLocaleDateString('tr-TR') + ' · ' + x.mail_sayi + ' mail' : 'Henüz mail gitmedi') + '</small></div>' +
+          '<textarea data-a="not" placeholder="Not (ör. pazartesi ara)">' + esc(x.notu) + '</textarea>' +
+          '<div class="acts"><button data-a="mail" class="pri">✉️ Mail yaz</button><button data-a="rapor">📊 Rapor gönder</button>' + (inVitrin(x) ? '' : '<button data-a="vitrin">➕ Vitrine ekle</button>') +
+          '<button data-a="gecmis">📜 Geçmiş</button><button class="red" data-a="sil">🗑️</button></div><div class="hist hidden"></div></div>';
+      }).join('') : '<p class="hint">' + (col.list.length ? 'Bu filtrede kimse yok.' : 'Henüz kimse yok. ✉️ Mail gönder sekmesinden ilk daveti gönder; sitedeki başvurular da buraya düşer.') + '</p>';
+    }
+    $('colFilter').onclick = function (e) { var b = e.target.closest('button'); if (!b) return; colFilter = b.dataset.f; [].forEach.call($('colFilter').children, function (x) { x.className = x === b ? 'pri' : ''; }); renderColRows(); };
+    $('colRows').onchange = function (e) {
+      var row = e.target.closest('.crow'); if (!row || e.target.dataset.a !== 'durum') return;
+      api('collab_set', { p_id: Number(row.dataset.id), p_durum: e.target.value }).then(function () { say($('colMsg'), 'Durum güncellendi ✓', true); return loadCollab(); }).catch(function (x) { say($('colMsg'), x.message); });
+    };
+    $('colRows').addEventListener('focusout', function (e) {
+      var row = e.target.closest('.crow'); if (!row || e.target.dataset.a !== 'not') return;
+      var x = col.list.filter(function (c) { return c.id === Number(row.dataset.id); })[0]; if (!x || x.notu === e.target.value) return;
+      x.notu = e.target.value; api('collab_set', { p_id: x.id, p_not: e.target.value }).then(function () { say($('colMsg'), 'Not kaydedildi ✓', true); }).catch(function (y) { say($('colMsg'), y.message); });
+    });
+    $('colRows').onclick = function (e) {
+      var b = e.target.closest('button'); if (!b) return;
+      var row = b.closest('.crow'), x = col.list.filter(function (c) { return c.id === Number(row.dataset.id); })[0];
+      var byName = function (re) { return col.tpl.filter(function (t) { return re.test(t.ad); })[0] || col.tpl[0]; };
+      if (b.dataset.a === 'mail') { showTab('mail'); return openTpl(x.durum === 'basvuru' ? byName(/kabul/i) : x.durum === 'davet' ? byName(/takip/i) : byName(/davet/i), x); }
+      if (b.dataset.a === 'rapor') { showTab('mail'); return openTpl(byName(/rapor/i), x); }
+      if (b.dataset.a === 'vitrin') { openEditor(null); $('fAd').value = x.ad; $('fTw').value = x.twitch; $('fKk').value = x.kick; return; }
+      if (b.dataset.a === 'gecmis') {
+        var h = row.querySelector('.hist'); if (!h.classList.contains('hidden')) return h.classList.add('hidden');
+        api('collab_mails', { p_id: x.id }).then(function (l) { h.innerHTML = l.length ? l.map(function (m) { return '<div><b>' + esc(m.konu) + '</b><br><small>' + new Date(m.at).toLocaleString('tr-TR') + ' · ' + esc(m.sablon) + '</small></div>'; }).join('') : 'Henüz mail yok.'; h.classList.remove('hidden'); });
+        return;
+      }
+      if (b.dataset.a === 'sil' && confirm(x.ad + ' listeden silinsin mi? (gönderilen mail kayıtları da silinir)')) api('collab_delete', { p_id: x.id }).then(loadCollab).catch(function (y) { say($('colMsg'), y.message); });
+    };
+    // Şablon yönetimi
+    var tplEdit = 0;
+    function renderTpl() {
+      $('tplRows').innerHTML = col.tpl.map(function (t) { return '<div class="n-row"><div class="info"><b>' + esc(t.ad) + '</b><br><small>' + esc(t.konu) + '</small></div><div class="acts"><button data-a="edit" data-id="' + t.id + '">✏️</button><button class="red" data-a="del" data-id="' + t.id + '">🗑️</button></div></div>'; }).join('');
+    }
+    $('tplAdd').onclick = function () { tplEdit = 0; $('tplAd').value = ''; $('tplKonu').value = ''; $('tplMetin').value = 'Merhaba {ad},\n\n\n\nSevgiler,\n{imza}'; $('tplEd').classList.remove('hidden'); $('tplAd').focus(); };
+    $('tplCancel').onclick = function () { $('tplEd').classList.add('hidden'); };
+    $('tplRows').onclick = function (e) {
+      var b = e.target.closest('button'); if (!b) return; var t = col.tpl.filter(function (x) { return x.id === Number(b.dataset.id); })[0];
+      if (b.dataset.a === 'edit') { tplEdit = t.id; $('tplAd').value = t.ad; $('tplKonu').value = t.konu; $('tplMetin').value = t.metin; $('tplEd').classList.remove('hidden'); return; }
+      if (confirm('"' + t.ad + '" şablonu silinsin mi?')) api('tpl_delete', { p_id: t.id }).then(loadCollab).catch(function (x) { say($('colMsg'), x.message); });
+    };
+    $('tplSave').onclick = function () {
+      api('tpl_save', { p_id: tplEdit, p_ad: $('tplAd').value, p_konu: $('tplKonu').value, p_metin: $('tplMetin').value })
+        .then(function () { $('tplEd').classList.add('hidden'); say($('colMsg'), 'Şablon kaydedildi ✓', true); return loadCollab(); }).catch(function (x) { say($('colMsg'), x.message); });
+    };
     // ---- Tanıtım videosu ----
     $('vSave').onclick = function () {
       if (!$('vUrl').value.trim()) return say($('vMsg'), 'YouTube linkini yapıştır.');

@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Yayıncı iş birliği · PenguLive</title>
+  <meta name="description" content="PenguLive ile iş birliği yap: vitrinde yer, sana özel QR kartı ve aylık rapor." />
+  <meta name="theme-color" content="#071c1b" />
+  <script>try { if (localStorage.getItem('plTheme') === 'light') document.documentElement.dataset.theme = 'light'; } catch (e) {}</script>
+  <script src="/i18n.js"></script>
+  <link rel="icon" href="/media/icon.png" />
+  <link rel="canonical" href="https://pengulive.com/isbirligi/" />
+  <meta property="og:title" content="Yayıncı iş birliği · PenguLive" />
+  <meta property="og:description" content="PenguLive ile iş birliği yap: vitrinde yer, sana özel QR kartı ve aylık rapor." />
+  <meta property="og:url" content="https://pengulive.com/isbirligi/" />
+  <meta property="og:image" content="https://pengulive.com/media/og.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Caveat:wght@600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/ortak.css" />
+  <style>
+.perks { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+@media (max-width: 960px) { .perks { grid-template-columns: 1fr 1fr; } } @media (max-width: 520px) { .perks { grid-template-columns: 1fr; } }
+.perk { padding: 20px; border-radius: 18px; border: 1px solid var(--line); background: var(--card); }
+.perk b { display: block; font-size: 17px; margin: 8px 0 6px; } .perk p { margin: 0; color: var(--muted); font-size: 15px; }
+.perk .i { font-size: 28px; }
+.how { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-top: 14px; counter-reset: s; }
+@media (max-width: 860px) { .how { grid-template-columns: 1fr 1fr; } } @media (max-width: 520px) { .how { grid-template-columns: 1fr; } }
+.how div { padding: 16px; border-radius: 16px; border: 1px dashed var(--line); }
+.how div::before { counter-increment: s; content: counter(s); display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 10px; background: rgba(25,195,184,.15); color: var(--accent); font-weight: 900; margin-bottom: 8px; }
+.how b { display: block; } .how p { margin: 4px 0 0; color: var(--muted); font-size: 14px; }
+.sec2 { margin-top: 34px; } .sec2 h2 { margin-bottom: 14px; }
+.ap { max-width: 760px; }
+label { display: block; font-size: 14px; font-weight: 600; color: var(--muted); margin: 14px 0 6px; }
+input, textarea { width: 100%; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--line); background: rgba(0,0,0,.25); color: var(--text); font: inherit; }
+:root[data-theme="light"] input, :root[data-theme="light"] textarea { background: #fff; }
+textarea { min-height: 110px; resize: vertical; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; } @media (max-width: 520px) { .two { grid-template-columns: 1fr; } }
+.hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+.msg { margin-top: 12px; min-height: 22px; font-weight: 600; } .msg.ok { color: #86efac; } .msg.err { color: #fca5a5; }
+.small { color: var(--muted); font-size: 13px; margin: 12px 0 0; }
+.done { text-align: center; padding: 26px 10px; } .done b { font-size: 46px; display: block; }
+</style>
+</head>
+<body>
+  <nav class="top">
+    <div class="wrap">
+      <a class="brand" href="/"><img src="/media/icon.png" alt="" /><span>PenguLive</span></a>
+      <div class="links" id="navLinks"><a href="/#ozellikler">Özellikler</a><a href="/rehber/">Rehber</a><a href="/yenilikler/">Yenilikler</a><a href="/#yayincilar">Yayıncılar</a><a href="/iletisim/">İletişim</a></div>
+      <a class="nav-admin" id="navAdmin" href="/panel/" title="Sadece bu cihazda görünür">⚙️<span class="t"> Panel</span></a>
+      <a class="nav-cta" href="/#indir">Ücretsiz indir</a>
+      <button class="theme-btn" id="themeBtn" type="button" aria-label="Açık / koyu tema">🌙</button>
+      <button class="burger" id="burger" aria-label="Menü">☰</button>
+    </div>
+  </nav>
+  <header class="page-head">
+    <div class="glow g1"></div><div class="glow g2"></div>
+    <div class="wrap"><div class="kicker">Yayıncılar için</div><h1>PenguLive iş birliği</h1><p class="sub">Vitrinde yer al, sana özel QR kartını yayınına ekle, her ay kaç kişinin seninle geldiğini gör.</p></div>
+  </header>
+  <main>
+    <div class="wrap">
+      <div class="perks">
+        <div class="perk"><span class="i">🎙️</span><b>Vitrinde yer</b><p>pengulive.com'daki yayıncılarımız arasında fotoğrafın ve kanalınla yer alırsın; yayındayken "CANLI" yazısıyla öne çıkarsın.</p></div>
+        <div class="perk"><span class="i">📱</span><b>Sana özel QR kartı</b><p>Kendi renklerinle QR kartını tasarlarsın, yayınına eklersin. Kartın sana özel sayılır.</p></div>
+        <div class="perk"><span class="i">📊</span><b>Aylık rapor</b><p>Her ay, senin QR'ınla kaç kişinin geldiğini mail olarak gönderiyoruz.</p></div>
+        <div class="perk"><span class="i">🚀</span><b>Önce sen dene</b><p>Yeni özellikleri herkesten önce denersin; önerilerin önceliklidir.</p></div>
+      </div>
+
+      <div class="sec2">
+        <h2>Nasıl işliyor?</h2>
+        <div class="how">
+          <div><b>Başvur</b><p>Aşağıdaki formu doldur.</p></div>
+          <div><b>Sana yazalım</b><p>Başvurunu inceleyip mail ile dönüyoruz.</p></div>
+          <div><b>QR kartını oluştur</b><p>Yayıncı kitinde kanal adınla kendi kartını tasarla, OBS'e ekle.</p></div>
+          <div><b>Vitrine gir</b><p>Seni yayıncılarımız arasına ekliyoruz.</p></div>
+        </div>
+      </div>
+
+      <div class="sec2 ap">
+        <form class="box" id="aForm" novalidate>
+          <h2>📝 İş birliği başvurusu</h2>
+          <div class="two">
+            <div><label for="aAd">Adın ya da yayıncı adın *</label><input id="aAd" maxlength="60" placeholder="ör. feyzask" /></div>
+            <div><label for="aMail">E-posta adresin *</label><input id="aMail" type="email" maxlength="120" inputmode="email" autocomplete="email" placeholder="ornek@gmail.com" /></div>
+            <div><label for="aTw">Twitch kanalın</label><input id="aTw" maxlength="30" placeholder="ör. feyzask" /></div>
+            <div><label for="aKk">Kick kanalın</label><input id="aKk" maxlength="30" placeholder="ör. feyzaskk" /></div>
+          </div>
+          <label for="aMsg">Kendinden biraz bahset (isteğe bağlı)</label>
+          <textarea id="aMsg" maxlength="1500" placeholder="Ne yayınlıyorsun, ne sıklıkla, PenguLive'ı kullanıyor musun…"></textarea>
+          <div class="hp" aria-hidden="true"><label for="aWeb">Web siten</label><input id="aWeb" tabindex="-1" autocomplete="off" /></div>
+          <div style="margin-top:16px"><button class="btn primary" id="aBtn" type="submit">Başvur</button></div>
+          <div class="msg" id="aOut"></div>
+          <p class="small">Başvurular tek tek incelenir; vitrine eklemeyi biz yapıyoruz. Bilgilerini sadece sana dönmek ve iş birliği için kullanırız. <a href="/gizlilik/" style="color:var(--accent)">Gizlilik</a></p>
+        </form>
+      </div>
+    </div>
+  </main>
+  <footer>
+    <div class="wrap">
+      <div class="foot">
+        <a class="brand" href="/"><img src="/media/icon.png" alt="" />PenguLive</a>
+        <a href="/rehber/">Rehber</a><a href="/yenilikler/">Yenilikler</a><a href="/kit/">Yayıncı kiti</a><a href="/isbirligi/">İş birliği</a><a href="/durum/">Sistem durumu</a><a href="/iletisim/">İletişim</a><a href="/gizlilik/">Gizlilik</a><a href="/cocuk-guvenligi/">Çocuk güvenliği</a>
+      </div>
+      <div class="legal">© 2026 PenguLive · Twitch, Twitch Interactive Inc.'in; Kick, Kick Streaming Pty Ltd'nin markasıdır. PenguLive bu şirketlerle bağlantılı değildir.</div>
+    </div>
+  </footer>
+  <script>window.PLI18N && PLI18N.run();</script>
+  <script src="/ortak.js"></script>
+  <script>
+(function () {
+  var T0 = Date.now(), f = document.getElementById('aForm'), out = document.getElementById('aOut'), btn = document.getElementById('aBtn');
+  var $ = function (id) { return document.getElementById(id); };
+  function say(t, ok) { out.textContent = t; out.className = 'msg ' + (ok ? 'ok' : 'err'); }
+  f.onsubmit = function (e) {
+    e.preventDefault();
+    var ad = $('aAd').value.trim(), mail = $('aMail').value.trim(), tw = $('aTw').value.trim().replace(/^@/, ''), kk = $('aKk').value.trim().replace(/^@/, '');
+    if (!ad) return say('Adını yaz.');
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(mail)) return say('E-posta adresi hatalı görünüyor.');
+    if (!tw && !kk) return say('Twitch ya da Kick kanal adını yaz.');
+    btn.disabled = true; say('Gönderiliyor…', true);
+    fetch('/api/collab_apply', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ p_ad: ad, p_mail: mail, p_twitch: tw, p_kick: kk, p_mesaj: $('aMsg').value, p_web: $('aWeb').value, p_t: Date.now() - T0 }) })
+      .then(function (r) { return r.json().catch(function () { return null; }).then(function (b) { if (!r.ok) throw new Error(r.status === 429 ? 'Çok fazla deneme yaptın, biraz sonra tekrar dene.' : ((b && b.message) || 'Gönderilemedi, biraz sonra tekrar dene.')); }); })
+      .then(function () { f.innerHTML = '<div class="done"><b>🎉</b><h2>Başvurun geldi, teşekkürler!</h2><p style="color:var(--muted)">İnceleyip en kısa sürede mail ile dönüyoruz.</p><a class="btn" href="/kit/">🎨 Bu arada QR kartını tasarla</a></div>'; })
+      .catch(function (err) { say(err.message); btn.disabled = false; });
+  };
+})();
+</script>
+</body>
+</html>

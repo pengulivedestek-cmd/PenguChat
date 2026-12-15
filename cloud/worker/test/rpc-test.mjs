@@ -127,7 +127,7 @@ await rpc('site_message_set',{p_password:PW,p_id:mm.id,p_okundu:true}); r=await 
 ok((await rpc('site_message_reply',{p_password:'x',p_id:mm.id,p_metin:'Merhaba'})).s>=400,'reply deny');
 if (!REMOTE) {
   r=await rpc('site_message_reply',{p_password:PW,p_id:mm.id,p_metin:'Merhaba Ali, teşekkürler!'}); if(r.s!==200)console.log(r); ok(r.s===200,'site_message_reply');
-  const ml=ENV.MAIL_TEST.at(-1); ok(ml&&ml.to==='ali@ornek.com'&&ml.text.includes('teşekkürler')&&ml.raw.includes('From: "PenguLive Destek" <pengulive.destek@gmail.com>')&&!/\r\n\r\n.*[\u0080-\uffff]/.test(ml.raw),'reply mail içeriği');
+  const ml=ENV.MAIL_TEST.at(-1); ok(ml&&ml.to==='ali@ornek.com'&&ml.text.includes('teşekkürler')&&ml.raw.includes('From: "PenguLive" <pengulive.destek@gmail.com>')&&!/\r\n\r\n.*[\u0080-\uffff]/.test(ml.raw),'reply mail içeriği');
   r=await rpc('site_messages',{p_password:PW}); ok(r.b.find(x=>x.id===mm.id).cevap==='Merhaba Ali, teşekkürler!','cevap kaydedildi');
   ok((await rpc('site_message_reply',{p_password:PW,p_id:mm.id,p_metin:'ikinci cevap'})).s===400,'ikinci cevap engellendi');
 }
@@ -175,5 +175,35 @@ await rpc('site_delete_faq',{p_password:PW,p_id:fq.id}); r=await rpc('site_admin
 r=await rpc('site_health'); ok(r.s===200&&r.b.server==='ok'&&'twitch' in r.b&&'downloads' in r.b,'site_health');
 ok((await rpc('site_avatar',{p_twitch:'bad name!'})).s===400,'avatar hatalı ad');
 r=await rpc('site_avatar',{p_twitch:'feyzask'}); ok(r.s===200&&typeof r.b==='string','site_avatar');
+// Yayıncı iş birliği
+{
+  ok((await rpc('collab_list',{p_password:'x'})).s>=400,'collab deny');
+  r=await rpc('collab_list',{p_password:PW}); ok(r.s===200&&r.b.tpl.length>=5&&r.b.sinir===20,'collab_list + şablonlar');
+  const CM='yayinci'+Date.now()+'@ornek.com';
+  ok((await rpc('collab_apply',{p_ad:'',p_mail:CM,p_twitch:'abc'})).s===400,'başvuru ad boş');
+  ok((await rpc('collab_apply',{p_ad:'Ali',p_mail:'kotu',p_twitch:'abc'})).s===400,'başvuru mail hatalı');
+  ok((await rpc('collab_apply',{p_ad:'Ali',p_mail:CM,p_twitch:'',p_kick:''})).s===400,'başvuru kanal yok');
+  ok((await rpc('collab_apply',{p_ad:'Bot',p_mail:'b'+CM,p_twitch:'abc',p_t:200})).s===200,'başvuru bot (hızlı)');
+  ok((await rpc('collab_apply',{p_ad:'Ali Yayinci',p_mail:CM,p_twitch:'aliyayinci',p_mesaj:'Merhaba'})).s===200,'collab_apply');
+  r=await rpc('collab_list',{p_password:PW}); const cc=r.b.list.find(x=>x.mail===CM); ok(cc&&cc.durum==='basvuru'&&cc.kaynak==='basvuru'&&!r.b.list.some(x=>x.mail==='b'+CM),'başvuru listede');
+  ok((await rpc('collab_set',{p_password:PW,p_id:cc.id,p_durum:'gorusuluyor',p_not:'pazartesi ara'})).s===200,'collab_set');
+  ok((await rpc('collab_set',{p_password:PW,p_id:cc.id,p_durum:'kotu'})).s===400,'collab_set kötü durum');
+  r=await rpc('collab_stats',{p_password:PW,p_twitch:'feyzask'}); ok(r.s===200&&typeof r.b.ay==='number','collab_stats');
+  ok((await rpc('collab_send',{p_password:PW,p_mail:CM,p_konu:'Merhaba {ad}',p_metin:'Bu bir deneme metni'})).s===400,'doldurulmamış boşluk');
+  if (!REMOTE) {
+    r=await rpc('collab_send',{p_password:PW,p_ad:'Veli',p_twitch:'veli',p_mail:'veli'+CM,p_sablon:'Davet: iş birliği teklifi',p_konu:'PenguLive x veli',p_metin:'Merhaba Veli, iş birliği yapalım.'}); ok(r.s===200,'collab_send davet');
+    const ml=ENV.MAIL_TEST.at(-1); ok(ml.to==='veli'+CM&&ml.raw.includes('Reply-To: <destek@pengulive.com>')&&ml.text.includes('istemiyorum'),'davet maili + cevap adresi + çıkış satırı');
+    ok((await rpc('collab_send',{p_password:PW,p_mail:'veli'+CM,p_sablon:'Davet: iş birliği teklifi',p_konu:'Tekrar',p_metin:'Merhaba tekrar davet.'})).s===400,'30 gün içinde ikinci davet engellendi');
+    r=await rpc('collab_list',{p_password:PW}); const vv=r.b.list.find(x=>x.mail==='veli'+CM); ok(vv&&vv.durum==='davet'&&vv.mail_sayi===1&&r.b.bugun>=1,'davet listede');
+    await rpc('collab_set',{p_password:PW,p_id:vv.id,p_durum:'istemiyor'});
+    ok((await rpc('collab_send',{p_password:PW,p_id:vv.id,p_mail:'veli'+CM,p_konu:'X',p_metin:'Merhaba yine ben.'})).s===400,'istemeyene mail gitmez');
+    r=await rpc('collab_mails',{p_password:PW,p_id:vv.id}); ok(r.b.length===1,'collab_mails');
+    await rpc('collab_delete',{p_password:PW,p_id:vv.id});
+  }
+  ok((await rpc('tpl_save',{p_password:PW,p_ad:'Test şablon',p_konu:'K',p_metin:'Merhaba {ad}'})).s===200,'tpl_save');
+  r=await rpc('collab_list',{p_password:PW}); const tt=r.b.tpl.find(x=>x.ad==='Test şablon'); ok(!!tt,'şablon eklendi');
+  await rpc('tpl_delete',{p_password:PW,p_id:tt.id}); await rpc('collab_delete',{p_password:PW,p_id:cc.id});
+  r=await rpc('collab_list',{p_password:PW}); ok(!r.b.tpl.some(x=>x.ad==='Test şablon')&&!r.b.list.some(x=>x.id===cc.id),'şablon / kişi silindi');
+}
 ok((await rpc('ping',{})).s===200,'ping');
 if (!REMOTE) { for(let i=0;i<20;i++) await rpc('is_admin',{p_password:'yanlis'+i}); r=await rpc('is_admin',{p_password:PW}); ok(r.s===429,'şifre deneme kilidi'); }

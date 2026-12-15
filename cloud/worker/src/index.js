@@ -229,7 +229,8 @@ function b64Lines(t) {
 }
 function buildMail(to, subject, text) {
   return [
-    `From: "PenguLive Destek" <${MAIL_FROM}>`,
+    `From: "PenguLive" <${MAIL_FROM}>`,
+    `Reply-To: <destek@pengulive.com>`,
     `To: <${to}>`,
     `Subject: =?UTF-8?B?${b64(subject)}?=`,
     `Date: ${new Date().toUTCString().replace('GMT', '+0000')}`,
@@ -324,6 +325,8 @@ async function serveVideo(req, env, id) {
   });
   return new Response(body, { status: partial ? 206 : 200, headers: h });
 }
+const COLLAB_DAY = 20; // günde en fazla 20 iş birliği maili
+const COLLAB_DURUM = ['yeni', 'basvuru', 'davet', 'cevap', 'gorusuluyor', 'basladi', 'olmadi', 'istemiyor'];
 const NEWS_COLS = 'id, at, surum, baslik, metin, gizli';
 const KONULAR = ['soru', 'sorun', 'oneri', 'yayinci', 'diger'];
 const SITE_IMAGE_KEYS = ['hero1', 'hero2', 'f_sohbet', 'f_mod', 'f_yayin'];
@@ -898,6 +901,109 @@ const OPS = {
     const u = (tw && (await twitchAvatar(tw))) || (kk && (await kickAvatar(kk))) || '';
     await kvSet(db, key, JSON.stringify({ t, u }));
     return u;
+  },
+  // ---- 🤝 Yayıncı iş birliği ----
+  async collab_list(db, a, env, ip) {
+    await needAdmin(db, env, a, ip);
+    const list = (await db.prepare(`SELECT c.*, (SELECT COUNT(*) FROM collab_mails m WHERE m.collab_id = c.id) AS mail_sayi FROM collab c ORDER BY c.id DESC LIMIT 500`).all()).results;
+    const tpl = (await db.prepare('SELECT id, sira, ad, konu, metin FROM mail_templates ORDER BY sira, id').all()).results;
+    const day = now().slice(0, 10);
+    const today = await db.prepare("SELECT COUNT(*) AS n FROM collab_mails WHERE substr(at, 1, 10) = ?").bind(day).first();
+    return { list, tpl, bugun: today?.n || 0, sinir: COLLAB_DAY };
+  },
+  // Yayıncının QR sayısı (rapor şablonu için): son 30 gün ve bu ay
+  async collab_stats(db, a, env, ip) {
+    await needAdmin(db, env, a, ip);
+    const ks = [low(a.p_twitch, 30), low(a.p_kick, 30)].filter((x) => x && SLUG_RE.test(x)).map((x) => 'qry:' + x);
+    if (!ks.length) return { ay: 0, otuz: 0 };
+    const ph = ks.map(() => '?').join(',');
+    const month = now().slice(0, 7), since = new Date(Date.now() - 29 * 86400000).toISOString().slice(0, 10);
+    const ay = await db.prepare(`SELECT COALESCE(SUM(n), 0) AS n FROM site_stats WHERE kind IN (${ph}) AND substr(day, 1, 7) = ?`).bind(...ks, month).first();
+    const ot = await db.prepare(`SELECT COALESCE(SUM(n), 0) AS n FROM site_stats WHERE kind IN (${ph}) AND day >= ?`).bind(...ks, since).first();
+    return { ay: ay?.n || 0, otuz: ot?.n || 0 };
+  },
+  // Mail gönder (şablondan doldurulmuş hali gelir). Kişi listede yoksa eklenir.
+  async collab_send(db, a, env, ip) {
+    await needAdmin(db, env, a, ip);
+    const mail = str(a.p_mail, 120).trim().toLowerCase();
+    if (!MAIL_RE.test(mail)) throw new Fail('e-posta adresi hatalı');
+    const konu = str(a.p_konu, 160).trim(), metin = str(a.p_metin, 8000).trim();
+    if (!konu || metin.length < 10) throw new Fail('konu ya da mail metni boş');
+    if (/\{[a-z_]+\}/.test(konu + metin)) throw new Fail('doldurulmamış boşluk var: ' + (konu + metin).match(/\{[a-z_]+\}/)[0]);
+    const today = await db.prepare("SELECT COUNT(*) AS n FROM collab_mails WHERE substr(at, 1, 10) = ?").bind(now().slice(0, 10)).first();
+    if ((today?.n || 0) >= COLLAB_DAY) throw new Fail('bugünlük mail sınırı doldu (' + COLLAB_DAY + '), yarın tekrar dene');
+    let c = Number(a.p_id) ? await db.prepare('SELECT * FROM collab WHERE id = ?').bind(Number(a.p_id)).first() : await db.prepare('SELECT * FROM collab WHERE mail = ?').bind(mail).first();
+    if (c && c.durum === 'istemiyor') throw new Fail('bu kişi mail almak istemediğini söyledi');
+    const davet = /davet/i.test(str(a.p_sablon, 60));
+    if (c && davet && c.durum === 'davet' && c.son_mail && Date.now() - Date.parse(c.son_mail) < 30 * 86400000) throw new Fail('bu kişiye son 30 gün içinde davet gitti; "Takip" şablonunu kullan');
+    const t = now();
+    if (!c) {
+      const r = await db.prepare('INSERT INTO collab (at, ad, twitch, kick, mail, durum, kaynak) VALUES (?, ?, ?, ?, ?, ?, ?)')
+        .bind(t, str(a.p_ad, 60).trim() || mail, low(a.p_twitch, 30), low(a.p_kick, 30).replace(/_/g, '-'), mail, davet ? 'davet' : 'yeni', 'davet').run();
+      c = { id: r.meta?.last_row_id || (await db.prepare('SELECT id FROM collab WHERE mail = ?').bind(mail).first()).id, durum: davet ? 'davet' : 'yeni' };
+    }
+    const alt = '\n\n--\nPenguLive · https://pengulive.com\nBir daha mail almak istemiyorsan bu maile "istemiyorum" yazman yeterli.';
+    await sendMail(env, mail, konu, metin + alt);
+    await db.batch([
+      db.prepare('INSERT INTO collab_mails (collab_id, at, sablon, konu, metin) VALUES (?, ?, ?, ?, ?)').bind(c.id, t, str(a.p_sablon, 60), konu, metin),
+      db.prepare("UPDATE collab SET son_mail = ?, mail = ?, durum = CASE WHEN durum IN ('yeni', 'basvuru') AND ? = 1 THEN 'davet' ELSE durum END WHERE id = ?").bind(t, mail, davet ? 1 : 0, c.id),
+    ]);
+    return c.id;
+  },
+  async collab_set(db, a, env, ip) {
+    await needAdmin(db, env, a, ip);
+    const durum = str(a.p_durum, 20);
+    if (durum && !COLLAB_DURUM.includes(durum)) throw new Fail('durum hatalı');
+    const id = Number(a.p_id) || 0;
+    if (durum) await db.prepare('UPDATE collab SET durum = ? WHERE id = ?').bind(durum, id).run();
+    if (a.p_not !== undefined) await db.prepare('UPDATE collab SET notu = ? WHERE id = ?').bind(str(a.p_not, 1000), id).run();
+    if (a.p_ad !== undefined) await db.prepare('UPDATE collab SET ad = ?, twitch = ?, kick = ?, mail = ? WHERE id = ?')
+      .bind(str(a.p_ad, 60).trim(), low(a.p_twitch, 30), low(a.p_kick, 30).replace(/_/g, '-'), str(a.p_mail, 120).trim().toLowerCase(), id).run();
+    return null;
+  },
+  async collab_mails(db, a, env, ip) {
+    await needAdmin(db, env, a, ip);
+    return (await db.prepare('SELECT id, at, sablon, konu, metin FROM collab_mails WHERE collab_id = ? ORDER BY id DESC LIMIT 50').bind(Number(a.p_id) || 0).all()).results;
+  },
+  async collab_delete(db, a, env, ip) {
+    await needAdmin(db, env, a, ip);
+    const id = Number(a.p_id) || 0;
+    await db.batch([db.prepare('DELETE FROM collab WHERE id = ?').bind(id), db.prepare('DELETE FROM collab_mails WHERE collab_id = ?').bind(id)]);
+    return null;
+  },
+  async tpl_save(db, a, env, ip) {
+    await needAdmin(db, env, a, ip);
+    const ad = str(a.p_ad, 60).trim(), konu = str(a.p_konu, 160).trim(), metin = str(a.p_metin, 8000).trim();
+    if (!ad || !konu || !metin) throw new Fail('şablon adı, konusu ve metni dolu olmalı');
+    const id = Number(a.p_id) || 0;
+    if (id) await db.prepare('UPDATE mail_templates SET ad = ?, konu = ?, metin = ? WHERE id = ?').bind(ad, konu, metin, id).run();
+    else {
+      const m = await db.prepare('SELECT COALESCE(MAX(sira), 0) + 1 AS n FROM mail_templates').first();
+      await db.prepare('INSERT INTO mail_templates (sira, ad, konu, metin) VALUES (?, ?, ?, ?)').bind(m.n, ad, konu, metin).run();
+    }
+    return null;
+  },
+  async tpl_delete(db, a, env, ip) {
+    await needAdmin(db, env, a, ip);
+    await db.prepare('DELETE FROM mail_templates WHERE id = ?').bind(Number(a.p_id) || 0).run();
+    return null;
+  },
+  // Sitedeki iş birliği başvuru formu (herkese açık; kişi başı saatte 3, günde toplam 100)
+  async collab_apply(db, a, env, ip) {
+    if (str(a.p_web, 200)) return null;
+    if (a.p_t !== undefined && Number(a.p_t) < 3000) return null;
+    const mail = str(a.p_mail, 120).trim().toLowerCase(), ad = str(a.p_ad, 60).trim();
+    const tw = low(a.p_twitch, 30), kk = low(a.p_kick, 30).replace(/_/g, '-');
+    if (!ad) throw new Fail('adını yaz');
+    if (!MAIL_RE.test(mail)) throw new Fail('e-posta adresi hatalı');
+    if ((!tw && !kk) || (tw && !SLUG_RE.test(tw)) || (kk && !SLUG_RE.test(kk))) throw new Fail('Twitch ya da Kick kanal adını doğru yaz');
+    const who = (await sha256Hex('pl-col:' + ip)).slice(0, 24);
+    await limit(db, 'col:' + who, 3, 3600);
+    await limit(db, 'col:all', 100, 86400);
+    const old = await db.prepare('SELECT id FROM collab WHERE mail = ?').bind(mail).first();
+    if (old) await db.prepare("UPDATE collab SET mesaj = ?, twitch = CASE WHEN twitch = '' THEN ? ELSE twitch END, kick = CASE WHEN kick = '' THEN ? ELSE kick END, durum = CASE WHEN durum IN ('yeni', 'olmadi') THEN 'basvuru' ELSE durum END WHERE id = ?").bind(str(a.p_mesaj, 1500).trim(), tw, kk, old.id).run();
+    else await db.prepare('INSERT INTO collab (at, ad, twitch, kick, mail, durum, kaynak, mesaj) VALUES (?, ?, ?, ?, ?, ?, ?, ?)').bind(now(), ad, tw, kk, mail, 'basvuru', 'basvuru', str(a.p_mesaj, 1500).trim()).run();
+    return null;
   },
   async site_refresh_photos(db, a, env, ip) {
     await needAdmin(db, env, a, ip);
