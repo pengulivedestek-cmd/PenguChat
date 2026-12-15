@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="robots" content="noindex, nofollow" />
   <title>PenguLive Kontrol Paneli</title>
+  <script>try { if (localStorage.getItem('plTheme') === 'light') document.documentElement.dataset.theme = 'light'; } catch (e) {}</script>
   <link rel="icon" href="../media/icon.png" />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet" />
   <style>
@@ -126,11 +127,36 @@
       .s-item .info { flex: 1 1 calc(100% - 80px); }
       .s-item .acts { flex: 1 1 100%; justify-content: flex-start; }
     }
+
+    /* ☀️ Açık tema */
+    #themeBtn { padding: 8px 11px; }
+    :root[data-theme=light] { --bg: #f4f9f8; --card: #ffffff; --line: rgba(7,40,38,.14); --text: #0d2624; --muted: #4c6b68; --accent: #0fa89e; color-scheme: light; }
+    :root[data-theme=light] input, :root[data-theme=light] textarea, :root[data-theme=light] select { background: #fff; }
+    :root[data-theme=light] select option { background: #fff; }
+    :root[data-theme=light] button { background: rgba(7,40,38,.05); }
+    :root[data-theme=light] button.pri { background: var(--accent); color: #fff; }
+    :root[data-theme=light] #stRange button.pri { color: #fff; }
+    :root[data-theme=light] button.red { background: rgba(239,68,68,.08); color: #b91c1c; border-color: rgba(239,68,68,.35); }
+    :root[data-theme=light] .box { box-shadow: 0 1px 3px rgba(7,40,38,.06); }
+    :root[data-theme=light] .s-item, :root[data-theme=light] .img-slot, :root[data-theme=light] .st-card, :root[data-theme=light] .chart, :root[data-theme=light] .tcard,
+    :root[data-theme=light] .crow, :root[data-theme=light] .hist div, :root[data-theme=light] .m-item, :root[data-theme=light] .n-row, :root[data-theme=light] .c4 { background: rgba(7,40,38,.03); }
+    :root[data-theme=light] .tcard:hover, :root[data-theme=light] .tcard.on, :root[data-theme=light] .m-item.new { background: rgba(15,168,158,.08); }
+    :root[data-theme=light] .img-slot .th { background: #e8efee; }
+    :root[data-theme=light] .pill2, :root[data-theme=light] .k, :root[data-theme=light] .dur, :root[data-theme=light] .hint code, :root[data-theme=light] .qr-wrap code, :root[data-theme=light] .m-item .acts a { background: rgba(7,40,38,.07); }
+    :root[data-theme=light] .pill2.y, :root[data-theme=light] .dur.d-sirada { background: rgba(251,191,36,.25); color: #92400e; }
+    :root[data-theme=light] .pill2.g, :root[data-theme=light] .dur.d-basladi { background: rgba(34,197,94,.18); color: #166534; }
+    :root[data-theme=light] .pill2.b, :root[data-theme=light] .dur.d-onaylandi, :root[data-theme=light] .dur.d-gorusuluyor { background: rgba(15,168,158,.15); color: #0f766e; }
+    :root[data-theme=light] .dur.d-olmadi, :root[data-theme=light] .dur.d-istemiyor { background: rgba(239,68,68,.12); color: #b91c1c; }
+    :root[data-theme=light] .msg.ok { color: #15803d; } :root[data-theme=light] .msg.err { color: #b91c1c; }
+    :root[data-theme=light] .switch.on { background: rgba(239,68,68,.06); }
+    :root[data-theme=light] .tag.tw { color: #fff; }
+    :root[data-theme=light] .chart div:hover::after { color: #fff; }
+    :root[data-theme=light] #vProg > div { background: rgba(7,40,38,.1) !important; }
   </style>
 </head>
 <body>
   <div class="wrap">
-    <header><img src="../media/icon.png" alt="" /><h1>PenguLive Kontrol Paneli</h1><button id="out" class="hidden">Çıkış</button></header>
+    <header><img src="../media/icon.png" alt="" /><h1>PenguLive Kontrol Paneli</h1><button id="themeBtn" title="Açık / koyu tema" aria-label="Açık / koyu tema">☀️</button><button id="out" class="hidden">Çıkış</button></header>
 
     <!-- Giriş -->
     <div class="box" id="login">
@@ -309,6 +335,8 @@
         </div>
         <label for="mText">Ziyaretçilere gösterilecek mesaj</label>
         <input id="mText" maxlength="300" placeholder="Sitemizi güncelliyoruz, birazdan döneceğiz." />
+        <label for="mEta">⏰ Tahmini açılış saati</label>
+        <input id="mEta" type="time" style="max-width:180px" />
         <div class="msg" id="mMsg"></div>
       </div>
 
@@ -400,6 +428,13 @@
       location.reload();
     };
     if (PW) login();
+    // Açık / koyu tema (ana sayfayla aynı ayar)
+    (function () {
+      var root = document.documentElement, b = $('themeBtn');
+      function set(t) { if (t === 'light') root.dataset.theme = 'light'; else delete root.dataset.theme; b.textContent = t === 'light' ? '🌙' : '☀️'; }
+      set(root.dataset.theme === 'light' ? 'light' : 'dark');
+      b.onclick = function () { var t = root.dataset.theme === 'light' ? 'dark' : 'light'; set(t); try { localStorage.setItem('plTheme', t); } catch (e) {} };
+    })();
 
     // ---- Yükle ----
     function load() {
@@ -428,6 +463,7 @@
       $('mState').textContent = state.maintenance ? '🔴 Site bakımda (ziyaretçiler "Bakımdayız" görüyor)' : '🟢 Site açık';
       $('mBtn').textContent = state.maintenance ? 'Bakımdan çıkar' : 'Bakıma al';
       $('mBtn').className = state.maintenance ? 'pri' : 'red';
+      if (document.activeElement !== $('mEta')) $('mEta').value = state.eta || '';
       if (document.activeElement !== $('mText')) $('mText').value = state.message || '';
     }
     function renderList() {
@@ -840,15 +876,17 @@
     // ---- Bakım ----
     $('mBtn').onclick = function () {
       var on = !state.maintenance;
+      if (on && !/^\d\d:\d\d$/.test($('mEta').value)) { say($('mMsg'), 'Tahmini açılış saatini seç (örn: 22:30).'); $('mEta').focus(); return; }
       if (on && !confirm('Site bakıma alınsın mı? Ziyaretçiler "Bakımdayız" ekranı görecek.')) return;
       $('mBtn').disabled = true;
-      api('site_set_maintenance', { p_on: on, p_message: $('mText').value.trim() }).then(function () {
+      api('site_set_maintenance', { p_on: on, p_message: $('mText').value.trim(), p_eta: on ? $('mEta').value : '' }).then(function () {
         say($('mMsg'), on ? 'Site bakıma alındı.' : 'Site tekrar açıldı ✓', true); return load();
       }).catch(function (e) { say($('mMsg'), e.message); }).then(function () { $('mBtn').disabled = false; });
     };
-    $('mText').onchange = function () {
+    $('mText').onchange = $('mEta').onchange = function (e) {
       if (!state.maintenance) return;
-      api('site_set_maintenance', { p_on: true, p_message: $('mText').value.trim() }).then(function () { say($('mMsg'), 'Mesaj güncellendi ✓', true); }).catch(function (e) { say($('mMsg'), e.message); });
+      var eta = $('mEta').value;
+      api('site_set_maintenance', { p_on: true, p_message: $('mText').value.trim(), p_eta: eta }).then(function () { state.eta = eta; say($('mMsg'), e.target.id === 'mEta' ? (eta ? 'Açılış saati güncellendi ✓' : 'Açılış saati kaldırıldı ✓') : 'Mesaj güncellendi ✓', true); }).catch(function (e) { say($('mMsg'), e.message); });
     };
 
     // ---- Liste tuşları ----

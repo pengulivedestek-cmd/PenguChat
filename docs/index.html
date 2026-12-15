@@ -421,7 +421,7 @@
     body.in-maint { overflow: hidden; min-height: 100vh; min-height: 100lvh; }
     .maint { min-height: 100vh; min-height: 100lvh; }
     .maint img { width: 96px; height: 96px; border-radius: 24px; margin: 0 auto 16px; }
-    .maint p { color: var(--muted); font-size: 18px; margin: 6px 0; } .maint .m2 { font-size: 14px; }
+    .maint p { color: var(--muted); font-size: 18px; margin: 6px 0; } .maint .eta { color: var(--text); font-size: 17px; margin: 10px 0; } .maint .m2 { font-size: 14px; }
     .reveal { opacity: 0; transform: translateY(24px); transition: opacity .7s ease, transform .7s ease; }
     .reveal.in { opacity: 1; transform: none; }
     @media (prefers-reduced-motion: reduce) { .reveal { opacity: 1; transform: none; transition: none; } html { scroll-behavior: auto; } }
@@ -860,7 +860,7 @@
     if (ADMIN) { document.documentElement.classList.add('is-admin'); document.querySelectorAll('a[href*="/indir/"]').forEach(function (a) { a.href += (a.href.indexOf('?') < 0 ? '?' : '&') + 'ben=1'; }); document.getElementById('navAdmin').style.display = ''; if (window.innerWidth <= 860) burger.style.marginLeft = '8px'; }
 
     // Bakım modu: kontrol panelinden açılır, sitenin üstüne tam ekran "Bakımdayız" çıkar (yönetici cihazında sadece uyarı bandı)
-    function maint(msg) {
+    function maint(msg, eta) {
       if (ADMIN) {
         var b = document.createElement('a'); b.className = 'admin-bar'; b.href = '/panel/';
         b.textContent = '🛠️ Site bakımda · ziyaretçiler "' + (msg || 'Bakımdayız') + '" görüyor · Panele git';
@@ -870,6 +870,7 @@
       d.className = 'maint';
       d.innerHTML = '<div><img src="media/icon.png" alt=""><h2>Kısa bir bakımdayız 🛠️</h2><p></p><p class="m2">Uygulama çalışmaya devam ediyor. Biraz sonra tekrar bak.</p></div>';
       d.querySelector('p').textContent = msg || 'Sitemizi güncelliyoruz.';
+      if (eta) { var e = document.createElement('p'); e.className = 'eta'; e.innerHTML = '<b>⏰ Tahmini açılış:</b> <span></span>'; e.querySelector('span').textContent = eta; d.firstChild.insertBefore(e, d.querySelector('.m2')); }
       document.body.appendChild(d);
       document.body.classList.add('in-maint'); // arkadaki sayfa tamamen gizlenir (iPhone'da alt çubuk arkasında görünmesin)
       window.scrollTo(0, 0);
@@ -978,7 +979,7 @@
       function show(list) { LIST = list || []; track.innerHTML = LIST.map(card).join(''); }
       // Vitrin ve bakım modu kontrol panelinden (pengulive.com/panel) yönetilir; sunucuya ulaşılamazsa yedek liste
       fetch('/api/site_status', { method: 'POST', body: '{}' }).then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (d) {
-        if (d.maintenance) maint(d.message);
+        if (d.maintenance) maint(d.message, d.eta);
         // Panelden değiştirilen ana sayfa görselleri
         Object.keys(d.images || {}).forEach(function (k) {
           document.querySelectorAll('[data-img="' + k + '"]').forEach(function (im) { im.src = '/img/' + k + '?v=' + encodeURIComponent(d.images[k]); });

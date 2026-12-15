@@ -591,6 +591,7 @@ const OPS = {
     return {
       maintenance: !!c?.maintenance,
       message: c?.message || '',
+      eta: c?.maintenance ? (await kvGet(db, 'site_eta')) || '' : '',
       streamers: results.map((x) => ({ id: x.id, ad: x.ad, isim: x.isim, twitch: x.twitch, kick: x.kick, foto: x.foto })),
       images: Object.fromEntries(imgs.map((x) => [x.key, x.updated_at])),
       stores: await storesOf(db),
@@ -606,11 +607,14 @@ const OPS = {
     const unread = await db.prepare('SELECT COUNT(*) AS n FROM site_messages WHERE okundu = 0').first();
     const news = (await db.prepare(`SELECT ${NEWS_COLS} FROM site_news ORDER BY at DESC, id DESC`).all()).results;
     const faq = (await db.prepare('SELECT id, sira, soru, cevap, soru_en, cevap_en, gizli FROM site_faq ORDER BY sira, id').all()).results;
-    return { maintenance: !!c?.maintenance, message: c?.message || '', streamers: results.map(fixStreamer), stores: await storesOf(db), news, unread: unread?.n || 0, faq };
+    return { maintenance: !!c?.maintenance, message: c?.message || '', eta: (await kvGet(db, 'site_eta')) || '', streamers: results.map(fixStreamer), stores: await storesOf(db), news, unread: unread?.n || 0, faq };
   },
   async site_set_maintenance(db, a, env, ip) {
     await needAdmin(db, env, a, ip);
+    const eta = str(a.p_eta, 5);
+    if (eta && !/^([01]\d|2[0-3]):[0-5]\d$/.test(eta)) throw new Fail('saat hatalı (örn: 22:30)');
     await db.prepare('UPDATE site_config SET maintenance = ?, message = ? WHERE id = 1').bind(bool(a.p_on) ? 1 : 0, str(a.p_message, 300)).run();
+    await kvSet(db, 'site_eta', bool(a.p_on) ? eta : '');
     return null;
   },
   async site_save_streamer(db, a, env, ip) {

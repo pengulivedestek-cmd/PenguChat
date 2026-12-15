@@ -18,7 +18,7 @@ try { if ('scrollRestoration' in history) history.scrollRestoration = 'manual'; 
     document.querySelectorAll('a[href*="/indir/"]').forEach(function (a) { a.href += (a.href.indexOf('?') < 0 ? '?' : '&') + 'ben=1'; });
   }
 
-  function maint(msg) {
+  function maint(msg, eta) {
     if (ADMIN) {
       var b = document.createElement('a'); b.className = 'admin-bar'; b.href = '/panel/';
       b.textContent = '🛠️ Site bakımda · ziyaretçiler "' + (msg || 'Bakımdayız') + '" görüyor · Panele git';
@@ -27,10 +27,11 @@ try { if ('scrollRestoration' in history) history.scrollRestoration = 'manual'; 
     var d = document.createElement('div'); d.className = 'maint';
     d.innerHTML = '<div><img src="/media/icon.png" alt=""><h2>Kısa bir bakımdayız 🛠️</h2><p></p><p class="m2">Uygulama çalışmaya devam ediyor. Biraz sonra tekrar bak.</p></div>';
     d.querySelector('p').textContent = msg || 'Sitemizi güncelliyoruz.';
+    if (eta) { var e = document.createElement('p'); e.className = 'eta'; e.innerHTML = '<b>⏰ Tahmini açılış:</b> <span></span>'; e.querySelector('span').textContent = eta; d.firstChild.insertBefore(e, d.querySelector('.m2')); }
     document.body.appendChild(d); document.body.classList.add('in-maint'); window.scrollTo(0, 0);
   }
   window.PL_STATUS = fetch('/api/site_status', { method: 'POST', body: '{}' }).then(function (r) { if (!r.ok) throw 0; return r.json(); })
-    .then(function (d) { if (d.maintenance) maint(d.message); return d; }).catch(function () { return null; });
+    .then(function (d) { if (d.maintenance) maint(d.message, d.eta); return d; }).catch(function () { return null; });
   // Vitrindeki bir yayıncı canlıysa menüde "Şu an yayında" tuşu
   window.PL_STATUS.then(function (st) {
     if (!st || !st.streamers || !st.streamers.length) return;

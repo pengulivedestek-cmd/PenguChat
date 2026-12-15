@@ -73,9 +73,11 @@ for(let i=0;i<10;i++) await rpc('submit_report',{p_message:'x'}); r=await rpc('s
 // Site: bakım ve vitrin
 r=await rpc('site_status'); ok(r.s===200&&Array.isArray(r.b.streamers),'site_status');
 ok((await rpc('site_admin_list',{p_password:'x'})).s>=400,'site_admin deny');
-await rpc('site_set_maintenance',{p_password:PW,p_on:true,p_message:'Bakımdayız'});
-r=await rpc('site_status'); ok(r.b.maintenance===true&&r.b.message==='Bakımdayız','site maintenance on');
+ok((await rpc('site_set_maintenance',{p_password:PW,p_on:true,p_message:'x',p_eta:'25:99'})).s===400,'site bakım saati hatalı reddedilir');
+await rpc('site_set_maintenance',{p_password:PW,p_on:true,p_message:'Bakımdayız',p_eta:'22:30'});
+r=await rpc('site_status'); ok(r.b.maintenance===true&&r.b.message==='Bakımdayız'&&r.b.eta==='22:30','site maintenance on + açılış saati');
 await rpc('site_set_maintenance',{p_password:PW,p_on:false,p_message:''});
+r=await rpc('site_status'); ok(r.b.maintenance===false&&r.b.eta==='','site açılınca saat silinir');
 const SN='tst'+Math.floor(Math.random()*1e6);
 r=await rpc('site_save_streamer',{p_password:PW,p_ad:SN,p_twitch:SN,p_kick:'',p_foto:'data:image/jpeg;base64,AAAA'}); ok(r.s===200,'site_save_streamer');
 r=await rpc('site_admin_list',{p_password:PW}); const it=r.b.streamers.find(x=>x.ad===SN); ok(it&&it.foto_elle&&it.aktif,'site_admin_list');
