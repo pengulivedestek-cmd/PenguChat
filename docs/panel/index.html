@@ -89,6 +89,7 @@
     .crow .m.reply { color: var(--text); padding: 8px 10px; border-radius: 10px; border-left: 3px solid #22c55e; background: rgba(34,197,94,.08); }
     .crow .m.reply b { color: #86efac; font-size: 13px; } :root[data-theme=light] .crow .m.reply b { color: #15803d; }
     .hist div.in { border-left-color: #22c55e; }
+    .rbox2 { margin-top: 8px; } .rbox2 textarea { min-height: 140px; font-size: 14px; }
     .hidden { display: none !important; }
     .badge { background: var(--red); color: #fff; font-size: 12px; font-weight: 800; padding: 1px 8px; border-radius: 99px; margin-left: 6px; vertical-align: middle; }
     .m-item { padding: 12px; border-radius: 14px; border: 1px solid var(--line); background: rgba(0,0,0,.15); margin-bottom: 10px; }
@@ -735,7 +736,7 @@
           (x.twitch ? '<span class="tag tw">Twitch: ' + esc(x.twitch) + '</span>' : '') + (x.kick ? '<span class="tag kk">Kick: ' + esc(x.kick) + '</span>' : '') +
           '<small>' + esc(x.mail) + '</small><span class="pill2' + (x.kaynak === 'basvuru' ? ' b">Başvuru' : '">Davet') + '</span>' + (tk ? '<span class="pill2 y">⏰ Takip zamanı</span>' : '') + (inVitrin(x) ? '<span class="pill2 g">Vitrinde</span>' : '') + '</div>' +
           (x.mesaj ? '<div class="m">💬 ' + esc(x.mesaj) + '</div>' : '') +
-          (x.cevap ? '<div class="m reply"><b>📩 Cevabı · ' + new Date(x.cevap_at).toLocaleString('tr-TR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) + '</b>\n' + esc(x.cevap) + '</div>' : '') +
+          (x.cevap ? '<div class="m reply"><b>📩 Cevabı · ' + new Date(x.cevap_at).toLocaleString('tr-TR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) + '</b>\n' + esc(x.cevap) + '</div><div class="acts" style="margin:6px 0 0"><button data-a="yanit" class="pri">↩️ Cevapla</button></div><div class="rbox2 hidden"><textarea data-a="ytext"></textarea><div class="acts"><button data-a="ygonder" class="pri">📤 Gönder</button><button data-a="yiptal">Vazgeç</button></div></div>' : '') +
           '<div class="h dset">' + opts + '</div><div class="h" style="margin-top:6px"><small>' + (x.son_mail ? 'Son mail: ' + new Date(x.son_mail).toLocaleDateString('tr-TR') + ' · ' + x.mail_sayi + ' mail' : 'Henüz mail gitmedi') + '</small></div>' +
           '<textarea data-a="not" placeholder="Not (ör. pazartesi ara)">' + esc(x.notu) + '</textarea>' +
           '<div class="acts"><button data-a="mail" class="pri">✉️ Mail yaz</button><button data-a="rapor">📊 Rapor gönder</button>' + (inVitrin(x) ? '' : '<button data-a="vitrin">➕ Vitrine ekle</button>') +
@@ -752,6 +753,23 @@
       var b = e.target.closest('button'); if (!b) return;
       var row = b.closest('.crow'), x = col.list.filter(function (c) { return c.id === Number(row.dataset.id); })[0];
       var byName = function (re) { return col.tpl.filter(function (t) { return re.test(t.ad); })[0] || col.tpl[0]; };
+      if (b.dataset.a === 'yanit' || b.dataset.a === 'yiptal') {
+        var bx = row.querySelector('.rbox2'), ta = bx.querySelector('textarea');
+        if (b.dataset.a === 'yiptal') return bx.classList.add('hidden');
+        if (!ta.value) { var imza = 'PenguLive Ekibi'; try { imza = localStorage.getItem('plImza') || imza; } catch (y) {} ta.value = 'Merhaba ' + x.ad + ',\n\n\n\nSevgiler,\n' + imza; }
+        bx.classList.remove('hidden'); ta.focus(); var pos = ('Merhaba ' + x.ad + ',\n\n').length; try { ta.setSelectionRange(pos, pos); } catch (y) {}
+        return;
+      }
+      if (b.dataset.a === 'ygonder') {
+        var t2 = row.querySelector('.rbox2 textarea').value.trim();
+        if (t2.length < 10) return say($('colMsg'), 'Cevabı yaz.');
+        var konu = 'Re: ' + String(x.cevap_konu || 'PenguLive').replace(/^((re|ynt|yanıt|fwd?)\s*:\s*)+/i, '');
+        if (!confirm(x.mail + ' adresine cevap gönderilsin mi?')) return;
+        b.disabled = true;
+        return api('collab_send', { p_id: x.id, p_mail: x.mail, p_ad: x.ad, p_sablon: 'Cevap', p_konu: konu, p_metin: t2, p_cevap: true })
+          .then(function () { say($('colMsg'), 'Cevap gönderildi ✓ ' + x.mail, true); return loadCollab(); })
+          .catch(function (y) { b.disabled = false; say($('colMsg'), y.message); });
+      }
       if (b.dataset.a === 'durum') {
         var d = b.dataset.d;
         if (!confirm(x.ad + ' → ' + DUR[d] + '\n\nBu adım geri alınamaz. Emin misin?')) return;

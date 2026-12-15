@@ -227,7 +227,7 @@ function b64Lines(t) {
   for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
   return btoa(bin).replace(/.{1,76}/g, '$&\r\n');
 }
-function buildMail(to, subject, text) {
+function buildMail(to, subject, text, extra = []) {
   return [
     `From: "PenguLive" <${MAIL_FROM}>`,
     `Reply-To: <destek@pengulive.com>`,
@@ -235,6 +235,7 @@ function buildMail(to, subject, text) {
     `Subject: =?UTF-8?B?${b64(subject)}?=`,
     `Date: ${new Date().toUTCString().replace('GMT', '+0000')}`,
     `Message-ID: <${crypto.randomUUID()}@pengulive.com>`,
+    ...extra,
     'MIME-Version: 1.0',
     'Content-Type: text/plain; charset=UTF-8',
     'Content-Transfer-Encoding: base64',
@@ -242,9 +243,9 @@ function buildMail(to, subject, text) {
     b64Lines(text),
   ].join('\r\n');
 }
-async function sendMail(env, to, subject, text) {
+async function sendMail(env, to, subject, text, extra = []) {
   if (!MAIL_RE.test(to)) throw new Fail('e-posta adresi hatalı');
-  const raw = buildMail(to, subject, text);
+  const raw = buildMail(to, subject, text, extra);
   if (env.MAIL_TEST) { env.MAIL_TEST.push({ to, subject, text, raw }); return; } // bilgisayardaki testler
   const pass = String(env.GMAIL_APP_PASSWORD || '').replace(/\s+/g, '');
   if (!pass) throw new Fail('mail ayarlı değil (GMAIL_APP_PASSWORD eksik)');
@@ -951,7 +952,8 @@ const OPS = {
     await needAdmin(db, env, a, ip);
     const list = (await db.prepare(`SELECT c.*, (SELECT COUNT(*) FROM collab_mails m WHERE m.collab_id = c.id AND m.sablon != 'gelen') AS mail_sayi,
       (SELECT metin FROM collab_mails m WHERE m.collab_id = c.id AND m.sablon = 'gelen' ORDER BY m.id DESC LIMIT 1) AS cevap,
-      (SELECT at FROM collab_mails m WHERE m.collab_id = c.id AND m.sablon = 'gelen' ORDER BY m.id DESC LIMIT 1) AS cevap_at FROM collab c ORDER BY c.id DESC LIMIT 500`).all()).results;
+      (SELECT at FROM collab_mails m WHERE m.collab_id = c.id AND m.sablon = 'gelen' ORDER BY m.id DESC LIMIT 1) AS cevap_at,
+      (SELECT konu FROM collab_mails m WHERE m.collab_id = c.id AND m.sablon = 'gelen' ORDER BY m.id DESC LIMIT 1) AS cevap_konu FROM collab c ORDER BY c.id DESC LIMIT 500`).all()).results;
     const tpl = (await db.prepare('SELECT id, sira, ad, konu, metin FROM mail_templates ORDER BY sira, id').all()).results;
     const day = now().slice(0, 10);
     const today = await db.prepare("SELECT COUNT(*) AS n FROM collab_mails WHERE substr(at, 1, 10) = ? AND sablon != 'gelen'").bind(day).first();
@@ -989,7 +991,9 @@ const OPS = {
       c = { id: r.meta?.last_row_id || (await db.prepare('SELECT id FROM collab WHERE mail = ?').bind(mail).first()).id, durum: davet ? 'davet' : 'yeni' };
     }
     const alt = '\n\n--\nPenguLive · https://pengulive.com';
-    await sendMail(env, mail, konu, metin + alt);
+    // Gelen cevaba yanıt: yayıncının mail kutusunda aynı konuşmanın altına düşer
+    const mid = a.p_cevap ? await kvGet(db, 'mid:' + c.id) : '';
+    await sendMail(env, mail, konu, metin + alt, mid ? [`In-Reply-To: ${mid}`, `References: ${mid}`] : []);
     await db.batch([
       db.prepare('INSERT INTO collab_mails (collab_id, at, sablon, konu, metin) VALUES (?, ?, ?, ?, ?)').bind(c.id, t, str(a.p_sablon, 60), konu, metin),
       db.prepare("UPDATE collab SET son_mail = ?, mail = ?, durum = CASE WHEN durum IN ('yeni', 'basvuru') AND ? = 1 THEN 'davet' ELSE durum END WHERE id = ?").bind(t, mail, davet ? 1 : 0, c.id),
@@ -1020,7 +1024,7 @@ const OPS = {
   async collab_delete(db, a, env, ip) {
     await needAdmin(db, env, a, ip);
     const id = Number(a.p_id) || 0;
-    await db.batch([db.prepare('DELETE FROM collab WHERE id = ?').bind(id), db.prepare('DELETE FROM collab_mails WHERE collab_id = ?').bind(id)]);
+    await db.batch([db.prepare('DELETE FROM collab WHERE id = ?').bind(id), db.prepare('DELETE FROM collab_mails WHERE collab_id = ?').bind(id), db.prepare('DELETE FROM site_kv WHERE k = ?').bind('mid:' + id)]);
     return null;
   },
   async tpl_save(db, a, env, ip) {
@@ -1137,7 +1141,8 @@ async function parseMail(raw) {
   for (let i = 0; i < raw.length; i += 8192) s += String.fromCharCode.apply(null, raw.subarray(i, i + 8192));
   const p = splitPart(s);
   const from = ((p.h.from || '').match(/<([^>]+)>/) || [null, p.h.from || ''])[1].trim().toLowerCase();
-  return { from, subject: decodeWords(p.h.subject || '').slice(0, 160), text: replyOnly(findText(p)) };
+  const mid = ((p.h['message-id'] || '').match(/<[^<>\s]{3,250}>/) || [''])[0];
+  return { from, mid, subject: decodeWords(p.h.subject || '').slice(0, 160), text: replyOnly(findText(p)) };
 }
 async function inboundMail(message, env) {
   try {
@@ -1151,6 +1156,7 @@ async function inboundMail(message, env) {
         env.DB.prepare("INSERT INTO collab_mails (collab_id, at, sablon, konu, metin) VALUES (?, ?, 'gelen', ?, ?)").bind(c.id, now(), m.subject || '(konusuz)', m.text || '(boş)'),
         env.DB.prepare("UPDATE collab SET durum = 'cevap' WHERE id = ? AND durum IN ('yeni', 'davet')").bind(c.id),
       ]);
+      if (m.mid) await kvSet(env.DB, 'mid:' + c.id, m.mid); // panelden cevap verince aynı mail zincirine düşsün
       return c.id;
     }
   } catch (e) {}

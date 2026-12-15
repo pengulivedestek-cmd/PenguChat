@@ -206,15 +206,18 @@ r=await rpc('site_avatar',{p_twitch:'feyzask'}); ok(r.s===200&&typeof r.b==='str
     r=await rpc('collab_list',{p_password:PW}); const vv=r.b.list.find(x=>x.mail==='veli'+CM); ok(vv&&vv.durum==='davet'&&vv.mail_sayi===1&&r.b.bugun>=1,'davet listede');
     ok((await rpc('collab_set',{p_password:PW,p_id:vv.id,p_durum:'sirada'})).s===400,'davette sıraya al yok');
     // Yayıncı davete cevap yazdı → destek@ maili sunucuya gelir → durum kendiliğinden "cevap"
-    let fw=null; const rr='From: "Veli" <Veli'+CM+'>\r\nSubject: Re: PenguLive x veli\r\nContent-Type: text/plain; charset=utf-8\r\nContent-Transfer-Encoding: 8bit\r\n\r\n'+Buffer.from('Kabul ediyorum, konuşalım!\r\n\r\nOn Tue wrote:\r\n> eski\r\n','utf8').toString('latin1');
+    let fw=null; const rr='From: "Veli" <Veli'+CM+'>\r\nMessage-ID: <abc123@mail.gmail.com>\r\nSubject: Re: PenguLive x veli\r\nContent-Type: text/plain; charset=utf-8\r\nContent-Transfer-Encoding: 8bit\r\n\r\n'+Buffer.from('Kabul ediyorum, konuşalım!\r\n\r\nOn Tue wrote:\r\n> eski\r\n','utf8').toString('latin1');
     await WORKER.email({from:'veli'+CM,to:'destek@pengulive.com',raw:new Blob([Buffer.from(rr,'latin1')]).stream(),forward:async(t)=>{fw=t}},ENV,{waitUntil(){}});
     r=await rpc('collab_list',{p_password:PW}); const v2=r.b.list.find(x=>x.mail==='veli'+CM);
     ok(fw==='pengulive.destek@gmail.com'&&v2.durum==='cevap'&&v2.cevap==='Kabul ediyorum, konuşalım!'&&v2.mail_sayi===1,'cevap maili gelince durum kendiliğinden "Cevap geldi" + Gmail\'e iletildi');
     ok((await rpc('collab_set',{p_password:PW,p_id:vv.id,p_durum:'cevap'})).s===400,'cevap geldi iki kez olmaz');
+    r=await rpc('collab_send',{p_password:PW,p_id:vv.id,p_mail:'veli'+CM,p_sablon:'Cevap',p_konu:'Re: PenguLive x veli',p_metin:'Harika, yarın konuşalım!',p_cevap:true});
+    const ml2=ENV.MAIL_TEST.at(-1); ok(r.s===200&&ml2.raw.includes('In-Reply-To: <abc123@mail.gmail.com>')&&ml2.raw.includes('References: <abc123@mail.gmail.com>'),'panelden cevap aynı mail zincirine gider');
+    r=await rpc('collab_list',{p_password:PW}); ok(r.b.list.find(x=>x.mail==='veli'+CM).durum==='cevap'&&r.b.list.find(x=>x.mail==='veli'+CM).cevap_konu==='Re: PenguLive x veli','cevap verince durum değişmez');
     let fw2=null; await WORKER.email({from:'yabanci@ornek.com',raw:new Blob(['From: yabanci@ornek.com\r\nSubject: Merhaba\r\n\r\nSelam']).stream(),forward:async(t)=>{fw2=t}},ENV,{waitUntil(){}});
     ok(fw2==='pengulive.destek@gmail.com','tanımadığımız kişinin maili de Gmail\'e gider');
     ok((await rpc('collab_set',{p_password:PW,p_id:vv.id,p_durum:'istemiyor'})).s===400,'mail istemiyor tuşu yok');
-    r=await rpc('collab_mails',{p_password:PW,p_id:vv.id}); ok(r.b.length===2&&r.b[0].sablon==='gelen','collab_mails (giden + gelen)');
+    r=await rpc('collab_mails',{p_password:PW,p_id:vv.id}); ok(r.b.length===3&&r.b[1].sablon==='gelen','collab_mails (giden + gelen + cevap)');
     await rpc('collab_delete',{p_password:PW,p_id:vv.id});
   }
   ok((await rpc('tpl_save',{p_password:PW,p_ad:'Test şablon',p_konu:'K',p_metin:'Merhaba {ad}'})).s===200,'tpl_save');
