@@ -86,6 +86,9 @@
     .pill2 { font-size: 11px; font-weight: 800; padding: 2px 8px; border-radius: 99px; background: rgba(255,255,255,.1); }
     .pill2.y { background: rgba(251,191,36,.2); color: #fcd34d; } .pill2.g { background: rgba(34,197,94,.2); color: #86efac; } .pill2.b { background: rgba(25,195,184,.2); color: #7ee8df; }
     .hist { margin-top: 8px; font-size: 13px; } .hist div { padding: 6px 8px; border-left: 3px solid var(--accent); margin: 4px 0; background: rgba(0,0,0,.15); }
+    .crow .m.reply { color: var(--text); padding: 8px 10px; border-radius: 10px; border-left: 3px solid #22c55e; background: rgba(34,197,94,.08); }
+    .crow .m.reply b { color: #86efac; font-size: 13px; } :root[data-theme=light] .crow .m.reply b { color: #15803d; }
+    .hist div.in { border-left-color: #22c55e; }
     .hidden { display: none !important; }
     .badge { background: var(--red); color: #fff; font-size: 12px; font-weight: 800; padding: 1px 8px; border-radius: 99px; margin-left: 6px; vertical-align: middle; }
     .m-item { padding: 12px; border-radius: 14px; border: 1px solid var(--line); background: rgba(0,0,0,.15); margin-bottom: 10px; }
@@ -220,13 +223,13 @@
             <label>Önizleme <small style="color:var(--muted)">(boşluklar sarı görünür)</small> <button id="cEditBtn" type="button" style="padding:4px 10px;font-size:12px;margin-left:6px">✏️ Metni elle düzenle</button></label>
             <div class="mprev" id="cPrev"></div>
             <textarea id="cText" class="hidden" style="min-height:260px"></textarea>
-            <p class="hint">Mailin altına kendiliğinden "PenguLive · pengulive.com" satırı eklenir. Cevaplar destek@pengulive.com'a (Gmail'ine) gelir.</p>
+            <p class="hint">Mailin altına kendiliğinden "PenguLive · pengulive.com" satırı eklenir. Yayıncı maile cevap yazınca durumu kendiliğinden <b>💬 Cevap geldi</b> olur, cevabı Yayıncılar listesinde görünür. Cevaplar destek@pengulive.com'a (Gmail'ine) gelir.</p>
             <div class="row"><button class="pri" id="cSend">📨 Gönder</button><button id="cCancel">Vazgeç</button></div>
           </div>
         </div>
 
         <div id="colList" class="cpane hidden">
-          <div class="row" id="colFilter" style="margin-bottom:10px"><button data-f="" class="pri">Tümü</button><button data-f="basvuru">📝 Başvurular</button><button data-f="sirada">⏳ Sırada</button><button data-f="gorusuluyor">🤝 Görüşülüyor</button><button data-f="takip">⏰ Takip zamanı</button><button data-f="basladi">✅ İş birliği</button><button data-f="olmadi">❌ Reddedilen</button></div>
+          <div class="row" id="colFilter" style="margin-bottom:10px"><button data-f="" class="pri">Tümü</button><button data-f="basvuru">📝 Başvurular</button><button data-f="cevap">💬 Cevap verenler</button><button data-f="sirada">⏳ Sırada</button><button data-f="gorusuluyor">🤝 Görüşülüyor</button><button data-f="takip">⏰ Takip zamanı</button><button data-f="basladi">✅ İş birliği</button><button data-f="olmadi">❌ Reddedilen</button></div>
           <div id="colRows"></div>
         </div>
 
@@ -637,8 +640,8 @@
       return api('collab_list').then(function (d) { col = d; renderCollab(); }).catch(function (e) { say($('colMsg'), e.message); });
     }
     function renderCollab() {
-      var nb = col.list.filter(function (x) { return x.durum === 'basvuru'; }).length, tk = col.list.filter(takip).length;
-      $('colNew').textContent = nb + ' başvuru'; $('colNew').classList.toggle('hidden', !nb);
+      var nb = col.list.filter(function (x) { return x.durum === 'basvuru'; }).length, nc = col.list.filter(function (x) { return x.durum === 'cevap'; }).length, tk = col.list.filter(takip).length;
+      $('colNew').textContent = [nb ? nb + ' başvuru' : '', nc ? nc + ' cevap' : ''].filter(Boolean).join(' · '); $('colNew').classList.toggle('hidden', !nb && !nc);
       $('colDay').textContent = 'Bugün gönderilen: ' + col.bugun + ' / ' + col.sinir;
       $('colCount').textContent = col.list.length ? '(' + col.list.length + (tk ? ' · ⏰' + tk : '') + ')' : '';
       $('tCards').innerHTML = col.tpl.map(function (t) { return '<button type="button" class="tcard' + (colTpl && colTpl.id === t.id ? ' on' : '') + '" data-id="' + t.id + '"><b>' + esc(t.ad) + '</b><small>' + esc(t.konu) + '</small></button>'; }).join('') || '<p class="hint">Henüz şablon yok. 🧩 Şablonlar sekmesinden ekle.</p>';
@@ -732,6 +735,7 @@
           (x.twitch ? '<span class="tag tw">Twitch: ' + esc(x.twitch) + '</span>' : '') + (x.kick ? '<span class="tag kk">Kick: ' + esc(x.kick) + '</span>' : '') +
           '<small>' + esc(x.mail) + '</small><span class="pill2' + (x.kaynak === 'basvuru' ? ' b">Başvuru' : '">Davet') + '</span>' + (tk ? '<span class="pill2 y">⏰ Takip zamanı</span>' : '') + (inVitrin(x) ? '<span class="pill2 g">Vitrinde</span>' : '') + '</div>' +
           (x.mesaj ? '<div class="m">💬 ' + esc(x.mesaj) + '</div>' : '') +
+          (x.cevap ? '<div class="m reply"><b>📩 Cevabı · ' + new Date(x.cevap_at).toLocaleString('tr-TR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) + '</b>\n' + esc(x.cevap) + '</div>' : '') +
           '<div class="h dset">' + opts + '</div><div class="h" style="margin-top:6px"><small>' + (x.son_mail ? 'Son mail: ' + new Date(x.son_mail).toLocaleDateString('tr-TR') + ' · ' + x.mail_sayi + ' mail' : 'Henüz mail gitmedi') + '</small></div>' +
           '<textarea data-a="not" placeholder="Not (ör. pazartesi ara)">' + esc(x.notu) + '</textarea>' +
           '<div class="acts"><button data-a="mail" class="pri">✉️ Mail yaz</button><button data-a="rapor">📊 Rapor gönder</button>' + (inVitrin(x) ? '' : '<button data-a="vitrin">➕ Vitrine ekle</button>') +
@@ -759,7 +763,7 @@
       if (b.dataset.a === 'vitrin') { openEditor(null); $('fAd').value = x.ad; $('fTw').value = x.twitch; $('fKk').value = x.kick; return; }
       if (b.dataset.a === 'gecmis') {
         var h = row.querySelector('.hist'); if (!h.classList.contains('hidden')) return h.classList.add('hidden');
-        api('collab_mails', { p_id: x.id }).then(function (l) { h.innerHTML = l.length ? l.map(function (m) { return '<div><b>' + esc(m.konu) + '</b><br><small>' + new Date(m.at).toLocaleString('tr-TR') + ' · ' + esc(m.sablon) + '</small></div>'; }).join('') : 'Henüz mail yok.'; h.classList.remove('hidden'); });
+        api('collab_mails', { p_id: x.id }).then(function (l) { h.innerHTML = l.length ? l.map(function (m) { var g = m.sablon === 'gelen'; return '<div' + (g ? ' class="in"' : '') + '><b>' + (g ? '📩 ' : '📤 ') + esc(m.konu) + '</b><br><small>' + new Date(m.at).toLocaleString('tr-TR') + ' · ' + (g ? 'Gelen cevap' : esc(m.sablon)) + '</small></div>'; }).join('') : 'Henüz mail yok.'; h.classList.remove('hidden'); });
         return;
       }
       if (b.dataset.a === 'sil' && confirm(x.ad + ' listeden silinsin mi? (gönderilen mail kayıtları da silinir)')) api('collab_delete', { p_id: x.id }).then(loadCollab).catch(function (y) { say($('colMsg'), y.message); });

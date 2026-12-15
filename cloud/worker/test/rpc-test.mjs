@@ -205,9 +205,16 @@ r=await rpc('site_avatar',{p_twitch:'feyzask'}); ok(r.s===200&&typeof r.b==='str
     ok((await rpc('collab_send',{p_password:PW,p_mail:'veli'+CM,p_sablon:'Davet: iş birliği teklifi',p_konu:'Tekrar',p_metin:'Merhaba tekrar davet.'})).s===400,'30 gün içinde ikinci davet engellendi');
     r=await rpc('collab_list',{p_password:PW}); const vv=r.b.list.find(x=>x.mail==='veli'+CM); ok(vv&&vv.durum==='davet'&&vv.mail_sayi===1&&r.b.bugun>=1,'davet listede');
     ok((await rpc('collab_set',{p_password:PW,p_id:vv.id,p_durum:'sirada'})).s===400,'davette sıraya al yok');
-    ok((await rpc('collab_set',{p_password:PW,p_id:vv.id,p_durum:'cevap'})).s===200,'davet → cevap geldi');
+    // Yayıncı davete cevap yazdı → destek@ maili sunucuya gelir → durum kendiliğinden "cevap"
+    let fw=null; const rr='From: "Veli" <Veli'+CM+'>\r\nSubject: Re: PenguLive x veli\r\nContent-Type: text/plain; charset=utf-8\r\nContent-Transfer-Encoding: 8bit\r\n\r\n'+Buffer.from('Kabul ediyorum, konuşalım!\r\n\r\nOn Tue wrote:\r\n> eski\r\n','utf8').toString('latin1');
+    await WORKER.email({from:'veli'+CM,to:'destek@pengulive.com',raw:new Blob([Buffer.from(rr,'latin1')]).stream(),forward:async(t)=>{fw=t}},ENV,{waitUntil(){}});
+    r=await rpc('collab_list',{p_password:PW}); const v2=r.b.list.find(x=>x.mail==='veli'+CM);
+    ok(fw==='pengulive.destek@gmail.com'&&v2.durum==='cevap'&&v2.cevap==='Kabul ediyorum, konuşalım!'&&v2.mail_sayi===1,'cevap maili gelince durum kendiliğinden "Cevap geldi" + Gmail\'e iletildi');
+    ok((await rpc('collab_set',{p_password:PW,p_id:vv.id,p_durum:'cevap'})).s===400,'cevap geldi iki kez olmaz');
+    let fw2=null; await WORKER.email({from:'yabanci@ornek.com',raw:new Blob(['From: yabanci@ornek.com\r\nSubject: Merhaba\r\n\r\nSelam']).stream(),forward:async(t)=>{fw2=t}},ENV,{waitUntil(){}});
+    ok(fw2==='pengulive.destek@gmail.com','tanımadığımız kişinin maili de Gmail\'e gider');
     ok((await rpc('collab_set',{p_password:PW,p_id:vv.id,p_durum:'istemiyor'})).s===400,'mail istemiyor tuşu yok');
-    r=await rpc('collab_mails',{p_password:PW,p_id:vv.id}); ok(r.b.length===1,'collab_mails');
+    r=await rpc('collab_mails',{p_password:PW,p_id:vv.id}); ok(r.b.length===2&&r.b[0].sablon==='gelen','collab_mails (giden + gelen)');
     await rpc('collab_delete',{p_password:PW,p_id:vv.id});
   }
   ok((await rpc('tpl_save',{p_password:PW,p_ad:'Test şablon',p_konu:'K',p_metin:'Merhaba {ad}'})).s===200,'tpl_save');

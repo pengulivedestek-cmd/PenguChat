@@ -949,10 +949,12 @@ const OPS = {
   // ---- 🤝 Yayıncı iş birliği ----
   async collab_list(db, a, env, ip) {
     await needAdmin(db, env, a, ip);
-    const list = (await db.prepare(`SELECT c.*, (SELECT COUNT(*) FROM collab_mails m WHERE m.collab_id = c.id) AS mail_sayi FROM collab c ORDER BY c.id DESC LIMIT 500`).all()).results;
+    const list = (await db.prepare(`SELECT c.*, (SELECT COUNT(*) FROM collab_mails m WHERE m.collab_id = c.id AND m.sablon != 'gelen') AS mail_sayi,
+      (SELECT metin FROM collab_mails m WHERE m.collab_id = c.id AND m.sablon = 'gelen' ORDER BY m.id DESC LIMIT 1) AS cevap,
+      (SELECT at FROM collab_mails m WHERE m.collab_id = c.id AND m.sablon = 'gelen' ORDER BY m.id DESC LIMIT 1) AS cevap_at FROM collab c ORDER BY c.id DESC LIMIT 500`).all()).results;
     const tpl = (await db.prepare('SELECT id, sira, ad, konu, metin FROM mail_templates ORDER BY sira, id').all()).results;
     const day = now().slice(0, 10);
-    const today = await db.prepare("SELECT COUNT(*) AS n FROM collab_mails WHERE substr(at, 1, 10) = ?").bind(day).first();
+    const today = await db.prepare("SELECT COUNT(*) AS n FROM collab_mails WHERE substr(at, 1, 10) = ? AND sablon != 'gelen'").bind(day).first();
     return { list, tpl, bugun: today?.n || 0, sinir: COLLAB_DAY };
   },
   // Yayıncının QR sayısı (rapor şablonu için): son 30 gün ve bu ay
@@ -974,7 +976,7 @@ const OPS = {
     const konu = str(a.p_konu, 160).trim(), metin = str(a.p_metin, 8000).trim();
     if (!konu || metin.length < 10) throw new Fail('konu ya da mail metni boş');
     if (/\{[a-z_]+\}/.test(konu + metin)) throw new Fail('doldurulmamış boşluk var: ' + (konu + metin).match(/\{[a-z_]+\}/)[0]);
-    const today = await db.prepare("SELECT COUNT(*) AS n FROM collab_mails WHERE substr(at, 1, 10) = ?").bind(now().slice(0, 10)).first();
+    const today = await db.prepare("SELECT COUNT(*) AS n FROM collab_mails WHERE substr(at, 1, 10) = ? AND sablon != 'gelen'").bind(now().slice(0, 10)).first();
     if ((today?.n || 0) >= COLLAB_DAY) throw new Fail('bugünlük mail sınırı doldu (' + COLLAB_DAY + '), yarın tekrar dene');
     let c = Number(a.p_id) ? await db.prepare('SELECT * FROM collab WHERE id = ?').bind(Number(a.p_id)).first() : await db.prepare('SELECT * FROM collab WHERE mail = ?').bind(mail).first();
     if (c && c.durum === 'istemiyor') throw new Fail('bu kişi mail almak istemediğini söyledi');
@@ -1080,7 +1082,86 @@ const CORS = {
 const json = (body, status = 200) =>
   new Response(body === undefined ? 'null' : JSON.stringify(body), { status, headers: { 'content-type': 'application/json; charset=utf-8', ...CORS } });
 
+// ---- Gelen mail (destek@pengulive.com → bu sunucu → Gmail) ----
+// Yayıncı davet mailine cevap yazınca durumu kendiliğinden "Cevap geldi" olur, cevabı panelde görünür.
+// Mail her durumda Gmail'e de iletilir (hiçbir mail kaybolmaz).
+function decodeWords(s) {
+  return String(s || '').replace(/=\?([^?]+)\?([BbQq])\?([^?]*)\?=/g, (_, cs, enc, t) => {
+    try {
+      const bytes = /b/i.test(enc) ? Uint8Array.from(atob(t), (c) => c.charCodeAt(0))
+        : Uint8Array.from(t.replace(/_/g, ' ').replace(/=([0-9A-Fa-f]{2})/g, (m, h) => String.fromCharCode(parseInt(h, 16))), (c) => c.charCodeAt(0));
+      return new TextDecoder(cs).decode(bytes);
+    } catch { return t; }
+  }).replace(/\?=\s+=\?/g, '');
+}
+function splitPart(s) {
+  const i = s.search(/\r?\n\r?\n/);
+  const head = (i < 0 ? s : s.slice(0, i)).replace(/\r?\n[ \t]+/g, ' ');
+  const body = i < 0 ? '' : s.slice(i).replace(/^\r?\n\r?\n/, '');
+  const h = {};
+  for (const l of head.split(/\r?\n/)) { const k = l.indexOf(':'); if (k > 0) h[l.slice(0, k).trim().toLowerCase()] = l.slice(k + 1).trim(); }
+  return { h, body };
+}
+function partText(p) {
+  const enc = (p.h['content-transfer-encoding'] || '').toLowerCase();
+  const cs = ((p.h['content-type'] || '').match(/charset="?([^";]+)"?/i) || [])[1] || 'utf-8';
+  let bytes;
+  if (enc === 'base64') { try { bytes = Uint8Array.from(atob(p.body.replace(/\s+/g, '')), (c) => c.charCodeAt(0)); } catch { return ''; } }
+  else if (enc === 'quoted-printable') bytes = Uint8Array.from(p.body.replace(/=\r?\n/g, '').replace(/=([0-9A-Fa-f]{2})/g, (m, x) => String.fromCharCode(parseInt(x, 16))), (c) => c.charCodeAt(0));
+  else bytes = Uint8Array.from(p.body, (c) => c.charCodeAt(0));
+  try { return new TextDecoder(cs).decode(bytes); } catch { return new TextDecoder().decode(bytes); }
+}
+function findText(p, depth = 0) {
+  const ct = (p.h['content-type'] || 'text/plain').toLowerCase();
+  const b = (p.h['content-type'] || '').match(/boundary="?([^";]+)"?/i);
+  if (ct.startsWith('multipart/') && b && depth < 5) {
+    const parts = p.body.split('--' + b[1]).slice(1).filter((x) => !x.startsWith('--')).map((x) => splitPart(x.replace(/^\r?\n/, '')));
+    for (const want of ['text/plain', 'text/html', 'multipart/']) for (const q of parts) if ((q.h['content-type'] || 'text/plain').toLowerCase().startsWith(want)) { const t = findText(q, depth + 1); if (t) return t; }
+    return '';
+  }
+  let t = partText(p);
+  if (ct.startsWith('text/html')) t = t.replace(/<(br|\/p|\/div)[^>]*>/gi, '\n').replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>');
+  return t;
+}
+// Sadece yazdığı kısım: alıntılanan eski mail ("> ..." ve "... tarihinde şunu yazdı:" sonrası) atılır
+function replyOnly(t) {
+  const out = [];
+  for (const l of String(t).replace(/\r/g, '').split('\n')) {
+    if (/^\s*>/.test(l) || /^(On .+wrote:|.+tarihinde .+yazdı:|-{2,}\s*(Original|Orijinal|Özgün)|From:\s|Kimden:\s)/i.test(l.trim())) break;
+    out.push(l);
+  }
+  return out.join('\n').replace(/\n{3,}/g, '\n\n').trim().slice(0, 1500);
+}
+async function parseMail(raw) {
+  let s = '';
+  for (let i = 0; i < raw.length; i += 8192) s += String.fromCharCode.apply(null, raw.subarray(i, i + 8192));
+  const p = splitPart(s);
+  const from = ((p.h.from || '').match(/<([^>]+)>/) || [null, p.h.from || ''])[1].trim().toLowerCase();
+  return { from, subject: decodeWords(p.h.subject || '').slice(0, 160), text: replyOnly(findText(p)) };
+}
+async function inboundMail(message, env) {
+  try {
+    const raw = await new Response(message.raw).arrayBuffer();
+    const m = await parseMail(new Uint8Array(raw));
+    const who = [m.from, String(message.from || '').toLowerCase()].filter((x) => MAIL_RE.test(x));
+    for (const addr of who) {
+      const c = await env.DB.prepare('SELECT id, durum FROM collab WHERE mail = ?').bind(addr).first();
+      if (!c) continue;
+      await env.DB.batch([
+        env.DB.prepare("INSERT INTO collab_mails (collab_id, at, sablon, konu, metin) VALUES (?, ?, 'gelen', ?, ?)").bind(c.id, now(), m.subject || '(konusuz)', m.text || '(boş)'),
+        env.DB.prepare("UPDATE collab SET durum = 'cevap' WHERE id = ? AND durum IN ('yeni', 'davet')").bind(c.id),
+      ]);
+      return c.id;
+    }
+  } catch (e) {}
+  return null;
+}
+
 export default {
+  async email(message, env, ctx) {
+    await inboundMail(message, env);
+    await message.forward(NOTIFY_TO);
+  },
   async fetch(req, env, ctx) {
     if (req.method === 'OPTIONS') return new Response(null, { headers: CORS });
     const url = new URL(req.url);
