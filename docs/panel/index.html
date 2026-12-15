@@ -220,7 +220,7 @@
             <label>Önizleme <small style="color:var(--muted)">(boşluklar sarı görünür)</small> <button id="cEditBtn" type="button" style="padding:4px 10px;font-size:12px;margin-left:6px">✏️ Metni elle düzenle</button></label>
             <div class="mprev" id="cPrev"></div>
             <textarea id="cText" class="hidden" style="min-height:260px"></textarea>
-            <p class="hint">Mailin altına kendiliğinden "PenguLive · pengulive.com" ve "bir daha mail almak istemiyorsan…" satırı eklenir. Cevaplar destek@pengulive.com'a (Gmail'ine) gelir.</p>
+            <p class="hint">Mailin altına kendiliğinden "PenguLive · pengulive.com" satırı eklenir. Cevaplar destek@pengulive.com'a (Gmail'ine) gelir.</p>
             <div class="row"><button class="pri" id="cSend">📨 Gönder</button><button id="cCancel">Vazgeç</button></div>
           </div>
         </div>
@@ -624,10 +624,10 @@
     var col = { list: [], tpl: [], bugun: 0, sinir: 20 }, colTpl = null, colQr = { ay: 0, otuz: 0 }, colManual = false, colFilter = '';
     var DUR = { yeni: '🆕 Yeni', basvuru: '📝 Başvurdu', davet: '✉️ Davet gönderildi', cevap: '💬 Cevap geldi', sirada: '⏳ Sırada', onaylandi: '👍 Onaylandı', gorusuluyor: '🤝 Görüşülüyor', basladi: '✅ İş birliği başladı', olmadi: '❌ Reddedildi / olmadı', istemiyor: '🚫 Mail istemiyor' };
     // Her durumdan sadece ileri gidilir; her tuşa bir kez basılır. Son durumlar kilitli.
-    var ACT = { sirada: '⏳ Sıraya al', onaylandi: '👍 Onayla', cevap: '💬 Cevap geldi', gorusuluyor: '🤝 Görüşmeye başla', basladi: '✅ İş birliği başladı', olmadi: '❌ Reddet', istemiyor: '🚫 Mail istemiyor' };
+    var ACT = { sirada: '⏳ Sıraya al', onaylandi: '👍 Onayla', cevap: '💬 Cevap geldi', gorusuluyor: '🤝 Görüşmeye başla', basladi: '✅ İş birliği başladı', olmadi: '❌ Reddet' };
     // Başvuru yolu: Sıraya al → Onayla/Reddet → Görüşülüyor. Davet yolu: Cevap geldi → Görüşülüyor. Sonra Başladı / Olmadı.
     var NEXT = { basvuru: ['sirada', 'onaylandi', 'olmadi'], sirada: ['onaylandi', 'olmadi'], onaylandi: ['gorusuluyor', 'olmadi'],
-      davet: ['cevap', 'olmadi', 'istemiyor'], cevap: ['gorusuluyor', 'olmadi'], gorusuluyor: ['basladi', 'olmadi'] };
+      davet: ['cevap', 'olmadi'], cevap: ['gorusuluyor', 'olmadi'], gorusuluyor: ['basladi', 'olmadi'] };
     var OLMADI = { davet: '❌ Olmadı', cevap: '❌ Olmadı', gorusuluyor: '❌ Olmadı' };
     var AYLAR = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
     var AUTO = ['ad', 'kanal', 'qr_sayi', 'ay', 'imza'];
@@ -727,7 +727,7 @@
       $('colRows').innerHTML = l.length ? l.map(function (x) {
         var tk = takip(x), cls = x.durum === 'basvuru' ? ' basvuru' : tk ? ' takip' : '';
         var nx = NEXT[x.durum] || [], wait = x.durum === 'yeni';
-        var opts = '<small>Durum:</small><span class="dur d-' + x.durum + '">' + (DUR[x.durum] || x.durum) + '</span>' + (nx.length ? '</div><div class="h dset"><small>Sonraki adım:</small>' : '') + (nx.length ? nx.map(function (k) { return '<button data-a="durum" data-d="' + k + '" class="' + (k === 'olmadi' || k === 'istemiyor' ? 'red' : 'pri') + '">' + (k === 'olmadi' && OLMADI[x.durum] || ACT[k]) + '</button>'; }).join('') : wait ? '<small>✉️ Davet maili gönderince başlar</small>' : '<small>🔒 Son durum</small>');
+        var opts = '<small>Durum:</small><span class="dur d-' + x.durum + '">' + (DUR[x.durum] || x.durum) + '</span>' + (nx.length ? '</div><div class="h dset"><small>Sonraki adım:</small>' : '') + (nx.length ? nx.map(function (k) { return '<button data-a="durum" data-d="' + k + '" class="' + (k === 'olmadi' ? 'red' : 'pri') + '">' + (k === 'olmadi' && OLMADI[x.durum] || ACT[k]) + '</button>'; }).join('') : wait ? '<small>✉️ Davet maili gönderince başlar</small>' : '<small>🔒 Son durum</small>');
         return '<div class="crow' + cls + '" data-id="' + x.id + '"><div class="h"><b>' + esc(x.ad) + '</b>' +
           (x.twitch ? '<span class="tag tw">Twitch: ' + esc(x.twitch) + '</span>' : '') + (x.kick ? '<span class="tag kk">Kick: ' + esc(x.kick) + '</span>' : '') +
           '<small>' + esc(x.mail) + '</small><span class="pill2' + (x.kaynak === 'basvuru' ? ' b">Başvuru' : '">Davet') + '</span>' + (tk ? '<span class="pill2 y">⏰ Takip zamanı</span>' : '') + (inVitrin(x) ? '<span class="pill2 g">Vitrinde</span>' : '') + '</div>' +

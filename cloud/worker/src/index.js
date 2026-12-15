@@ -350,13 +350,13 @@ const COLLAB_DURUM = ['yeni', 'basvuru', 'davet', 'cevap', 'sirada', 'onaylandi'
 // Bizim davetimiz: Davet gönderildi → Cevap geldi / Olmadı → Görüşülüyor → Başladı / Olmadı
 // "yeni" (henüz mail gitmedi): davet maili gönderilince "davet" olur.
 const COLLAB_NEXT = {
-  yeni: ['istemiyor'],
-  basvuru: ['sirada', 'onaylandi', 'olmadi', 'istemiyor'],
-  sirada: ['onaylandi', 'olmadi', 'istemiyor'],
-  onaylandi: ['gorusuluyor', 'olmadi', 'istemiyor'],
-  davet: ['cevap', 'olmadi', 'istemiyor'],
-  cevap: ['gorusuluyor', 'olmadi', 'istemiyor'],
-  gorusuluyor: ['basladi', 'olmadi', 'istemiyor'],
+  yeni: [],
+  basvuru: ['sirada', 'onaylandi', 'olmadi'],
+  sirada: ['onaylandi', 'olmadi'],
+  onaylandi: ['gorusuluyor', 'olmadi'],
+  davet: ['cevap', 'olmadi'],
+  cevap: ['gorusuluyor', 'olmadi'],
+  gorusuluyor: ['basladi', 'olmadi'],
 };
 const NEWS_COLS = 'id, at, surum, baslik, metin, gizli';
 const KONULAR = ['soru', 'sorun', 'oneri', 'yayinci', 'diger'];
@@ -986,7 +986,7 @@ const OPS = {
         .bind(t, str(a.p_ad, 60).trim() || mail, low(a.p_twitch, 30), low(a.p_kick, 30).replace(/_/g, '-'), mail, davet ? 'davet' : 'yeni', 'davet').run();
       c = { id: r.meta?.last_row_id || (await db.prepare('SELECT id FROM collab WHERE mail = ?').bind(mail).first()).id, durum: davet ? 'davet' : 'yeni' };
     }
-    const alt = '\n\n--\nPenguLive · https://pengulive.com\nBir daha mail almak istemiyorsan bu maile "istemiyorum" yazman yeterli.';
+    const alt = '\n\n--\nPenguLive · https://pengulive.com';
     await sendMail(env, mail, konu, metin + alt);
     await db.batch([
       db.prepare('INSERT INTO collab_mails (collab_id, at, sablon, konu, metin) VALUES (?, ?, ?, ?, ?)').bind(c.id, t, str(a.p_sablon, 60), konu, metin),
