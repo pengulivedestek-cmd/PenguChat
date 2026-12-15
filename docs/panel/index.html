@@ -100,16 +100,12 @@
     .n-row.off { opacity: .55; } .n-row .info { flex: 1; min-width: 0; } .n-row small { color: var(--muted); }
     .n-row .acts { display: flex; gap: 6px; } .n-row .acts button { padding: 6px 10px; font-size: 13px; }
     textarea { min-height: 110px; resize: vertical; }
-    .qr-wrap { display: flex; gap: 16px; flex-wrap: wrap; align-items: flex-start; }
-    .qr-wrap img { width: 150px; height: 150px; border-radius: 12px; background: #fff; padding: 8px; }
-    .qr-wrap ol { margin: 6px 0; padding-left: 20px; } .qr-wrap code { background: rgba(0,0,0,.35); padding: 2px 6px; border-radius: 6px; }
     a.lnk { color: var(--accent); font-weight: 700; }
     .cards4 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
     @media (max-width: 600px) { .cards4 { grid-template-columns: 1fr; } }
     .c4 { border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; background: rgba(0,0,0,.15); display: flex; flex-direction: column; gap: 8px; }
     .c4 label { display: flex; align-items: center; gap: 10px; margin: 0; color: var(--text); font-size: 15px; cursor: pointer; }
     .c4 input { width: auto; } .c4 small { color: var(--muted); font-size: 12px; }
-    .qr-wrap code { word-break: break-all; }
     @media (max-width: 600px) {
       .n-row { flex-wrap: wrap; }
       .n-row .info { flex: 1 1 100%; }
@@ -142,7 +138,7 @@
     :root[data-theme=light] .crow, :root[data-theme=light] .hist div, :root[data-theme=light] .m-item, :root[data-theme=light] .n-row, :root[data-theme=light] .c4 { background: rgba(7,40,38,.03); }
     :root[data-theme=light] .tcard:hover, :root[data-theme=light] .tcard.on, :root[data-theme=light] .m-item.new { background: rgba(15,168,158,.08); }
     :root[data-theme=light] .img-slot .th { background: #e8efee; }
-    :root[data-theme=light] .pill2, :root[data-theme=light] .k, :root[data-theme=light] .dur, :root[data-theme=light] .hint code, :root[data-theme=light] .qr-wrap code, :root[data-theme=light] .m-item .acts a { background: rgba(7,40,38,.07); }
+    :root[data-theme=light] .pill2, :root[data-theme=light] .k, :root[data-theme=light] .dur, :root[data-theme=light] .hint code, :root[data-theme=light] .m-item .acts a { background: rgba(7,40,38,.07); }
     :root[data-theme=light] .pill2.y, :root[data-theme=light] .dur.d-sirada { background: rgba(251,191,36,.25); color: #92400e; }
     :root[data-theme=light] .pill2.g, :root[data-theme=light] .dur.d-basladi { background: rgba(34,197,94,.18); color: #166534; }
     :root[data-theme=light] .pill2.b, :root[data-theme=light] .dur.d-onaylandi, :root[data-theme=light] .dur.d-gorusuluyor { background: rgba(15,168,158,.15); color: #0f766e; }
@@ -310,20 +306,6 @@
         <div class="row"><input id="vUrl" placeholder="ya da YouTube linki: https://youtu.be/…" style="flex:1;min-width:220px" /><button id="vSave">Kaydet</button><button class="red hidden" id="vDel">Kaldır</button></div>
         <div id="vNow" style="margin-top:10px"></div>
         <div class="msg" id="vMsg"></div>
-      </div>
-
-      <!-- QR / OBS -->
-      <div class="box">
-        <h2>📱 QR kod · OBS kartı</h2>
-        <div class="qr-wrap">
-          <img src="/media/qr.png" alt="QR" />
-          <div style="flex:1;min-width:240px">
-            <p style="margin:0 0 6px">Okutan kişi telefonuna göre doğru yere gider (iPhone → App Store, Android → Google Play; mağaza kapalıysa sitenin indirme bölümü).</p>
-            <b>OBS'e eklemek için:</b>
-            <ol><li>Kaynaklar → ＋ → <b>Tarayıcı</b></li><li>URL: <code>https://pengulive.com/qr/kart/</code></li><li>Genişlik <b>360</b>, Yükseklik <b>460</b> → Tamam</li></ol>
-            <div class="row"><a class="lnk" href="/qr/kart/" target="_blank">Kartı gör ↗</a><a class="lnk" href="/media/qr.png" download="pengulive-qr.png">QR'ı indir (PNG) ⬇</a></div>
-          </div>
-        </div>
       </div>
 
       <!-- Bakım modu -->
