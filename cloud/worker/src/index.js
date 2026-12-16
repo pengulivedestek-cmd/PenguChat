@@ -435,6 +435,8 @@ async function weeklyReport(env, test) {
   if (!test) await notifyOwner(env, null, '📬 PenguLive haftalık özet', text);
   return text;
 }
+// ✏️ Ana sayfa yazıları: panelden değiştirilen yazılar { tr: {anahtar: yazı}, en: {...} }
+async function metinler(db) { try { return JSON.parse((await kvGet(db, 'metinler')) || 'null') || { tr: {}, en: {} }; } catch { return { tr: {}, en: {} }; } }
 const SEZONLAR = ['oto', 'kis', 'yilbasi', 'ilkbahar', 'yaz', 'sonbahar', '23nisan', '19mayis', '30agustos', '29ekim', 'ramazan', 'kurban'];
 const PLATS = ['ios', 'android', 'pc'];
 const PLAT_AD = { ios: 'iPhone (App Store)', android: 'Android (Google Play)', pc: 'Windows (bilgisayar)' };
@@ -685,6 +687,7 @@ const OPS = {
       message: c?.message || '',
       eta: c?.maintenance ? (await kvGet(db, 'site_eta')) || '' : '',
       sezon: (await kvGet(db, 'sezon')) || '',
+      metinler: await metinler(db),
       streamers: results.map((x) => ({ id: x.id, ad: x.ad, isim: x.isim, twitch: x.twitch, kick: x.kick, foto: x.foto })),
       images: Object.fromEntries(imgs.map((x) => [x.key, x.updated_at])),
       stores: await storesOf(db),
@@ -1267,6 +1270,25 @@ const OPS = {
     await needAdmin(db, env, a, ip);
     if (a.p_sil) { await db.prepare('DELETE FROM game_scores WHERE lower(ad) = lower(?)').bind(str(a.p_sil, 20)).run(); }
     return (await db.prepare('SELECT ad, MAX(skor) AS skor, COUNT(*) AS n, MAX(at) AS at FROM game_scores GROUP BY lower(ad) ORDER BY skor DESC LIMIT 50').all()).results;
+  },
+  // ---- ✏️ Ana sayfa yazıları ----
+  async site_set_texts(db, a, env, ip) {
+    await needAdmin(db, env, a, ip);
+    const temiz = (o) => {
+      const out = {};
+      if (!o || typeof o !== 'object') return out;
+      for (const [k, v] of Object.entries(o).slice(0, 400)) {
+        if (!/^[a-z0-9]{2,20}-[0-9]{1,3}$/.test(k)) continue;
+        const t = str(v, 600).replace(/\r/g, '');
+        if (t.trim()) out[k] = t;
+      }
+      return out;
+    };
+    const m = { tr: temiz(a.p_tr), en: temiz(a.p_en) };
+    const j = JSON.stringify(m);
+    if (j.length > 60000) throw new Fail('yazılar çok uzun');
+    await kvSet(db, 'metinler', j);
+    return m;
   },
   // ---- 📰 Rehber yazıları ----
   async post_list(db) {

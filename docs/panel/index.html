@@ -117,6 +117,16 @@
     .sz-opts button small { color: var(--muted); font-weight: 500; font-size: 13px; }
     .sz-opts button.on { border-color: var(--accent); background: rgba(25,195,184,.14); box-shadow: inset 0 0 0 1px var(--accent); }
     .sz-opts button.on b::after { content: " ✓"; color: var(--accent); }
+    .tx-sec { border: 1px solid var(--line); border-radius: 14px; margin-bottom: 8px; background: rgba(0,0,0,.12); }
+    .tx-sec > summary { cursor: pointer; padding: 12px 14px; font-weight: 800; list-style: none; display: flex; gap: 8px; align-items: center; }
+    .tx-sec > summary::-webkit-details-marker { display: none; } .tx-sec > summary::after { content: "▾"; margin-left: auto; color: var(--muted); }
+    .tx-sec[open] > summary::after { content: "▴"; } .tx-sec .cnt { font-size: 12px; font-weight: 800; padding: 1px 8px; border-radius: 99px; background: var(--accent); color: #032b28; }
+    .tx-items { padding: 0 14px 12px; display: grid; gap: 12px; }
+    .tx-it label { display: flex; gap: 8px; align-items: center; margin: 0 0 4px; } .tx-it label button { padding: 2px 8px; font-size: 12px; margin-left: auto; }
+    .tx-it textarea { min-height: 44px; font-size: 14px; resize: vertical; } .tx-it.ch textarea.tr { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+    .tx-it details { margin-top: 4px; } .tx-it details summary { cursor: pointer; color: var(--muted); font-size: 12px; } .tx-it details textarea { margin-top: 4px; }
+    .tx-save { position: sticky; bottom: 0; display: flex; gap: 10px; flex-wrap: wrap; align-items: center; padding: 12px 0 4px; background: linear-gradient(transparent, var(--bg) 30%); z-index: 2; }
+    :root[data-theme=light] .tx-sec { background: rgba(7,40,38,.03); } :root[data-theme=light] .tx-sec .cnt { color: #fff; }
     .hidden { display: none !important; }
     .badge { background: var(--red); color: #fff; font-size: 12px; font-weight: 800; padding: 1px 8px; border-radius: 99px; margin-left: 6px; vertical-align: middle; }
     .m-item { padding: 12px; border-radius: 14px; border: 1px solid var(--line); background: rgba(0,0,0,.15); margin-bottom: 10px; }
@@ -349,6 +359,16 @@
         <div class="msg" id="vMsg"></div>
       </div>
 
+      <!-- ✏️ Ana sayfa yazıları -->
+      <div data-cat="icerik" class="box" id="txBox">
+        <div class="row" style="justify-content:space-between;margin-bottom:6px"><h2 style="margin:0">✏️ Ana sayfa yazıları</h2><a class="lnk" href="/" target="_blank">Siteyi aç ↗</a></div>
+        <p class="hint">Ana sayfadaki her yazı burada. Değiştir, <b>💾 Kaydet</b>'e bas; birkaç saniye içinde sitede görünür. <b>↺</b> eski haline döndürür.<br>İşaretler: <code>**kalın**</code> · <code>[mor]Twitch[/mor]</code> · <code>[yesil]Kick[/yesil]</code> · yeni satır için Enter. İngilizce kutusunu boş bırakırsan İngilizce sayfada eski çeviri kalır.</p>
+        <input id="txQ" type="search" placeholder="🔍 Yazı ara…" style="margin-bottom:10px" />
+        <div id="txList"><p class="hint">Yükleniyor…</p></div>
+        <div class="tx-save"><button class="pri" id="txSave">💾 Kaydet</button><button id="txReset">↺ Hepsini eski haline döndür</button><small id="txInfo" style="color:var(--muted)"></small></div>
+        <div class="msg" id="txMsg"></div>
+      </div>
+
       <!-- 📰 Yazılar -->
       <div data-cat="icerik" class="box" id="postBox">
         <div class="row" style="justify-content:space-between;margin-bottom:6px"><h2 style="margin:0">📰 Rehber yazıları</h2><div class="row"><a class="lnk" href="/yazilar/" target="_blank">Sayfayı gör ↗</a><button class="pri" id="pNew">＋ Yazı yaz</button></div></div>
@@ -574,6 +594,7 @@
         loadBaks();
         return fetch('/api/site_status', { method: 'POST', headers: { 'x-nocache': '1' }, body: '{}' }).then(function (r) { return r.json(); }).then(function (st) {
           renderImgs(st.images || {});
+          txLoad(st.metinler || { tr: {}, en: {} });
           var v = st.video || '', f = /^file:([a-f0-9]{16})$/.exec(v); $('vDel').classList.toggle('hidden', !v);
           if (document.activeElement !== $('vUrl')) $('vUrl').value = v && !f ? 'https://youtu.be/' + v : '';
           $('vNow').innerHTML = f ? '<video src="/video/' + f[1] + '" controls playsinline preload="metadata" style="width:100%;max-width:420px;border-radius:12px;background:#000"></video>' : '';
@@ -1109,6 +1130,84 @@
     }
     function loadGames() { return api('game_admin').then(renderGames).catch(function (e) { say($('gameMsg'), e.message); }); }
     $('games').onclick = function (e) { var b = e.target.closest('button[data-ad]'); if (!b || !confirm('"' + b.dataset.ad + '" adının bütün skorları silinsin mi?')) return; api('game_admin', { p_sil: b.dataset.ad }).then(function (l) { renderGames(l); say($('gameMsg'), 'Silindi ✓', true); }).catch(function (y) { say($('gameMsg'), y.message); }); };
+
+    // ---- ✏️ Ana sayfa yazıları ----
+    var TXSEC = { top: '🏠 En üst (karşılama)', serit: '➖ Kayan şerit', video: '🎬 Video', sayilar: '🔢 Sayılar', ozellikler: '✨ Özellikler', basla: '🚀 Nasıl başlarsın?', dene: '💬 Deneme sohbeti', canli: '🔴 Canlı yayın', yayincilar: '🎙️ Yayıncılar', yol: '🛤️ Yol haritası', indir: '⬇️ İndir', gundem: '🆕 Neler oluyor?', sss: '❓ Sık sorulanlar', son: '🏁 Sayfa sonu', alt: '⬇️ En alt' };
+    var txItems = [], txM = { tr: {}, en: {} };
+    function toMark(el) {
+      var out = '';
+      [].forEach.call(el.childNodes, function (n) {
+        if (n.nodeType === 3) { out += n.nodeValue; return; }
+        if (n.nodeType !== 1) return;
+        var t = n.tagName;
+        if (t === 'BR') out += '\n';
+        else if (t === 'B' || t === 'STRONG') out += '**' + n.textContent + '**';
+        else if (t === 'SPAN' && n.classList.contains('tw')) out += '[mor]' + n.textContent + '[/mor]';
+        else if (t === 'SPAN' && n.classList.contains('kk')) out += '[yesil]' + n.textContent + '[/yesil]';
+        else if (n.textContent.trim() && t !== 'svg') out += n.textContent;
+      });
+      return out.replace(/\s*\n\s*/g, '\n').replace(/[ \t]+/g, ' ').trim();
+    }
+    function txKind(el) {
+      var t = el.tagName, c = el.className || '';
+      if (/kicker/.test(c)) return 'El yazısı üst başlık'; if (t === 'H1' || t === 'H2') return 'Büyük başlık'; if (/^H[3-6]$/.test(t)) return 'Başlık';
+      if (t === 'P') return 'Yazı'; if (t === 'SMALL') return 'Küçük yazı'; if (t === 'B') return 'Tuş / kalın yazı'; if (t === 'A') return 'Link';
+      if (t === 'LI') return 'Madde'; if (/tag|chip|pill/.test(c)) return 'Etiket'; return 'Kısa yazı';
+    }
+    function txLoad(m) {
+      txM = { tr: Object.assign({}, m.tr || {}), en: Object.assign({}, m.en || {}) };
+      fetch('/?panel=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.text(); }).then(function (h) {
+        var doc = new DOMParser().parseFromString(h, 'text/html'), seen = {};
+        txItems = [];
+        [].forEach.call(doc.querySelectorAll('[data-t]'), function (el) { var k = el.dataset.t; if (seen[k]) return; seen[k] = 1; txItems.push({ k: k, sec: k.replace(/-\d+$/, ''), def: toMark(el), kind: txKind(el) }); });
+        txRender();
+      }).catch(function () { $('txList').innerHTML = '<p class="hint">Sayfa okunamadı, sayfayı yenile.</p>'; });
+    }
+    function txRender() {
+      var open = {}; [].forEach.call($('txList').querySelectorAll('details.tx-sec[open]'), function (d) { open[d.dataset.s] = 1; });
+      var secs = []; txItems.forEach(function (x) { if (secs.indexOf(x.sec) < 0) secs.push(x.sec); });
+      $('txList').innerHTML = secs.map(function (sc) {
+        var it = txItems.filter(function (x) { return x.sec === sc; }), n = it.filter(function (x) { return x.k in txM.tr || x.k in txM.en; }).length;
+        return '<details class="tx-sec" data-s="' + sc + '"' + (open[sc] ? ' open' : '') + '><summary>' + (TXSEC[sc] || sc) + (n ? ' <span class="cnt">' + n + ' değişti</span>' : '') + '</summary><div class="tx-items">' + it.map(function (x) {
+          var cur = x.k in txM.tr ? txM.tr[x.k] : x.def, ch = x.k in txM.tr || x.k in txM.en, rows = Math.min(8, Math.max(1, Math.ceil(cur.length / 60) + (cur.match(/\n/g) || []).length));
+          return '<div class="tx-it' + (ch ? ' ch' : '') + '" data-k="' + x.k + '"><label><small style="color:var(--muted)">' + x.kind + '</small>' + (ch ? '<button type="button" data-a="geri" title="Eski haline döndür">↺ Eski hali</button>' : '') + '</label>' +
+            '<textarea class="tr" rows="' + rows + '" maxlength="600">' + esc(cur) + '</textarea>' +
+            '<details' + (txM.en[x.k] ? ' open' : '') + '><summary>🇬🇧 İngilizcesi (isteğe bağlı)</summary><textarea class="en" rows="' + rows + '" maxlength="600" placeholder="Boş bırakırsan İngilizce sayfada eski çeviri kalır">' + esc(txM.en[x.k] || '') + '</textarea></details></div>';
+        }).join('') + '</div></details>';
+      }).join('');
+      var n = Object.keys(txM.tr).length + Object.keys(txM.en).length; $('txInfo').textContent = n ? n + ' yazı değiştirilmiş' : 'Hiçbir yazı değiştirilmemiş';
+      txFilter();
+    }
+    function txCollect() {
+      var tr = {}, en = {};
+      [].forEach.call($('txList').querySelectorAll('.tx-it'), function (d) {
+        var k = d.dataset.k, x = txItems.filter(function (i) { return i.k === k; })[0], v = d.querySelector('.tr').value.trim(), e = d.querySelector('.en').value.trim();
+        if (v && v !== x.def) tr[k] = v; if (e) en[k] = e;
+      });
+      return { tr: tr, en: en };
+    }
+    $('txList').addEventListener('input', function (e) { var d = e.target.closest('.tx-it'); if (d) d.classList.add('ch'); });
+    $('txList').onclick = function (e) {
+      var b = e.target.closest('button[data-a=geri]'); if (!b) return;
+      var d = b.closest('.tx-it'), x = txItems.filter(function (i) { return i.k === d.dataset.k; })[0];
+      d.querySelector('.tr').value = x.def; d.querySelector('.en').value = ''; d.classList.remove('ch'); b.remove(); say($('txMsg'), 'Eski haline döndü; kalıcı olması için 💾 Kaydet\'e bas.', true);
+    };
+    function txFilter() {
+      var q = $('txQ').value.toLocaleLowerCase('tr').trim();
+      [].forEach.call($('txList').querySelectorAll('.tx-sec'), function (sec) {
+        var any = 0; [].forEach.call(sec.querySelectorAll('.tx-it'), function (d) { var hit = !q || d.querySelector('.tr').value.toLocaleLowerCase('tr').indexOf(q) >= 0; d.style.display = hit ? '' : 'none'; if (hit) any++; });
+        sec.style.display = any ? '' : 'none'; if (q && any) sec.open = true;
+      });
+    }
+    $('txQ').oninput = txFilter;
+    $('txSave').onclick = function () {
+      var b = this, m = txCollect(); b.disabled = true;
+      api('site_set_texts', { p_tr: m.tr, p_en: m.en }).then(function (r) { txM = r; txRender(); say($('txMsg'), 'Kaydedildi ✓ Sitede birkaç saniye içinde görünür.', true); }).catch(function (e) { say($('txMsg'), e.message); }).then(function () { b.disabled = false; });
+    };
+    $('txReset').onclick = function () {
+      if (!confirm('Ana sayfadaki bütün yazılar eski haline dönsün mü?')) return;
+      api('site_set_texts', { p_tr: {}, p_en: {} }).then(function (r) { txM = r; txRender(); say($('txMsg'), 'Bütün yazılar eski haline döndü ✓', true); }).catch(function (e) { say($('txMsg'), e.message); });
+    };
 
     // ---- 📰 Yazılar ----
     var posts = [], pEdit = 0;

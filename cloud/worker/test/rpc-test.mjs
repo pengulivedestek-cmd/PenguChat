@@ -237,6 +237,12 @@ r=await rpc('site_avatar',{p_twitch:'feyzask'}); ok(r.s===200&&typeof r.b==='str
     await rpc('collab_delete',{p_password:PW,p_id:vv.id});
     ok((await rpc('kit_check',{p_k:kc})).s===404,'silinen yayıncının kit linki kapanır');
   }
+  // ✏️ Ana sayfa yazıları
+  ok((await rpc('site_set_texts',{p_password:'x',p_tr:{'top-2':'x'}})).s>=400,'yazılar sadece yönetici');
+  r=await rpc('site_set_texts',{p_password:PW,p_tr:{'top-2':'Yeni **başlık**','kötü anahtar':'x','top-3':'  '},p_en:{'top-2':'New title'}});
+  ok(r.s===200&&r.b.tr['top-2']==='Yeni **başlık**'&&!r.b.tr['kötü anahtar']&&!('top-3' in r.b.tr)&&r.b.en['top-2']==='New title','yazılar kaydedildi (hatalı anahtar ve boşlar atıldı)');
+  r=await rpc('site_status'); ok(r.b.metinler&&r.b.metinler.tr['top-2']==='Yeni **başlık**','site yeni yazıyı görüyor');
+  await rpc('site_set_texts',{p_password:PW,p_tr:{},p_en:{}}); r=await rpc('site_status'); ok(Object.keys(r.b.metinler.tr).length===0,'yazılar varsayılana döndü');
   // 🔔 Çıkınca haber ver
   ok((await rpc('notify_join',{p_mail:'kotu',p_ios:true})).s===400,'haber: mail hatalı');
   ok((await rpc('notify_join',{p_mail:'a@b.co'})).s===400,'haber: cihaz seçilmedi');
