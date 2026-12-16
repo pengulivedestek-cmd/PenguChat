@@ -116,6 +116,7 @@
     .sz-opts button { text-align: left; display: flex; flex-direction: column; gap: 4px; padding: 14px; border-radius: 14px; }
     .sz-opts button small { color: var(--muted); font-weight: 500; font-size: 13px; }
     .sz-opts button.on { border-color: var(--accent); background: rgba(25,195,184,.14); box-shadow: inset 0 0 0 1px var(--accent); }
+    .sz-opts .trf { width: 20px; height: 14px; vertical-align: -2px; border-radius: 2px; }
     .sz-opts button.on b::after { content: " ✓"; color: var(--accent); }
     .tx-sec { border: 1px solid var(--line); border-radius: 14px; margin-bottom: 8px; background: rgba(0,0,0,.12); }
     .tx-sec > summary { cursor: pointer; padding: 12px 14px; font-weight: 800; list-style: none; display: flex; gap: 8px; align-items: center; }
@@ -427,12 +428,18 @@
           <button type="button" data-s="ilkbahar"><b>🌸 İlkbahar</b><small>Uçuşan çiçek yaprakları, logoda çiçek</small></button>
           <button type="button" data-s="yaz"><b>☀️ Yaz</b><small>Güneş, parıltılar, logoda güneş gözlüğü</small></button>
           <button type="button" data-s="sonbahar"><b>🍂 Sonbahar</b><small>Düşen yapraklar</small></button>
-          <button type="button" data-s="29ekim"><b>🇹🇷 Milli bayram</b><small>Kırmızı-beyaz flama, konfeti, logoda bayrak (29 Ekim yazısıyla)</small></button>
+          <button type="button" data-s="23nisan"><b><svg class="trf" viewBox="0 0 30 20" aria-hidden="true"><rect width="30" height="20" rx="2" fill="#e30a17"/><circle cx="11" cy="10" r="5" fill="#fff"/><circle cx="12.3" cy="10" r="4" fill="#e30a17"/><path d="M17.2 10 L20.9 8.8 L18.6 11.9 L18.6 8.1 L20.9 11.2 Z" fill="#fff"/></svg> 23 Nisan</b><small>Ulusal Egemenlik ve Çocuk Bayramı: flama, konfeti, logoda bayrak</small></button>
+          <button type="button" data-s="19mayis"><b><svg class="trf" viewBox="0 0 30 20" aria-hidden="true"><rect width="30" height="20" rx="2" fill="#e30a17"/><circle cx="11" cy="10" r="5" fill="#fff"/><circle cx="12.3" cy="10" r="4" fill="#e30a17"/><path d="M17.2 10 L20.9 8.8 L18.6 11.9 L18.6 8.1 L20.9 11.2 Z" fill="#fff"/></svg> 19 Mayıs</b><small>Atatürk'ü Anma, Gençlik ve Spor Bayramı</small></button>
+          <button type="button" data-s="30agustos"><b><svg class="trf" viewBox="0 0 30 20" aria-hidden="true"><rect width="30" height="20" rx="2" fill="#e30a17"/><circle cx="11" cy="10" r="5" fill="#fff"/><circle cx="12.3" cy="10" r="4" fill="#e30a17"/><path d="M17.2 10 L20.9 8.8 L18.6 11.9 L18.6 8.1 L20.9 11.2 Z" fill="#fff"/></svg> 30 Ağustos</b><small>Zafer Bayramı</small></button>
+          <button type="button" data-s="29ekim"><b><svg class="trf" viewBox="0 0 30 20" aria-hidden="true"><rect width="30" height="20" rx="2" fill="#e30a17"/><circle cx="11" cy="10" r="5" fill="#fff"/><circle cx="12.3" cy="10" r="4" fill="#e30a17"/><path d="M17.2 10 L20.9 8.8 L18.6 11.9 L18.6 8.1 L20.9 11.2 Z" fill="#fff"/></svg> 29 Ekim</b><small>Cumhuriyet Bayramı</small></button>
+          <button type="button" data-s="10kasim"><b>🖤 10 Kasım</b><small>Atatürk'ü anma: süs ve efekt yok, sadece saygı yazısı</small></button>
+          <button type="button" data-s="ramazanayi"><b>🌙 Ramazan ayı</b><small>"Hayırlı Ramazanlar": fenerler ve yıldızlar</small></button>
+          <button type="button" data-s="kandil"><b>✨ Kandil</b><small>"Kandiliniz mübarek olsun": fenerler ve yıldızlar</small></button>
           <button type="button" data-s="ramazan"><b>🌙 Ramazan Bayramı</b><small>Sallanan fenerler, altın yıldızlar ve hilal</small></button>
           <button type="button" data-s="kurban"><b>🌙 Kurban Bayramı</b><small>Sallanan fenerler, altın yıldızlar ve hilal</small></button>
           <button type="button" data-s=""><b>🚫 Kapalı</b><small>Normal site</small></button>
         </div>
-        <p class="hint" style="margin-top:10px">🤖 Otomatik'te bayramlar da kendiliğinden gelir: 23 Nisan, 19 Mayıs, 30 Ağustos, 29 Ekim günlerinde bayrak süsü; Ramazan ve Kurban Bayramı günlerinde fenerler.</p>
+        <p class="hint" style="margin-top:10px">🤖 <b>Otomatik</b>'te bunların hepsi kendiliğinden gelir: 23 Nisan, 19 Mayıs, 30 Ağustos, 29 Ekim'de bayrak süsü; 10 Kasım'da anma yazısı; Ramazan ayı boyunca, kandillerde (Regaib, Miraç, Berat, Kadir, Mevlid) ve Ramazan / Kurban Bayramı'nda fenerler. Dini günlerin tarihi her yıl değiştiği için hicri takvimden hesaplanır.</p>
         <div class="msg" id="szMsg"></div>
       </div>
 
@@ -1252,11 +1259,15 @@
     $('wNow').onclick = function () { var b = this; b.disabled = true; api('site_weekly_test').then(function (t) { $('bOut').textContent = t; $('bOut').classList.remove('hidden'); say($('bMsg'), 'Pazartesi Gmail\'ine böyle bir mail gelecek.', true); }).catch(function (e) { say($('bMsg'), e.message); }).then(function () { b.disabled = false; }); };
 
     // ---- Özel gün teması ----
-    var SZAD = { kis: '❄️ Kış', yilbasi: '🎄 Yılbaşı', ilkbahar: '🌸 İlkbahar', yaz: '☀️ Yaz', sonbahar: '🍂 Sonbahar', '23nisan': '🇹🇷 23 Nisan', '19mayis': '🇹🇷 19 Mayıs', '30agustos': '🇹🇷 30 Ağustos', '29ekim': '🇹🇷 29 Ekim', ramazan: '🌙 Ramazan Bayramı', kurban: '🌙 Kurban Bayramı' };
+    var SZAD = { kis: '❄️ Kış', yilbasi: '🎄 Yılbaşı', ilkbahar: '🌸 İlkbahar', yaz: '☀️ Yaz', sonbahar: '🍂 Sonbahar', '23nisan': '23 Nisan', '19mayis': '19 Mayıs', '30agustos': '30 Ağustos', '29ekim': '29 Ekim', '10kasim': '🖤 10 Kasım', ramazan: '🌙 Ramazan Bayramı', kurban: '🌙 Kurban Bayramı', ramazanayi: '🌙 Ramazan ayı', kandil: '✨ Kandil' };
     function szOto() { var t = new Date(Date.now() + 3 * 3600 * 1000), m = t.getUTCMonth() + 1, d = t.getUTCDate();
       var M = { '23nisan': [4, 23], '19mayis': [5, 19], '30agustos': [8, 30], '29ekim': [10, 29] }; for (var k in M) if (M[k][0] === m && M[k][1] === d) return k;
+      if (m === 11 && d === 10) return '10kasim';
       try { var p = new Intl.DateTimeFormat('en-u-ca-islamic-umalqura', { month: 'numeric', day: 'numeric', timeZone: 'Europe/Istanbul' }).formatToParts(new Date()), hm = +p.filter(function (x) { return x.type === 'month'; })[0].value, hd = +p.filter(function (x) { return x.type === 'day'; })[0].value;
-        if (hm === 10 && hd <= 3) return 'ramazan'; if (hm === 12 && hd >= 10 && hd <= 13) return 'kurban'; } catch (e) {}
+        var gun = t.getUTCDay();
+        if (hm === 10 && hd <= 3) return 'ramazan'; if (hm === 12 && hd >= 10 && hd <= 13) return 'kurban';
+        if ((hm === 7 && hd <= 7 && gun === 4) || (hm === 7 && (hd === 26 || hd === 27)) || (hm === 8 && (hd === 14 || hd === 15)) || (hm === 3 && (hd === 11 || hd === 12)) || (hm === 9 && (hd === 26 || hd === 27))) return 'kandil';
+        if (hm === 9) return 'ramazanayi'; } catch (e) {}
       return (m === 12 && d >= 15) || (m === 1 && d <= 6) ? 'yilbasi' : m === 12 || m <= 2 ? 'kis' : m <= 5 ? 'ilkbahar' : m <= 8 ? 'yaz' : 'sonbahar'; }
     function renderSezon() {
       [].forEach.call($('szOpts').children, function (b) { b.classList.toggle('on', b.dataset.s === (state.sezon || '')); });

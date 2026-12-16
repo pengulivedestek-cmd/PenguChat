@@ -11,20 +11,25 @@
   function svgEl(h) { var d = document.createElement('div'); d.innerHTML = h; return d.firstChild; }
 
   // Türkiye saatine göre bugünün teması
-  var MILLI = { '23nisan': [4, 23], '19mayis': [5, 19], '30agustos': [8, 30], '29ekim': [10, 29] }, DINI = ['ramazan', 'kurban'];
-  // Hicri takvime göre dini bayram (Ramazan: Şevval 1-3, Kurban: Zilhicce 10-13)
+  var MILLI = { '23nisan': [4, 23], '19mayis': [5, 19], '30agustos': [8, 30], '29ekim': [10, 29] }, DINI = ['ramazan', 'kurban', 'ramazanayi', 'kandil'];
+  // Hicri takvime göre dini günler: Ramazan Bayramı (Şevval 1-3), Kurban Bayramı (Zilhicce 10-13), Ramazan ayı,
+  // kandiller (Regaib: Recep'in ilk perşembesi, Miraç: 26-27 Recep, Berat: 14-15 Şaban, Kadir: 26-27 Ramazan, Mevlid: 11-12 Rebiülevvel)
   function dini(dt) {
     try {
       var p = new Intl.DateTimeFormat('en-u-ca-islamic-umalqura', { month: 'numeric', day: 'numeric', timeZone: 'Europe/Istanbul' }).formatToParts(dt);
       var m = +p.filter(function (x) { return x.type === 'month'; })[0].value, d = +p.filter(function (x) { return x.type === 'day'; })[0].value;
+      var gun = new Date(dt.getTime() + 3 * 3600 * 1000).getUTCDay();
       if (m === 10 && d <= 3) return 'ramazan';
       if (m === 12 && d >= 10 && d <= 13) return 'kurban';
+      if ((m === 7 && d <= 7 && gun === 4) || (m === 7 && (d === 26 || d === 27)) || (m === 8 && (d === 14 || d === 15)) || (m === 3 && (d === 11 || d === 12)) || (m === 9 && (d === 26 || d === 27))) return 'kandil';
+      if (m === 9) return 'ramazanayi';
     } catch (e) {}
     return '';
   }
   function oto() {
     var t = new Date(Date.now() + 3 * 3600 * 1000), m = t.getUTCMonth() + 1, d = t.getUTCDate();
     for (var k in MILLI) if (MILLI[k][0] === m && MILLI[k][1] === d) return k;
+    if (m === 11 && d === 10) return '10kasim';
     var dn = dini(new Date()); if (dn) return dn;
     if ((m === 12 && d >= 15) || (m === 1 && d <= 6)) return 'yilbasi';
     if (m === 12 || m === 1 || m === 2) return 'kis';
@@ -183,16 +188,27 @@
     // Yağan parçacıklar
     var KEY = 'plEfekt', on = !reduce;
     try { var sv = localStorage.getItem(KEY); if (sv === '0') on = false; if (sv === '1') on = true; } catch (e) {}
-    var TXT = { '23nisan': ['🇹🇷 23 Nisan Ulusal Egemenlik ve Çocuk Bayramı kutlu olsun!', '🇹🇷 Happy National Sovereignty and Children\'s Day!'],
+    var TXT = { '10kasim': ['Ulu Önder Atatürk\'ü saygı, minnet ve özlemle anıyoruz.', 'We remember Atatürk with respect, gratitude and longing.'],
+      ramazanayi: ['🌙 Hayırlı Ramazanlar!', '🌙 Ramadan Mubarak!'], kandil: ['✨ Kandiliniz mübarek olsun!', '✨ Blessed holy night!'],
+      '23nisan': ['🇹🇷 23 Nisan Ulusal Egemenlik ve Çocuk Bayramı kutlu olsun!', '🇹🇷 Happy National Sovereignty and Children\'s Day!'],
       '19mayis': ['🇹🇷 19 Mayıs Atatürk\'ü Anma, Gençlik ve Spor Bayramı kutlu olsun!', '🇹🇷 Happy Commemoration of Atatürk, Youth and Sports Day!'],
       '30agustos': ['🇹🇷 30 Ağustos Zafer Bayramı kutlu olsun!', '🇹🇷 Happy Victory Day!'], '29ekim': ['🇹🇷 29 Ekim Cumhuriyet Bayramı kutlu olsun!', '🇹🇷 Happy Republic Day!'],
       ramazan: ['🌙 Ramazan Bayramınız mübarek olsun!', '🌙 Happy Eid al-Fitr!'], kurban: ['🌙 Kurban Bayramınız mübarek olsun!', '🌙 Happy Eid al-Adha!'],
       kis: ['❄️ Kış geldi!', '❄️ Winter is here!'], yilbasi: ['🎄 Mutlu yıllar!', '🎄 Happy New Year!'], ilkbahar: ['🌸 Bahar geldi!', '🌸 Spring is here!'], yaz: ['☀️ İyi yazlar!', '☀️ Happy summer!'], sonbahar: ['🍂 Merhaba sonbahar!', '🍂 Hello autumn!'] }[kind];
-    var ICON = { '23nisan': '🎉', '19mayis': '🎉', '30agustos': '🎉', '29ekim': '🎉', ramazan: '✨', kurban: '✨', kis: '❄️', yilbasi: '❄️', ilkbahar: '🌸', yaz: '✨', sonbahar: '🍂' }[kind];
+    var ICON = { '10kasim': '', ramazanayi: '✨', kandil: '✨', '23nisan': '🎉', '19mayis': '🎉', '30agustos': '🎉', '29ekim': '🎉', ramazan: '✨', kurban: '✨', kis: '❄️', yilbasi: '❄️', ilkbahar: '🌸', yaz: '✨', sonbahar: '🍂' }[kind];
     var pill = document.createElement('div'); pill.className = 'sz-pill';
-    pill.innerHTML = '<span>' + TXT[EN ? 1 : 0] + '</span><button type="button"></button>';
+    var yazi = TXT[EN ? 1 : 0];
+    // Bayrak emojisi Windows'ta "TR" diye görünür; her cihazda görünsün diye çizim bayrak
+    var flag = '<svg viewBox="0 0 30 20" width="22" height="15" aria-hidden="true" style="vertical-align:-2px;border-radius:2px;margin-right:4px"><rect width="30" height="20" fill="#e30a17"/><circle cx="11" cy="10" r="5" fill="#fff"/><circle cx="12.3" cy="10" r="4" fill="#e30a17"/><path d="M17.2 10 L20.9 8.8 L18.6 11.9 L18.6 8.1 L20.9 11.2 Z" fill="#fff"/></svg>';
+    var ribbon = '<svg viewBox="0 0 20 28" width="14" height="20" aria-hidden="true" style="vertical-align:-4px;margin-right:6px"><path d="M10 2 C4 2 3 9 7 13 L2 26 L6 25 L10 16 L14 25 L18 26 L13 13 C17 9 16 2 10 2 Z M10 5 C13 5 13 10 10 12 C7 10 7 5 10 5 Z" fill="#111" stroke="#fff" stroke-width=".8"/></svg>';
+    pill.innerHTML = '<span></span>' + (ICON ? '<button type="button"></button>' : '');
+    var sp = pill.firstChild;
+    if (yazi.indexOf('🇹🇷 ') === 0) { sp.innerHTML = flag; sp.appendChild(document.createTextNode(yazi.slice(5))); }
+    else if (kind === '10kasim') { sp.innerHTML = ribbon; sp.appendChild(document.createTextNode(yazi)); }
+    else sp.textContent = yazi;
     document.body.appendChild(pill);
-    var btn = pill.querySelector('button'), cv = null, raf = 0, P = [];
+    var btn = pill.querySelector('button') || document.createElement('button'), cv = null, raf = 0, P = [];
+    if (kind === '10kasim') { on = false; }
     function label() { btn.textContent = ICON; btn.classList.toggle('off', !on); var t = on ? (EN ? 'Turn off effects' : 'Efektleri kapat') : (EN ? 'Turn on effects' : 'Efektleri aç'); btn.title = t; btn.setAttribute('aria-label', t); document.body.classList.toggle('sz-nofx', !on); }
     function size() { if (!cv) return; var r = Math.min(window.devicePixelRatio || 1, 1.5); cv.width = innerWidth * r; cv.height = innerHeight * r; cv.getContext('2d').setTransform(r, 0, 0, r, 0, 0); }
     function rnd(a, b) { return a + Math.random() * (b - a); }
@@ -270,7 +286,7 @@
   window.PLSezon = function (s) {
     if (done || !s) return; done = true;
     var kind = s === 'oto' ? oto() : s;
-    if (['kis', 'yilbasi', 'ilkbahar', 'yaz', 'sonbahar', 'ramazan', 'kurban'].indexOf(kind) < 0 && !MILLI[kind]) return;
+    if (['kis', 'yilbasi', 'ilkbahar', 'yaz', 'sonbahar', 'ramazan', 'kurban', 'ramazanayi', 'kandil', '10kasim'].indexOf(kind) < 0 && !MILLI[kind]) return;
     // Sayfadaki kartlar (vitrin, SSS…) sonradan yüklendiği için biraz bekle
     var go = function () { setTimeout(function () { effects(kind); }, 700); };
     if (document.readyState !== 'loading') go(); else document.addEventListener('DOMContentLoaded', go);

@@ -437,7 +437,7 @@ async function weeklyReport(env, test) {
 }
 // ✏️ Ana sayfa yazıları: panelden değiştirilen yazılar { tr: {anahtar: yazı}, en: {...} }
 async function metinler(db) { try { return JSON.parse((await kvGet(db, 'metinler')) || 'null') || { tr: {}, en: {} }; } catch { return { tr: {}, en: {} }; } }
-const SEZONLAR = ['oto', 'kis', 'yilbasi', 'ilkbahar', 'yaz', 'sonbahar', '23nisan', '19mayis', '30agustos', '29ekim', 'ramazan', 'kurban'];
+const SEZONLAR = ['oto', 'kis', 'yilbasi', 'ilkbahar', 'yaz', 'sonbahar', '23nisan', '19mayis', '30agustos', '29ekim', '10kasim', 'ramazan', 'kurban', 'ramazanayi', 'kandil'];
 const PLATS = ['ios', 'android', 'pc'];
 const PLAT_AD = { ios: 'iPhone (App Store)', android: 'Android (Google Play)', pc: 'Windows (bilgisayar)' };
 function randTok(n = 24) { return Array.from(crypto.getRandomValues(new Uint8Array(n)), (x) => 'abcdefghjkmnpqrstuvwxyz23456789'[x % 31]).join(''); }

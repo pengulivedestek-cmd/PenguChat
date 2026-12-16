@@ -1145,7 +1145,7 @@
         // Panelden değiştirilen yazılar (bir sonraki açılışta hemen görünsün diye cihazda saklanır)
         if (d.metinler) window.PL_METIN(d.metinler, true);
         // Özel gün teması (panelden açılır): yılbaşı karı, süsler
-        if (d.sezon && !window.PLSezon) { var sz = document.createElement('script'); sz.src = '/sezon.js?v=4'; sz.onload = function () { window.PLSezon(d.sezon); }; document.head.appendChild(sz); }
+        if (d.sezon && !window.PLSezon) { var sz = document.createElement('script'); sz.src = '/sezon.js?v=5'; sz.onload = function () { window.PLSezon(d.sezon); }; document.head.appendChild(sz); }
         // Panelden değiştirilen ana sayfa görselleri
         Object.keys(d.images || {}).forEach(function (k) {
           document.querySelectorAll('[data-img="' + k + '"]').forEach(function (im) { im.src = '/img/' + k + '?v=' + encodeURIComponent(d.images[k]); });
