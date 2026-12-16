@@ -426,6 +426,48 @@
     .maint { min-height: 100vh; min-height: 100lvh; }
     .maint img { width: 96px; height: 96px; border-radius: 24px; margin: 0 auto 16px; }
     .maint p { color: var(--muted); font-size: 18px; margin: 6px 0; } .maint .eta { color: var(--text); font-size: 17px; margin: 10px 0; } .maint .m2 { font-size: 14px; }
+    /* Nasıl başlarsın */
+    .go3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin-top: 34px; counter-reset: go; }
+    .go { position: relative; padding: 28px 24px 24px; border-radius: var(--radius); background: var(--card); border: 1px solid var(--line); }
+    .go .no { position: absolute; top: -18px; left: 24px; width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; background: var(--accent); color: #032b28; font-weight: 900; font-size: 20px; box-shadow: 0 8px 20px rgba(25,195,184,.35); }
+    .go h4 { margin: 8px 0 6px; font-size: 20px; } .go p { margin: 0 0 12px; color: var(--muted); }
+    .go a { color: var(--accent); font-weight: 700; text-decoration: none; }
+    @media (max-width: 860px) { .go3 { grid-template-columns: 1fr; gap: 28px; } }
+    /* Neler oluyor */
+    .gd2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-top: 30px; }
+    @media (max-width: 860px) { .gd2 { grid-template-columns: 1fr; } }
+    .gd { display: flex; flex-direction: column; padding: 24px; border-radius: var(--radius); background: var(--card); border: 1px solid var(--line); }
+    .gd-h { font-weight: 800; color: var(--accent); margin-bottom: 10px; }
+    .gd-b { flex: 1; } .gd-b h4 { margin: 2px 0 8px; font-size: 20px; } .gd-b ul { margin: 0; padding-left: 20px; color: var(--muted); } .gd-b li { margin: 3px 0; }
+    .gd-b .meta { color: var(--muted); font-size: 14px; font-weight: 600; } .gd-b .muted { color: var(--muted); margin: 0; }
+    .gd-a { margin-top: 14px; color: var(--accent); font-weight: 700; text-decoration: none; }
+    .idl { display: flex; gap: 12px; align-items: center; padding: 10px 0; border-top: 1px solid var(--line); } .idl:first-child { border-top: 0; padding-top: 0; }
+    .idl .v { flex: none; min-width: 52px; text-align: center; padding: 6px 4px; border-radius: 10px; background: rgba(25,195,184,.12); color: var(--accent); font-weight: 800; }
+    .idl .tg { display: inline-block; font-size: 11px; font-weight: 800; padding: 1px 8px; border-radius: 99px; background: rgba(251,191,36,.18); color: #fcd34d; margin-right: 6px; }
+    :root[data-theme="light"] .idl .tg { color: #92400e; }
+    /* Bölüm menüsü: geniş ekranda solda, dar ekranda üstte kayan çubuk */
+    .secnav { position: fixed; z-index: 45; display: flex; }
+    .secnav a { text-decoration: none; color: var(--muted); font-weight: 700; }
+    .secnav a.hide { display: none; }
+    @media (min-width: 1300px) {
+      .secnav { left: 16px; top: 50%; transform: translateY(-50%); flex-direction: column; gap: 6px; padding: 8px; border-radius: 18px; background: var(--card); border: 1px solid var(--line); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); opacity: 0; pointer-events: none; transition: opacity .3s; }
+      .secnav.show { opacity: 1; pointer-events: auto; }
+      .secnav a { position: relative; width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; font-size: 18px; }
+      .secnav a:hover { background: rgba(255,255,255,.07); }
+      .secnav a.on { background: var(--accent); }
+      .secnav .t { position: absolute; left: 50px; white-space: nowrap; padding: 6px 12px; border-radius: 10px; background: var(--bg2, #0a2928); border: 1px solid var(--line); color: var(--text); font-size: 14px; opacity: 0; transform: translateX(-6px); transition: .15s; pointer-events: none; }
+      .secnav a:hover .t, .secnav a:focus-visible .t { opacity: 1; transform: none; }
+    }
+    @media (max-width: 1299px) {
+      .secnav { left: 0; right: 0; top: 68px; gap: 6px; padding: 8px 12px; overflow-x: auto; scrollbar-width: none; background: rgba(7,28,27,.86); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border-bottom: 1px solid var(--line); transform: translateY(-120%); transition: transform .25s; }
+      .secnav::-webkit-scrollbar { display: none; }
+      .secnav.show { transform: none; }
+      .secnav a { flex: none; display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border-radius: 999px; border: 1px solid var(--line); font-size: 14px; white-space: nowrap; }
+      .secnav a.on { background: var(--accent); color: #032b28; border-color: transparent; }
+      .secnav a[data-s="top"] .t { display: none; }
+      :root[data-theme="light"] .secnav { background: rgba(244,249,248,.9); }
+    }
+    :root[data-theme="light"] .secnav a.on { color: #fff; }
     .reveal { opacity: 0; transform: translateY(24px); transition: opacity .7s ease, transform .7s ease; }
     .reveal.in { opacity: 1; transform: none; }
     @media (prefers-reduced-motion: reduce) { .reveal { opacity: 1; transform: none; transition: none; } html { scroll-behavior: auto; } }
@@ -449,6 +491,17 @@
     <symbol id="i-palette" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22a10 10 0 1 1 10-10c0 2.8-2.2 4-4 4h-2a2 2 0 0 0-1.5 3.3A1.6 1.6 0 0 1 12 22z"/><circle cx="7.5" cy="10.5" r="1"/><circle cx="12" cy="7" r="1"/><circle cx="16.5" cy="10.5" r="1"/></symbol>
   </svg>
 
+  <nav class="secnav" id="secnav" aria-label="Sayfa bölümleri">
+    <a href="#top" data-s="top"><span class="i">🏠</span><span class="t">Başa dön</span></a>
+    <a href="#ozellikler" data-s="ozellikler"><span class="i">✨</span><span class="t">Özellikler</span></a>
+    <a href="#basla" data-s="basla"><span class="i">🚀</span><span class="t">Nasıl başlarsın?</span></a>
+    <a href="#dene" data-s="dene"><span class="i">💬</span><span class="t">Dene</span></a>
+    <a href="#canli" data-s="canli"><span class="i">🔴</span><span class="t">Canlı</span></a>
+    <a href="#yayincilar" data-s="yayincilar"><span class="i">🎙️</span><span class="t">Yayıncılar</span></a>
+    <a href="#indir" data-s="indir"><span class="i">⬇️</span><span class="t">İndir</span></a>
+    <a href="#gundem" data-s="gundem"><span class="i">🆕</span><span class="t">Neler oluyor?</span></a>
+    <a href="#sss" data-s="sss"><span class="i">❓</span><span class="t">SSS</span></a>
+  </nav>
   <nav class="top">
     <div class="wrap">
       <a class="brand" href="#"><img src="media/icon.png" alt="" /><span>PenguLive</span></a>
@@ -468,7 +521,7 @@
     </div>
   </nav>
 
-  <header class="hero">
+  <header class="hero" id="top">
     <div class="glow g1"></div><div class="glow g2"></div><div class="glow g3"></div>
     <div class="wrap hero-grid">
       <div class="reveal">
@@ -650,6 +703,21 @@
     </div>
   </section>
 
+  <section id="basla">
+    <div class="wrap">
+      <div class="center reveal">
+        <div class="kicker">Üç adımda hazır</div>
+        <h2>Nasıl başlarsın?</h2>
+        <p class="sub">Kurulum yok, ayar yok. İndir, kanalını yaz, sohbet akmaya başlasın.</p>
+      </div>
+      <div class="go3">
+        <div class="go reveal"><span class="no">1</span><h4>İndir</h4><p>Telefonuna ya da bilgisayarına PenguLive'ı ücretsiz indir.</p><a href="#indir">İndirme seçenekleri →</a></div>
+        <div class="go reveal"><span class="no">2</span><h4>Kanalını yaz</h4><p>Twitch ya da Kick kanal adını yaz; iki platformda farklıysa ikisini ayrı ayrı gir.</p><a href="/izle/">Önce tarayıcıda dene →</a></div>
+        <div class="go reveal"><span class="no">3</span><h4>Giriş yap, başla</h4><p>Mesaj yazmak ve modlamak için Twitch / Kick'in kendi sayfasında giriş yap. Şifren bize hiç gelmez.</p><a href="/rehber/">Adım adım rehber →</a></div>
+      </div>
+    </div>
+  </section>
+
   <section id="dene">
     <div class="wrap">
       <div class="center reveal">
@@ -734,7 +802,7 @@
           <div class="step4 reveal"><small>İlk adım</small><h4>Bilgisayarda başladı</h4><p>Twitch ve Kick sohbeti tek pencerede. Mod araçları ilk günden beri var.</p><span class="chip">✓ PC uygulaması</span></div>
           <div class="step4 reveal"><small>Sonra</small><h4>Telefona geldi</h4><p>Android ve iPhone uygulaması; mod log, sicil ve telefondan yayın.</p><span class="chip">✓ Android · iPhone</span></div>
           <div class="step4 reveal"><small>Aralık 2026</small><h4>Mağazalara gönderildi</h4><p>App Store ve Google Play incelemesi, yeni sitemiz pengulive.com.</p><span class="chip">⏳ İncelemede</span></div>
-          <div class="step4 next reveal"><small>Sırada</small><h4>Senin fikrin</h4><p>Yeni özellikleri sizden gelen önerilerle seçiyoruz.</p><a class="chip" href="/iletisim/">💡 Öneri gönder →</a></div>
+          <div class="step4 next reveal"><small>Sırada</small><h4>Senin fikrin</h4><p>Yeni özellikleri sizden gelen önerilerle seçiyoruz.</p><a class="chip" href="/oneriler/">💡 Öneri gönder →</a></div>
         </div>
       </div>
     </div>
@@ -770,6 +838,19 @@
           <p>"Bilgisayarınızı korudu" çıkarsa Ek bilgi → Yine de çalıştır.</p>
           <a class="go" href="https://pengulive.pages.dev/indir/PenguChat-Setup.exe">Windows için indir</a>
         </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="gundem">
+    <div class="wrap">
+      <div class="center reveal">
+        <div class="kicker">PenguLive'da neler oluyor?</div>
+        <h2>Son haberler ve fikirler</h2>
+      </div>
+      <div class="gd2">
+        <div class="gd reveal" id="gdNews"><div class="gd-h">🆕 Son yenilik</div><div class="gd-b"><p class="muted">Yükleniyor…</p></div><a class="gd-a" href="/yenilikler/">Tüm yenilikler →</a></div>
+        <div class="gd reveal" id="gdIdeas"><div class="gd-h">💡 En çok istenenler</div><div class="gd-b"><p class="muted">Yükleniyor…</p></div><a class="gd-a" href="/oneriler/">Sen de öner, oy ver →</a></div>
       </div>
     </div>
   </section>
@@ -1136,6 +1217,46 @@
       var step = function () { var it = track.querySelector('.p-item'); return it ? it.getBoundingClientRect().width + 18 : 300; };
       document.querySelector('.p-arrow.prev').onclick = function () { track.scrollBy({ left: -step(), behavior: 'smooth' }); };
       document.querySelector('.p-arrow.next').onclick = function () { track.scrollBy({ left: step(), behavior: 'smooth' }); };
+    })();
+    // Bölüm menüsü: hangi bölümdeysen o yanar; canlı yayın yoksa "Canlı" gizlenir
+    (function () {
+      var nav = document.getElementById('secnav'); if (!nav) return;
+      var links = [].slice.call(nav.querySelectorAll('a')), hero = document.getElementById('top');
+      function vis(id) { var el = document.getElementById(id); return el && el.offsetParent !== null; }
+      function upd() {
+        links.forEach(function (a) { a.classList.toggle('hide', !vis(a.dataset.s)); });
+        var y = window.scrollY + window.innerHeight * 0.35, cur = 'top';
+        links.forEach(function (a) { var el = document.getElementById(a.dataset.s); if (el && el.offsetParent !== null && el.getBoundingClientRect().top + window.scrollY <= y) cur = a.dataset.s; });
+        links.forEach(function (a) { a.classList.toggle('on', a.dataset.s === cur); });
+        nav.classList.toggle('show', !!hero && window.scrollY > hero.offsetHeight * 0.6 && !document.body.classList.contains('in-maint'));
+        var on = nav.querySelector('a.on');
+        if (on && window.innerWidth < 1300 && on !== nav._last) { nav._last = on; nav.scrollTo({ left: on.offsetLeft - nav.clientWidth / 2 + on.offsetWidth / 2, behavior: 'smooth' }); }
+      }
+      var tk = false; window.addEventListener('scroll', function () { if (!tk) { tk = true; requestAnimationFrame(function () { tk = false; upd(); }); } }, { passive: true });
+      window.addEventListener('resize', upd); setInterval(upd, 3000); upd();
+      nav.addEventListener('click', function (e) {
+        var a = e.target.closest('a'); if (!a) return; var el = document.getElementById(a.dataset.s); if (!el) return;
+        e.preventDefault(); var off = window.innerWidth < 1300 ? 130 : 80;
+        window.scrollTo({ top: a.dataset.s === 'top' ? 0 : el.getBoundingClientRect().top + window.scrollY - off, behavior: 'smooth' });
+      });
+    })();
+    // Neler oluyor: son yenilik + en çok istenen öneriler
+    (function () {
+      var E = function (t) { return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+      var AY = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
+      function tarih(d) { var p = String(d).split('-'); return p.length === 3 ? Number(p[2]) + ' ' + AY[Number(p[1]) - 1] + ' ' + p[0] : d; }
+      function post(op) { return fetch('/api/' + op, { method: 'POST', body: '{}' }).then(function (r) { if (!r.ok) throw 0; return r.json(); }); }
+      var nb = document.querySelector('#gdNews .gd-b'), ib = document.querySelector('#gdIdeas .gd-b');
+      post('site_news').then(function (l) {
+        var x = l && l[0]; if (!x) { nb.innerHTML = '<p class="muted">Henüz yenilik yazılmadı.</p>'; return; }
+        var lines = String(x.metin || '').split(/\n+/).map(function (t) { return t.replace(/^[-•*]\s*/, '').trim(); }).filter(Boolean).slice(0, 4);
+        nb.innerHTML = '<div class="meta">' + E(tarih(x.at)) + (x.surum ? ' · Sürüm ' + E(x.surum) : '') + '</div><h4>' + E(x.baslik) + '</h4>' + (lines.length ? '<ul>' + lines.map(function (t) { return '<li>' + E(t) + '</li>'; }).join('') + '</ul>' : '');
+      }).catch(function () { nb.innerHTML = '<p class="muted">Şu an yüklenemedi.</p>'; });
+      post('idea_list').then(function (l) {
+        var top = (l || []).filter(function (x) { return x.durum !== 'yapildi'; }).sort(function (a, b) { return b.oy - a.oy; }).slice(0, 3);
+        ib.innerHTML = top.length ? top.map(function (x) { return '<div class="idl"><span class="v">👍 ' + x.oy + '</span><div>' + (x.durum === 'yapiliyor' ? '<span class="tg">🔨 Yapılıyor</span>' : '') + E(x.metin) + '</div></div>'; }).join('')
+          : '<p class="muted">Henüz öneri yok. PenguLive\'a ne eklensin? İlk öneriyi sen yaz!</p>';
+      }).catch(function () { ib.innerHTML = '<p class="muted">Şu an yüklenemedi.</p>'; });
     })();
   </script>
 </body>
