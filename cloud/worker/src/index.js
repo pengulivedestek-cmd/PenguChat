@@ -362,6 +362,7 @@ const COLLAB_NEXT = {
 const NEWS_COLS = 'id, at, surum, baslik, metin, gizli';
 const KONULAR = ['soru', 'sorun', 'oneri', 'yayinci', 'diger'];
 const SITE_IMAGE_KEYS = ['hero1', 'hero2', 'f_sohbet', 'f_mod', 'f_yayin'];
+const SEZONLAR = ['yilbasi'];
 const STREAMER_COLS = 'id, ad, isim, twitch, kick, foto, foto_elle, sira, aktif';
 const fixStreamer = (x) => ({ ...x, foto_elle: !!x.foto_elle, aktif: !!x.aktif });
 
@@ -598,6 +599,7 @@ const OPS = {
       maintenance: !!c?.maintenance,
       message: c?.message || '',
       eta: c?.maintenance ? (await kvGet(db, 'site_eta')) || '' : '',
+      sezon: (await kvGet(db, 'sezon')) || '',
       streamers: results.map((x) => ({ id: x.id, ad: x.ad, isim: x.isim, twitch: x.twitch, kick: x.kick, foto: x.foto })),
       images: Object.fromEntries(imgs.map((x) => [x.key, x.updated_at])),
       stores: await storesOf(db),
@@ -613,7 +615,15 @@ const OPS = {
     const unread = await db.prepare('SELECT COUNT(*) AS n FROM site_messages WHERE okundu = 0').first();
     const news = (await db.prepare(`SELECT ${NEWS_COLS} FROM site_news ORDER BY at DESC, id DESC`).all()).results;
     const faq = (await db.prepare('SELECT id, sira, soru, cevap, soru_en, cevap_en, gizli FROM site_faq ORDER BY sira, id').all()).results;
-    return { maintenance: !!c?.maintenance, message: c?.message || '', eta: (await kvGet(db, 'site_eta')) || '', streamers: results.map(fixStreamer), stores: await storesOf(db), news, unread: unread?.n || 0, faq };
+    return { maintenance: !!c?.maintenance, message: c?.message || '', eta: (await kvGet(db, 'site_eta')) || '', sezon: (await kvGet(db, 'sezon')) || '', streamers: results.map(fixStreamer), stores: await storesOf(db), news, unread: unread?.n || 0, faq };
+  },
+  // Özel gün teması (yılbaşı karı, süsler…): panelden açılıp kapanır
+  async site_set_sezon(db, a, env, ip) {
+    await needAdmin(db, env, a, ip);
+    const v = str(a.p_sezon, 20);
+    if (v && !SEZONLAR.includes(v)) throw new Fail('tema bulunamadı');
+    await kvSet(db, 'sezon', v);
+    return null;
   },
   async site_set_maintenance(db, a, env, ip) {
     await needAdmin(db, env, a, ip);

@@ -72,6 +72,11 @@ for(let i=0;i<10;i++) await rpc('submit_report',{p_message:'x'}); r=await rpc('s
 
 // Site: bakım ve vitrin
 r=await rpc('site_status'); ok(r.s===200&&Array.isArray(r.b.streamers),'site_status');
+ok((await rpc('site_set_sezon',{p_password:'x',p_sezon:'yilbasi'})).s>=400,'özel gün teması sadece yönetici');
+ok((await rpc('site_set_sezon',{p_password:PW,p_sezon:'kotu'})).s===400,'olmayan tema reddedilir');
+ok((await rpc('site_set_sezon',{p_password:PW,p_sezon:'yilbasi'})).s===200,'yılbaşı teması açıldı');
+r=await rpc('site_status'); ok(r.b.sezon==='yilbasi','site yılbaşı temasını görüyor');
+await rpc('site_set_sezon',{p_password:PW,p_sezon:''}); r=await rpc('site_status'); ok(r.b.sezon==='','tema kapandı');
 ok((await rpc('site_admin_list',{p_password:'x'})).s>=400,'site_admin deny');
 ok((await rpc('site_set_maintenance',{p_password:PW,p_on:true,p_message:'x',p_eta:'25:99'})).s===400,'site bakım saati hatalı reddedilir');
 await rpc('site_set_maintenance',{p_password:PW,p_on:true,p_message:'Bakımdayız',p_eta:'22:30'});
