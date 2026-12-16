@@ -74,6 +74,7 @@ for(let i=0;i<10;i++) await rpc('submit_report',{p_message:'x'}); r=await rpc('s
 r=await rpc('site_status'); ok(r.s===200&&Array.isArray(r.b.streamers),'site_status');
 ok((await rpc('site_set_sezon',{p_password:'x',p_sezon:'yilbasi'})).s>=400,'özel gün teması sadece yönetici');
 ok((await rpc('site_set_sezon',{p_password:PW,p_sezon:'kotu'})).s===400,'olmayan tema reddedilir');
+ok((await rpc('site_set_sezon',{p_password:PW,p_sezon:'oto'})).s===200,'otomatik mevsim teması kabul edilir');
 ok((await rpc('site_set_sezon',{p_password:PW,p_sezon:'yilbasi'})).s===200,'yılbaşı teması açıldı');
 r=await rpc('site_status'); ok(r.b.sezon==='yilbasi','site yılbaşı temasını görüyor');
 await rpc('site_set_sezon',{p_password:PW,p_sezon:''}); r=await rpc('site_status'); ok(r.b.sezon==='','tema kapandı');

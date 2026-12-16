@@ -1087,7 +1087,7 @@
       fetch('/api/site_status', { method: 'POST', body: '{}' }).then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (d) {
         if (d.maintenance) maint(d.message, d.eta);
         // Özel gün teması (panelden açılır): yılbaşı karı, süsler
-        if (d.sezon && !window.PLSezon) { var sz = document.createElement('script'); sz.src = '/sezon.js?v=1'; sz.onload = function () { window.PLSezon(d.sezon); }; document.head.appendChild(sz); }
+        if (d.sezon && !window.PLSezon) { var sz = document.createElement('script'); sz.src = '/sezon.js?v=2'; sz.onload = function () { window.PLSezon(d.sezon); }; document.head.appendChild(sz); }
         // Panelden değiştirilen ana sayfa görselleri
         Object.keys(d.images || {}).forEach(function (k) {
           document.querySelectorAll('[data-img="' + k + '"]').forEach(function (im) { im.src = '/img/' + k + '?v=' + encodeURIComponent(d.images[k]); });

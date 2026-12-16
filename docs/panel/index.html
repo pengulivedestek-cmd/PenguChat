@@ -351,11 +351,16 @@
 
       <!-- Özel gün teması -->
       <div data-cat="ayar" class="box">
-        <h2>🎉 Özel gün teması</h2>
-        <p class="hint">Sitenin tüm sayfalarına süs ekler. Ziyaretçiler karı sol alttaki ❄️ tuşuyla kapatabilir.</p>
+        <h2>🎉 Mevsim teması</h2>
+        <p class="hint">Sitenin tüm sayfalarına mevsime göre süs ekler. <b>Otomatik</b> seçersen tarihe göre kendisi değişir. Ziyaretçiler efektleri sol alttaki tuşla kapatabilir.</p>
         <div class="sz-opts" id="szOpts">
+          <button type="button" data-s="oto"><b>🤖 Otomatik (önerilen)</b><small id="szOto">Kışın kar, yılbaşında ağaç, baharda çiçek, yazın güneş, sonbaharda yaprak</small></button>
+          <button type="button" data-s="kis"><b>❄️ Kış</b><small>Kar yağışı, tuşların ve kartların üstünde kar</small></button>
+          <button type="button" data-s="yilbasi"><b>🎄 Yılbaşı</b><small>Kış + ışık süsleri, yılbaşı ağacı, logoda Noel Baba şapkası</small></button>
+          <button type="button" data-s="ilkbahar"><b>🌸 İlkbahar</b><small>Uçuşan çiçek yaprakları, logoda çiçek</small></button>
+          <button type="button" data-s="yaz"><b>☀️ Yaz</b><small>Güneş, parıltılar, logoda güneş gözlüğü</small></button>
+          <button type="button" data-s="sonbahar"><b>🍂 Sonbahar</b><small>Düşen yapraklar</small></button>
           <button type="button" data-s=""><b>🚫 Kapalı</b><small>Normal site</small></button>
-          <button type="button" data-s="yilbasi"><b>🎄 Yılbaşı</b><small>Kar yağışı, ışık süsleri, logoda Noel Baba şapkası</small></button>
         </div>
         <div class="msg" id="szMsg"></div>
       </div>
@@ -1017,7 +1022,13 @@
     };
 
     // ---- Özel gün teması ----
-    function renderSezon() { [].forEach.call($('szOpts').children, function (b) { b.classList.toggle('on', b.dataset.s === (state.sezon || '')); }); }
+    var SZAD = { kis: '❄️ Kış', yilbasi: '🎄 Yılbaşı', ilkbahar: '🌸 İlkbahar', yaz: '☀️ Yaz', sonbahar: '🍂 Sonbahar' };
+    function szOto() { var t = new Date(Date.now() + 3 * 3600 * 1000), m = t.getUTCMonth() + 1, d = t.getUTCDate();
+      return (m === 12 && d >= 15) || (m === 1 && d <= 6) ? 'yilbasi' : m === 12 || m <= 2 ? 'kis' : m <= 5 ? 'ilkbahar' : m <= 8 ? 'yaz' : 'sonbahar'; }
+    function renderSezon() {
+      [].forEach.call($('szOpts').children, function (b) { b.classList.toggle('on', b.dataset.s === (state.sezon || '')); });
+      $('szOto').textContent = 'Tarihe göre kendisi değişir. Şu an: ' + SZAD[szOto()];
+    }
     $('szOpts').onclick = function (e) {
       var b = e.target.closest('button'); if (!b || b.dataset.s === (state.sezon || '')) return;
       b.disabled = true;
