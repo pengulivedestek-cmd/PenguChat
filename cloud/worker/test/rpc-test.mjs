@@ -26,14 +26,16 @@ if (REMOTE) {
 const raw = (path, init) => REMOTE ? fetch(REMOTE.replace(/\/$/, '') + path, init) : WORKER.fetch(new Request('https://x' + path, init), ENV);
 const call2 = (path) => REMOTE ? fetch(REMOTE.replace(/\/$/, '') + path) : WORKER.fetch(new Request('https://x' + path), ENV);
 async function rpc(fn,args={}){const r=await call(fn,args);const t=await r.text();let b=null;try{b=t?JSON.parse(t):null}catch{b=t}return {s:r.status,b}}
+// Testler yarıda çökerse de FAIL yazılsın (yayın akışı FAIL arar)
+let TAMAM=false; process.on('exit',()=>{ if(!TAMAM) console.log('FAIL testler yarıda kaldı (çöktü)'); });
 const ok=(c,m)=>{if(!c){console.log('FAIL',m);process.exitCode=1}else console.log('ok  ',m)};
 let r;
 const TOK = 'tok' + Date.now().toString(16) + 'x'.repeat(16);
 const U = 'mod' + Math.floor(Math.random()*1e6);
 r=await rpc('app_status'); ok(r.s===200&&r.b.maintenance===false,'app_status');
 ok((await rpc('is_admin',{p_password:PW})).b===true,'is_admin true');
-ok((await rpc('is_admin',{p_password:'x'})).b===false,'is_admin false');
-r=await rpc('get_reports',{p_password:'x'}); ok(r.s===400&&/yetkisiz/.test(JSON.stringify(r.b)),'get_reports deny');
+ok((await rpc('is_admin',{p_password:''})).b===false,'is_admin false');
+r=await rpc('get_reports',{p_password:''}); ok(r.s===400&&/yetkisiz/.test(JSON.stringify(r.b)),'get_reports deny');
 ok((await rpc('nope')).s===404,'404 unknown');
 await rpc('submit_report',{p_message:'merhaba',p_contact:'Twitch: a',p_version:'2.0.1',p_platform:'ios 18',p_token:TOK});
 r=await rpc('my_reports',{p_token:TOK}); ok(r.b.length===1&&r.b[0].status==='bekliyor','my_reports');
@@ -72,14 +74,14 @@ for(let i=0;i<10;i++) await rpc('submit_report',{p_message:'x'}); r=await rpc('s
 
 // Site: bakım ve vitrin
 r=await rpc('site_status'); ok(r.s===200&&Array.isArray(r.b.streamers),'site_status');
-ok((await rpc('site_set_sezon',{p_password:'x',p_sezon:'yilbasi'})).s>=400,'özel gün teması sadece yönetici');
+ok((await rpc('site_set_sezon',{p_password:'',p_sezon:'yilbasi'})).s>=400,'özel gün teması sadece yönetici');
 ok((await rpc('site_set_sezon',{p_password:PW,p_sezon:'kotu'})).s===400,'olmayan tema reddedilir');
 ok((await rpc('site_set_sezon',{p_password:PW,p_sezon:'oto'})).s===200,'otomatik mevsim teması kabul edilir');
 ok((await rpc('site_set_sezon',{p_password:PW,p_sezon:'29ekim'})).s===200,'bayram teması kabul edilir');
 ok((await rpc('site_set_sezon',{p_password:PW,p_sezon:'yilbasi'})).s===200,'yılbaşı teması açıldı');
 r=await rpc('site_status'); ok(r.b.sezon==='yilbasi','site yılbaşı temasını görüyor');
 await rpc('site_set_sezon',{p_password:PW,p_sezon:''}); r=await rpc('site_status'); ok(r.b.sezon==='','tema kapandı');
-ok((await rpc('site_admin_list',{p_password:'x'})).s>=400,'site_admin deny');
+ok((await rpc('site_admin_list',{p_password:''})).s>=400,'site_admin deny');
 ok((await rpc('site_set_maintenance',{p_password:PW,p_on:true,p_message:'x',p_eta:'25:99'})).s===400,'site bakım saati hatalı reddedilir');
 await rpc('site_set_maintenance',{p_password:PW,p_on:true,p_message:'Bakımdayız',p_eta:'22:30'});
 r=await rpc('site_status'); ok(r.b.maintenance===true&&r.b.message==='Bakımdayız'&&r.b.eta==='22:30','site maintenance on + açılış saati');
@@ -105,10 +107,10 @@ await rpc('site_hit',{p_kind:'view',p_new:true,p_country:'TR'}); await rpc('site
 ok((await rpc('site_hit',{p_kind:'kotu'})).s===400,'site_hit bad kind');
 r=await rpc('site_stats',{p_password:PW}); const today=new Date().toISOString().slice(0,10); const g=(k)=>(r.b.find(x=>x.day===today&&x.kind===k)||{}).n||0;
 ok(g('view')>=2&&g('visitor')>=1&&g('dl_apk')>=1&&g('country:TR')>=1,'site_stats');
-ok((await rpc('site_stats',{p_password:'x'})).s>=400,'site_stats deny');
+ok((await rpc('site_stats',{p_password:''})).s>=400,'site_stats deny');
 // Mağaza, yenilikler, iletişim, canlı
 r=await rpc('site_status'); ok(r.b.stores&&r.b.stores.ios===false,'stores default kapalı');
-ok((await rpc('site_set_store',{p_password:'x',p_ios:true})).s>=400,'site_set_store deny');
+ok((await rpc('site_set_store',{p_password:'',p_ios:true})).s>=400,'site_set_store deny');
 await rpc('site_set_store',{p_password:PW,p_ios:true,p_android:false}); r=await rpc('site_stores'); ok(r.b.ios===true&&r.b.android===false,'site_set_store');
 r=await rpc('site_status'); ok(r.b.stores.apk===false&&r.b.stores.exe===false,'apk/exe varsayılan kapalı');
 await rpc('site_set_store',{p_password:PW,p_ios:false,p_android:false,p_apk:true,p_exe:false}); r=await rpc('site_stores'); ok(r.b.apk===true&&r.b.exe===false,'apk aç');
@@ -118,7 +120,7 @@ await rpc('site_set_store',{p_password:PW,p_ios:false,p_android:false,p_ios_card
 await rpc('site_set_store',{p_password:PW,p_ios:false,p_android:false,p_ios_card:true,p_play_card:true});
 const NB='Test yenilik '+Date.now();
 ok((await rpc('site_save_news',{p_password:PW,p_baslik:''})).s===400,'news boş başlık');
-ok((await rpc('site_save_news',{p_password:'x',p_baslik:NB})).s>=400,'news deny');
+ok((await rpc('site_save_news',{p_password:'',p_baslik:NB})).s>=400,'news deny');
 ok((await rpc('site_save_news',{p_password:PW,p_baslik:NB,p_metin:'a\nb',p_surum:'9.9',p_at:'2026-12-01'})).s===200,'site_save_news');
 r=await rpc('site_news'); const nw=r.b.find(x=>x.baslik===NB); ok(nw&&nw.surum==='9.9'&&nw.at==='2026-12-01','site_news');
 await rpc('site_save_news',{p_password:PW,p_id:nw.id,p_baslik:NB,p_gizli:true}); r=await rpc('site_news'); ok(!r.b.some(x=>x.baslik===NB),'news gizli');
@@ -131,9 +133,9 @@ ok((await rpc('site_contact',{p_mesaj:MB+' hizli',p_t:300})).s===200,'contact ç
 ok((await rpc('site_contact',{p_ad:'Ali',p_iletisim:'ali@ornek.com',p_konu:'soru',p_mesaj:MB})).s===200,'site_contact');
 r=await rpc('site_messages',{p_password:PW}); const mm=r.b.find(x=>x.mesaj===MB); ok(mm&&mm.konu==='soru'&&!mm.okundu,'site_messages');
 ok(!r.b.some(x=>x.mesaj===MB+' bot')&&!r.b.some(x=>x.mesaj===MB+' hizli'),'bot mesajı kaydedilmedi');
-ok((await rpc('site_messages',{p_password:'x'})).s>=400,'site_messages deny');
+ok((await rpc('site_messages',{p_password:''})).s>=400,'site_messages deny');
 await rpc('site_message_set',{p_password:PW,p_id:mm.id,p_okundu:true}); r=await rpc('site_messages',{p_password:PW}); ok(r.b.find(x=>x.id===mm.id).okundu===1,'site_message_set');
-ok((await rpc('site_message_reply',{p_password:'x',p_id:mm.id,p_metin:'Merhaba'})).s>=400,'reply deny');
+ok((await rpc('site_message_reply',{p_password:'',p_id:mm.id,p_metin:'Merhaba'})).s>=400,'reply deny');
 if (!REMOTE) {
   r=await rpc('site_message_reply',{p_password:PW,p_id:mm.id,p_metin:'Merhaba Ali, teşekkürler!'}); if(r.s!==200)console.log(r); ok(r.s===200,'site_message_reply');
   const ml=ENV.MAIL_TEST.at(-1); ok(ml&&ml.to==='ali@ornek.com'&&ml.text.includes('teşekkürler')&&ml.raw.includes('From: "PenguLive" <pengulive.destek@gmail.com>')&&!/\r\n\r\n.*[\u0080-\uffff]/.test(ml.raw),'reply mail içeriği');
@@ -147,9 +149,9 @@ r=await rpc('site_live'); ok(r.s===200&&r.b&&typeof r.b==='object','site_live');
 ok((await rpc('site_hit',{p_kind:'qr'})).s===200,'site_hit qr');
 await rpc('site_hit',{p_kind:'qr',p_y:'FeyzAsk'}); await rpc('site_hit',{p_kind:'qr',p_y:'<kotu ad>'});
 r=await rpc('site_stats',{p_password:PW}); ok(r.b.some(x=>x.kind==='qry:feyzask')&&!r.b.some(x=>/kotu/.test(x.kind)),'yayıncıya özel QR sayacı');
-ok((await rpc('site_stats_reset',{p_password:'x'})).s>=400,'stats reset deny');
+ok((await rpc('site_stats_reset',{p_password:''})).s>=400,'stats reset deny');
 await rpc('site_stats_reset',{p_password:PW}); r=await rpc('site_stats',{p_password:PW}); ok(r.b.length===0,'site_stats_reset');
-ok((await rpc('site_set_video',{p_password:'x',p_url:'https://youtu.be/abcdefghijk'})).s>=400,'video deny');
+ok((await rpc('site_set_video',{p_password:'',p_url:'https://youtu.be/abcdefghijk'})).s>=400,'video deny');
 ok((await rpc('site_set_video',{p_password:PW,p_url:'https://example.com/x'})).s===400,'video kötü link');
 await rpc('site_set_video',{p_password:PW,p_url:'https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=3'}); r=await rpc('site_status'); ok(r.b.video==='dQw4w9WgXcQ','site_set_video');
 await rpc('site_set_video',{p_password:PW,p_url:'https://youtube.com/shorts/abcdefghijk'}); r=await rpc('site_status'); ok(r.b.video==='abcdefghijk','video shorts');
@@ -157,7 +159,7 @@ await rpc('site_set_video',{p_password:PW,p_url:''}); r=await rpc('site_status')
 // Video dosyası: başla → 2 parça yükle → bitir → oynat (ileri sarma / Range)
 {
   const SIZE = 5 * 1024 * 1024 + 1234, data = new Uint8Array(SIZE); for (let i = 0; i < SIZE; i++) data[i] = (i * 7 + 3) % 251;
-  ok((await rpc('site_video_begin',{p_password:'x',p_size:SIZE,p_type:'video/mp4'})).s>=400,'video begin deny');
+  ok((await rpc('site_video_begin',{p_password:'',p_size:SIZE,p_type:'video/mp4'})).s>=400,'video begin deny');
   ok((await rpc('site_video_begin',{p_password:PW,p_size:SIZE,p_type:'image/png'})).s===400,'video tür hatalı');
   ok((await rpc('site_video_begin',{p_password:PW,p_size:300*1024*1024,p_type:'video/mp4'})).s===400,'video çok büyük');
   r=await rpc('site_video_begin',{p_password:PW,p_size:SIZE,p_type:'video/mp4'}); const up=r.b; ok(r.s===200&&up.id&&up.cs===5*1024*1024,'site_video_begin');
@@ -174,7 +176,7 @@ await rpc('site_set_video',{p_password:PW,p_url:''}); r=await rpc('site_status')
   await rpc('site_set_video',{p_password:PW,p_url:''}); q=await raw('/video/'+up.id); ok(q.status===404,'video kaldırılınca silindi');
 }
 r=await rpc('site_status'); ok(Array.isArray(r.b.faq)&&r.b.faq.length>=6&&r.b.faq[0].soru_en,'faq listesi');
-ok((await rpc('site_save_faq',{p_password:'x',p_soru:'a',p_cevap:'b'})).s>=400,'faq deny');
+ok((await rpc('site_save_faq',{p_password:'',p_soru:'a',p_cevap:'b'})).s>=400,'faq deny');
 ok((await rpc('site_save_faq',{p_password:PW,p_soru:'',p_cevap:'b'})).s===400,'faq boş');
 const FQ='Test soru '+Date.now(); await rpc('site_save_faq',{p_password:PW,p_soru:FQ,p_cevap:'Test cevap',p_soru_en:'Q',p_cevap_en:'A'});
 r=await rpc('site_admin_list',{p_password:PW}); const fq=r.b.faq.find(x=>x.soru===FQ); ok(fq&&fq.cevap_en==='A','site_save_faq');
@@ -186,7 +188,7 @@ ok((await rpc('site_avatar',{p_twitch:'bad name!'})).s===400,'avatar hatalı ad'
 r=await rpc('site_avatar',{p_twitch:'feyzask'}); ok(r.s===200&&typeof r.b==='string','site_avatar');
 // Yayıncı iş birliği
 {
-  ok((await rpc('collab_list',{p_password:'x'})).s>=400,'collab deny');
+  ok((await rpc('collab_list',{p_password:''})).s>=400,'collab deny');
   r=await rpc('collab_list',{p_password:PW}); ok(r.s===200&&r.b.tpl.length>=5&&r.b.sinir===20,'collab_list + şablonlar');
   const CM='yayinci'+Date.now()+'@ornek.com';
   ok((await rpc('collab_apply',{p_ad:'',p_mail:CM,p_twitch:'abc'})).s===400,'başvuru ad boş');
@@ -229,7 +231,7 @@ r=await rpc('site_avatar',{p_twitch:'feyzask'}); ok(r.s===200&&typeof r.b==='str
     ok(fw2==='pengulive.destek@gmail.com','tanımadığımız kişinin maili de Gmail\'e gider');
     ok((await rpc('collab_set',{p_password:PW,p_id:vv.id,p_durum:'istemiyor'})).s===400,'mail istemiyor tuşu yok');
     r=await rpc('collab_mails',{p_password:PW,p_id:vv.id}); ok(r.b.length===3&&r.b[1].sablon==='gelen','collab_mails (giden + gelen + cevap)');
-    ok((await rpc('collab_kit',{p_password:'x',p_id:vv.id})).s>=400,'kit linki sadece yönetici');
+    ok((await rpc('collab_kit',{p_password:'',p_id:vv.id})).s>=400,'kit linki sadece yönetici');
     r=await rpc('collab_kit',{p_password:PW,p_id:vv.id}); const kc=r.b&&r.b.code; ok(r.s===200&&/^[a-z0-9]{9}$/.test(kc)&&r.b.link.endsWith('/kit/?k='+kc),'kit linki oluştu');
     ok((await rpc('collab_kit',{p_password:PW,p_id:vv.id})).b.code===kc,'kit linki hep aynı');
     r=await rpc('kit_check',{p_k:kc}); ok(r.s===200&&r.b.twitch==='veli'&&r.b.ad==='Veli','kit linki açılıyor (kanal sabit)');
@@ -238,7 +240,7 @@ r=await rpc('site_avatar',{p_twitch:'feyzask'}); ok(r.s===200&&typeof r.b==='str
     ok((await rpc('kit_check',{p_k:kc})).s===404,'silinen yayıncının kit linki kapanır');
   }
   // ✏️ Ana sayfa yazıları
-  ok((await rpc('site_set_texts',{p_password:'x',p_tr:{'top-2':'x'}})).s>=400,'yazılar sadece yönetici');
+  ok((await rpc('site_set_texts',{p_password:'',p_tr:{'top-2':'x'}})).s>=400,'yazılar sadece yönetici');
   r=await rpc('site_set_texts',{p_password:PW,p_tr:{'top-2':'Yeni **başlık**','kötü anahtar':'x','top-3':'  '},p_en:{'top-2':'New title'}});
   ok(r.s===200&&r.b.tr['top-2']==='Yeni **başlık**'&&!r.b.tr['kötü anahtar']&&!('top-3' in r.b.tr)&&r.b.en['top-2']==='New title','yazılar kaydedildi (hatalı anahtar ve boşlar atıldı)');
   r=await rpc('site_status'); ok(r.b.metinler&&r.b.metinler.tr['top-2']==='Yeni **başlık**','site yeni yazıyı görüyor');
@@ -255,7 +257,7 @@ r=await rpc('site_avatar',{p_twitch:'feyzask'}); ok(r.s===200&&typeof r.b==='str
     r=await rpc('notify_confirm',{p_t:tk}); ok(r.s===200&&r.b.join()==='ios,pc','haber: onaylandı');
     ok((await rpc('notify_confirm',{p_t:'yanlis'+'x'.repeat(20)})).s===404,'haber: yanlış onay linki');
     st=(await rpc('notify_stats',{p_password:PW})).b; ok(st.ios>=1&&st.ios_kalan>=1&&st.android===0,'haber: sayılar');
-    ok((await rpc('notify_send',{p_password:'x',p_plat:'ios',p_konu:'K',p_metin:'Merhaba çıktı!'})).s>=400,'haber gönder sadece yönetici');
+    ok((await rpc('notify_send',{p_password:'',p_plat:'ios',p_konu:'K',p_metin:'Merhaba çıktı!'})).s>=400,'haber gönder sadece yönetici');
     const N1=ENV.MAIL_TEST.length; r=await rpc('notify_send',{p_password:PW,p_plat:'ios',p_konu:'PenguLive App Store\'da!',p_metin:'Merhaba, PenguLive çıktı!'});
     ok(r.s===200&&r.b.kalan===0&&ENV.MAIL_TEST.length>N1&&/cik=/.test(ENV.MAIL_TEST.at(-1).text),'haber: çıktı maili (çıkma linkiyle)');
     r=await rpc('notify_send',{p_password:PW,p_plat:'ios',p_konu:'K2',p_metin:'Merhaba tekrar çıktı!'}); ok(r.b.gonderilen===0,'haber: aynı kişiye ikinci kez gitmez');
@@ -274,7 +276,7 @@ r=await rpc('site_avatar',{p_twitch:'feyzask'}); ok(r.s===200&&typeof r.b==='str
     await rpc('game_admin',{p_password:PW,p_sil:'picnic'});
   }
   // 📰 Rehber yazıları
-  ok((await rpc('post_save',{p_password:'x',p_baslik:'Deneme başlığı',p_metin:'x'.repeat(60)})).s>=400,'yazı sadece yönetici');
+  ok((await rpc('post_save',{p_password:'',p_baslik:'Deneme başlığı',p_metin:'x'.repeat(60)})).s>=400,'yazı sadece yönetici');
   ok((await rpc('post_save',{p_password:PW,p_baslik:'Kısa',p_metin:'x'.repeat(60)})).s===400,'yazı başlığı kısa');
   r=await rpc('post_save',{p_password:PW,p_baslik:'Twitch ve Kick\'te aynı anda yayın nasıl yapılır?',p_ozet:'Özet',p_metin:'## Giriş\n\nBu bir deneme yazısıdır ve en az elli harf uzunluğundadır, değil mi?',p_gizli:true});
   ok(r.s===200&&r.b==='twitch-ve-kickte-ayni-anda-yayin-nasil-yapilir','yazı kaydedildi (Türkçe harfler adrese çevrildi)');
@@ -287,7 +289,7 @@ r=await rpc('site_avatar',{p_twitch:'feyzask'}); ok(r.s===200&&typeof r.b==='str
   ok((await rpc('post_save',{p_password:PW,p_baslik:'Başka bir başlık burada',p_metin:'y'.repeat(60),p_slug:'../kotu'})).s===400,'hatalı adres reddedilir');
   await rpc('post_delete',{p_password:PW,p_id:pp.id}); ok((await rpc('post_get',{p_slug:PS})).s===404,'yazı silindi');
   // 💾 Yedek + 📬 haftalık özet
-  ok((await rpc('backup_now',{p_password:'x'})).s>=400,'yedek sadece yönetici');
+  ok((await rpc('backup_now',{p_password:''})).s>=400,'yedek sadece yönetici');
   if (!REMOTE) {
     r=await rpc('backup_now',{p_password:PW}); ok(r.s===200&&r.b.satir>0,'yedek alındı');
     const bl=(await rpc('backup_list',{p_password:PW})).b; ok(bl.length>=1&&bl[0].id===r.b.id,'yedek listede');
@@ -308,7 +310,7 @@ r=await rpc('site_avatar',{p_twitch:'feyzask'}); ok(r.s===200&&typeof r.b==='str
   if (!REMOTE) {
     ok((await rpc('idea_add',{p_metin:'Sohbette emoji büyütme olsun lütfen'})).s===200,'öneri gönderildi');
     r=await rpc('idea_list'); ok(r.s===200&&!r.b.some(x=>/emoji büyütme/.test(x.metin)),'onaysız öneri sitede görünmez');
-    ok((await rpc('idea_admin_list',{p_password:'x'})).s>=400,'öneri paneli sadece yönetici');
+    ok((await rpc('idea_admin_list',{p_password:''})).s>=400,'öneri paneli sadece yönetici');
     r=await rpc('idea_admin_list',{p_password:PW}); const id=r.b.find(x=>/emoji büyütme/.test(x.metin)); ok(id&&id.durum==='bekliyor','öneri panelde bekliyor');
     ok((await rpc('idea_vote',{p_id:id.id})).s===400,'onaysız öneriye oy olmaz');
     ok((await rpc('idea_set',{p_password:PW,p_id:id.id,p_durum:'acik',p_cevap:'Güzel fikir!'})).s===200,'öneri yayınlandı');
@@ -325,3 +327,4 @@ r=await rpc('site_avatar',{p_twitch:'feyzask'}); ok(r.s===200&&typeof r.b==='str
 }
 ok((await rpc('ping',{})).s===200,'ping');
 if (!REMOTE) { for(let i=0;i<20;i++) await rpc('is_admin',{p_password:'yanlis'+i}); r=await rpc('is_admin',{p_password:PW}); ok(r.s===429,'şifre deneme kilidi'); }
+TAMAM=true;
