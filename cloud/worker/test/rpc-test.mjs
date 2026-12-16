@@ -236,6 +236,30 @@ r=await rpc('site_avatar',{p_twitch:'feyzask'}); ok(r.s===200&&typeof r.b==='str
     await rpc('collab_delete',{p_password:PW,p_id:vv.id});
     ok((await rpc('kit_check',{p_k:kc})).s===404,'silinen yayıncının kit linki kapanır');
   }
+  // 📰 Rehber yazıları
+  ok((await rpc('post_save',{p_password:'x',p_baslik:'Deneme başlığı',p_metin:'x'.repeat(60)})).s>=400,'yazı sadece yönetici');
+  ok((await rpc('post_save',{p_password:PW,p_baslik:'Kısa',p_metin:'x'.repeat(60)})).s===400,'yazı başlığı kısa');
+  r=await rpc('post_save',{p_password:PW,p_baslik:'Twitch ve Kick\'te aynı anda yayın nasıl yapılır?',p_ozet:'Özet',p_metin:'## Giriş\n\nBu bir deneme yazısıdır ve en az elli harf uzunluğundadır, değil mi?',p_gizli:true});
+  ok(r.s===200&&r.b==='twitch-ve-kickte-ayni-anda-yayin-nasil-yapilir','yazı kaydedildi (Türkçe harfler adrese çevrildi)');
+  const PS=r.b; ok((await rpc('post_get',{p_slug:PS})).s===404,'taslak yazı sitede görünmez');
+  r=await rpc('post_admin_list',{p_password:PW}); const pp=r.b.find(x=>x.slug===PS); ok(pp&&pp.gizli===1,'yazı panelde taslak');
+  ok((await rpc('post_save',{p_password:PW,p_id:pp.id,p_baslik:pp.baslik,p_metin:pp.metin,p_slug:PS,p_gizli:false})).s===200,'yazı yayınlandı');
+  r=await rpc('post_get',{p_slug:PS}); ok(r.s===200&&/Giriş/.test(r.b.metin),'yazı sitede');
+  r=await rpc('post_list'); ok(r.b.some(x=>x.slug===PS)&&!('metin' in r.b[0]),'yazı listede (metinsiz)');
+  ok((await rpc('post_save',{p_password:PW,p_baslik:'Başka bir başlık burada',p_metin:'y'.repeat(60),p_slug:PS})).s===400,'aynı adres iki kez olmaz');
+  ok((await rpc('post_save',{p_password:PW,p_baslik:'Başka bir başlık burada',p_metin:'y'.repeat(60),p_slug:'../kotu'})).s===400,'hatalı adres reddedilir');
+  await rpc('post_delete',{p_password:PW,p_id:pp.id}); ok((await rpc('post_get',{p_slug:PS})).s===404,'yazı silindi');
+  // 💾 Yedek + 📬 haftalık özet
+  ok((await rpc('backup_now',{p_password:'x'})).s>=400,'yedek sadece yönetici');
+  if (!REMOTE) {
+    r=await rpc('backup_now',{p_password:PW}); ok(r.s===200&&r.b.satir>0,'yedek alındı');
+    const bl=(await rpc('backup_list',{p_password:PW})).b; ok(bl.length>=1&&bl[0].id===r.b.id,'yedek listede');
+    r=await rpc('backup_get',{p_password:PW,p_id:bl[0].id}); ok(r.s===200&&Array.isArray(r.b.tablolar.site_streamers)&&r.b.tablolar.site_faq.length>0,'yedek indirildi (tablolar içinde)');
+    ok((await rpc('backup_get',{p_password:PW,p_id:'../x'})).s===404,'hatalı yedek adı');
+    r=await rpc('site_weekly_test',{p_password:PW}); ok(r.s===200&&/Ziyaret/.test(r.b)&&/İndirme/.test(r.b),'haftalık özet metni');
+    let sch=0; const N0=ENV.MAIL_TEST.length; await WORKER.scheduled({cron:'0 6 * * 1'},ENV,{waitUntil(p){sch++;return p}}); await new Promise(r=>setTimeout(r,300));
+    ok(sch===1&&ENV.MAIL_TEST.length===N0+1&&/haftalık özet/.test(ENV.MAIL_TEST.at(-1).subject),'pazartesi görevi: yedek + özet maili');
+  }
   // 👤 Yayıncı profil sayfası
   r=await rpc('site_streamer',{p_slug:'feyzask'}); ok(r.s===200&&r.b.twitch==='feyzask'||r.s===404,'profil: vitrindeki yayıncı');
   ok((await rpc('site_streamer',{p_slug:'yok-boyle-biri-123'})).s===404,'profil: olmayan yayıncı 404');

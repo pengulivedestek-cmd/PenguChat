@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Yazılar · PenguLive</title>
+  <meta name="description" content="Twitch ve Kick yayıncıları ve moderatörleri için rehber yazıları ve ipuçları." />
+  <meta name="theme-color" content="#071c1b" />
+  <script>try { if (localStorage.getItem('plTheme') === 'light') document.documentElement.dataset.theme = 'light'; } catch (e) {}</script>
+  <script src="/i18n.js"></script>
+  <link rel="icon" href="/media/icon.png" />
+  <link rel="canonical" href="https://pengulive.com/yazilar/" />
+  <meta property="og:title" content="Yazılar · PenguLive" />
+  <meta property="og:description" content="Twitch ve Kick yayıncıları ve moderatörleri için rehber yazıları ve ipuçları." />
+  <meta property="og:url" content="https://pengulive.com/yazilar/" />
+  <meta property="og:image" content="https://pengulive.com/media/og.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Caveat:wght@600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/ortak.css" />
+  <style>
+.posts { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+@media (max-width: 760px) { .posts { grid-template-columns: 1fr; } }
+.post-c { display: flex; flex-direction: column; gap: 6px; padding: 22px; border-radius: var(--radius); background: var(--card); border: 1px solid var(--line); text-decoration: none; color: var(--text); transition: transform .15s, border-color .15s; }
+.post-c:hover { transform: translateY(-3px); border-color: rgba(25,195,184,.45); }
+.post-c small { color: var(--muted); font-weight: 600; } .post-c h2 { margin: 0; font-size: 21px; line-height: 1.25; } .post-c p { margin: 0; color: var(--muted); }
+.post-c b { color: var(--accent); margin-top: 6px; }
+.empty { color: var(--muted); }
+</style>
+</head>
+<body>
+  <nav class="top">
+    <div class="wrap">
+      <a class="brand" href="/"><img src="/media/icon.png" alt="" /><span>PenguLive</span></a>
+      <div class="links" id="navLinks"><a href="/#ozellikler">Özellikler</a><a href="/rehber/">Rehber</a><a href="/yenilikler/">Yenilikler</a><a href="/#yayincilar">Yayıncılar</a><a href="/iletisim/">İletişim</a></div>
+      <a class="nav-admin" id="navAdmin" href="/panel/" title="Sadece bu cihazda görünür">⚙️<span class="t"> Panel</span></a>
+      <a class="nav-cta" href="/#indir">Ücretsiz indir</a>
+      <button class="theme-btn" id="themeBtn" type="button" aria-label="Açık / koyu tema">🌙</button>
+      <button class="burger" id="burger" aria-label="Menü">☰</button>
+    </div>
+  </nav>
+  <header class="page-head">
+    <div class="glow g1"></div><div class="glow g2"></div>
+    <div class="wrap"><div class="kicker">Yayıncılara ipuçları</div><h1>Yazılar</h1><p class="sub">Twitch ve Kick'te yayın, sohbet ve moderasyon üzerine rehberler.</p></div>
+  </header>
+  <main>
+    <div class="wrap"><div class="posts" id="posts"><p class="empty">Yükleniyor…</p></div></div>
+  </main>
+  <footer>
+    <div class="wrap">
+      <div class="foot">
+        <a class="brand" href="/"><img src="/media/icon.png" alt="" />PenguLive</a>
+        <a href="/rehber/">Rehber</a><a href="/yenilikler/">Yenilikler</a><a href="/izle/">Tarayıcıdan dene</a><a href="/oneriler/">Öneriler</a><a href="/yazilar/">Yazılar</a><a href="/isbirligi/">İş birliği</a><a href="/durum/">Sistem durumu</a><a href="/iletisim/">İletişim</a><a href="/gizlilik/">Gizlilik</a><a href="/kosullar/">Kullanım şartları</a><a href="/cocuk-guvenligi/">Çocuk güvenliği</a>
+      </div>
+      <div class="legal">© 2026 PenguLive · Twitch, Twitch Interactive Inc.'in; Kick, Kick Streaming Pty Ltd'nin markasıdır. PenguLive bu şirketlerle bağlantılı değildir.</div>
+    </div>
+  </footer>
+  <script>window.PLI18N && PLI18N.run();</script>
+  <script src="/ortak.js"></script>
+  <script>
+(function () {
+  var E = window.PL_ESC, box = document.getElementById('posts');
+  var AY = ['Ocak','Şubat','Mart','Nisan','Mayıs','Haziran','Temmuz','Ağustos','Eylül','Ekim','Kasım','Aralık'];
+  function tarih(d) { var t = new Date(d); return isNaN(t) ? '' : t.getDate() + ' ' + AY[t.getMonth()] + ' ' + t.getFullYear(); }
+  fetch('/api/post_list', { method: 'POST', body: '{}' }).then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (l) {
+    if (!l.length) { box.innerHTML = '<p class="empty">Yakında burada rehber yazıları olacak.</p>'; return; }
+    box.innerHTML = l.map(function (x) { return '<a class="post-c" href="/yazilar/' + E(x.slug) + '"><small>' + tarih(x.at) + '</small><h2>' + E(x.baslik) + '</h2>' + (x.ozet ? '<p>' + E(x.ozet) + '</p>' : '') + '<b>Oku →</b></a>'; }).join('');
+  }).catch(function () { box.innerHTML = '<p class="empty">Yazılar şu an yüklenemedi, biraz sonra tekrar dene.</p>'; });
+})();
+</script>
+</body>
+</html>

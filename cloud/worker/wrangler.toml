@@ -26,9 +26,16 @@ type = "ratelimit"
 namespace_id = "7301"
 simple = { limit = 300, period = 60 }
 
+# Zamanlanmış görevler: 15 dakikada bir site kontrolü; pazartesi 09:00 (TR) yedek + haftalık özet
+[triggers]
+crons = ["*/15 * * * *", "0 6 * * 1"]
+
 # Deneme sunucusu: ayrı veritabanı, testler burada çalışır
 [env.dev]
 name = "pengulive-dev"
+vars = { ORTAM = "dev" }
+[env.dev.triggers]
+crons = []
 [[env.dev.d1_databases]]
 binding = "DB"
 database_name = "pengulive-dev"

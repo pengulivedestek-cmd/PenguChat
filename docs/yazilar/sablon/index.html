@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Yazı · PenguLive</title>
+  <meta name="robots" content="noindex" />
+  <meta name="description" content="Twitch ve Kick yayıncıları için rehber yazısı." />
+  <meta name="theme-color" content="#071c1b" />
+  <script>try { if (localStorage.getItem('plTheme') === 'light') document.documentElement.dataset.theme = 'light'; } catch (e) {}</script>
+  <script src="/i18n.js"></script>
+  <link rel="icon" href="/media/icon.png" />
+  <link rel="canonical" href="https://pengulive.com/yazilar/sablon/" />
+  <meta property="og:title" content="Yazı · PenguLive" />
+  <meta property="og:description" content="Twitch ve Kick yayıncıları için rehber yazısı." />
+  <meta property="og:url" content="https://pengulive.com/yazilar/sablon/" />
+  <meta property="og:image" content="https://pengulive.com/media/og.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Caveat:wght@600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/ortak.css" />
+  <style>
+.art { max-width: 760px; }
+.art .meta { color: var(--muted); font-size: 14px; font-weight: 600; margin-bottom: 18px; }
+.art h2 { font-size: 26px; margin: 34px 0 10px; line-height: 1.2; } .art h3 { font-size: 20px; margin: 26px 0 8px; }
+.art p, .art li { color: #d3e4e2; font-size: 17px; line-height: 1.75; } .art p { margin: 0 0 14px; }
+.art ul, .art ol { padding-left: 22px; margin: 0 0 16px; } .art li { margin: 4px 0; }
+.art a { color: var(--accent); font-weight: 700; } .art code { background: rgba(255,255,255,.08); padding: 1px 6px; border-radius: 6px; font-size: .92em; }
+.art blockquote { margin: 0 0 16px; padding: 10px 16px; border-left: 3px solid var(--accent); background: rgba(25,195,184,.08); border-radius: 0 10px 10px 0; }
+:root[data-theme="light"] .art p, :root[data-theme="light"] .art li { color: #23403d; }
+.back { display: inline-block; margin-bottom: 18px; color: var(--accent); font-weight: 700; text-decoration: none; }
+.cta-art { margin-top: 30px; display: flex; flex-wrap: wrap; gap: 14px; align-items: center; justify-content: space-between; }
+.cta-art p { margin: 0; color: var(--muted); }
+.en-note { color: var(--muted); font-size: 14px; display: none; } html[lang="en"] .en-note { display: block; }
+</style>
+</head>
+<body>
+  <nav class="top">
+    <div class="wrap">
+      <a class="brand" href="/"><img src="/media/icon.png" alt="" /><span>PenguLive</span></a>
+      <div class="links" id="navLinks"><a href="/#ozellikler">Özellikler</a><a href="/rehber/">Rehber</a><a href="/yenilikler/">Yenilikler</a><a href="/#yayincilar">Yayıncılar</a><a href="/iletisim/">İletişim</a></div>
+      <a class="nav-admin" id="navAdmin" href="/panel/" title="Sadece bu cihazda görünür">⚙️<span class="t"> Panel</span></a>
+      <a class="nav-cta" href="/#indir">Ücretsiz indir</a>
+      <button class="theme-btn" id="themeBtn" type="button" aria-label="Açık / koyu tema">🌙</button>
+      <button class="burger" id="burger" aria-label="Menü">☰</button>
+    </div>
+  </nav>
+  <header class="page-head">
+    <div class="glow g1"></div><div class="glow g2"></div>
+    <div class="wrap"><div class="kicker">Rehber yazısı</div><h1><!--BASLIK--></h1></div>
+  </header>
+  <main>
+    <div class="wrap">
+      <a class="back" href="/yazilar/">← Tüm yazılar</a>
+      <article class="box art"><p class="en-note">Bu yazı Türkçe yazılmıştır.</p><!--YAZI--></article>
+      <div class="box cta-art"><p><b>PenguLive</b> ile Twitch ve Kick sohbetini tek ekranda takip et, tek dokunuşla modla.</p><a class="btn primary" href="/#indir">Ücretsiz indir</a></div>
+    </div>
+  </main>
+  <footer>
+    <div class="wrap">
+      <div class="foot">
+        <a class="brand" href="/"><img src="/media/icon.png" alt="" />PenguLive</a>
+        <a href="/rehber/">Rehber</a><a href="/yenilikler/">Yenilikler</a><a href="/izle/">Tarayıcıdan dene</a><a href="/oneriler/">Öneriler</a><a href="/yazilar/">Yazılar</a><a href="/isbirligi/">İş birliği</a><a href="/durum/">Sistem durumu</a><a href="/iletisim/">İletişim</a><a href="/gizlilik/">Gizlilik</a><a href="/kosullar/">Kullanım şartları</a><a href="/cocuk-guvenligi/">Çocuk güvenliği</a>
+      </div>
+      <div class="legal">© 2026 PenguLive · Twitch, Twitch Interactive Inc.'in; Kick, Kick Streaming Pty Ltd'nin markasıdır. PenguLive bu şirketlerle bağlantılı değildir.</div>
+    </div>
+  </footer>
+  <script>window.PLI18N && PLI18N.run();</script>
+  <script src="/ortak.js"></script>
+  <script></script>
+</body>
+</html>

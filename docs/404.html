@@ -19,7 +19,16 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Caveat:wght@600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/ortak.css" />
-  <style></style>
+  <style>
+.game { max-width: 760px; margin: 0 auto; }
+.game .box { padding: 14px; }
+.gbar { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 10px; font-weight: 800; }
+.gbar small { color: var(--muted); font-weight: 600; }
+#oyun { display: block; width: 100%; height: 240px; border-radius: 14px; background: linear-gradient(#0e2b2a, #0a2120); touch-action: manipulation; cursor: pointer; outline: none; }
+#oyun:focus-visible { box-shadow: 0 0 0 3px var(--accent); }
+:root[data-theme="light"] #oyun { background: linear-gradient(#e6f4f2, #d6ecea); }
+.ghint { color: var(--muted); font-size: 14px; margin: 10px 0 0; text-align: center; }
+</style>
 </head>
 <body>
   <nav class="top">
@@ -37,23 +46,105 @@
     <div class="wrap"><div class="kicker">404</div><h1>Bu sayfa bulunamadı 🐧</h1><p class="sub">Link yanlış yazılmış ya da sayfa kaldırılmış olabilir.</p></div>
   </header>
   <main>
-    <div class="wrap narrow" style="text-align:center;padding:30px 0 40px">
-      <div style="font-size:90px;line-height:1">🐧❓</div>
-      <p style="color:var(--muted);margin:18px 0 24px">Penguen her yere baktı ama bu sayfayı bulamadı.</p>
+    <div class="wrap narrow" style="text-align:center;padding:20px 0 10px">
+      <p style="color:var(--muted);margin:0 0 20px">Penguen her yere baktı ama bu sayfayı bulamadı. Madem buradasın, bir tur oyna! 🎮</p>
       <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap"><a class="btn primary" href="/">🏠 Ana sayfa</a><a class="btn" href="/rehber/">📖 Rehber</a><a class="btn" href="/iletisim/">✉️ Bize yaz</a></div>
+    </div>
+    <div class="wrap game" style="padding-bottom:40px">
+      <div class="box">
+        <div class="gbar"><span>🐧 Pengu spam'den kaçıyor</span><small><span id="gSkor">Skor: 0</span> · <span id="gRekor">Rekor: 0</span></small></div>
+        <canvas id="oyun" tabindex="0" aria-label="Pengu oyunu: zıplamak için dokun ya da boşluk tuşuna bas"></canvas>
+        <p class="ghint">Zıplamak için ekrana dokun ya da <b>boşluk</b> / <b>↑</b> tuşuna bas. Spam botlarına çarpma!</p>
+      </div>
     </div>
   </main>
   <footer>
     <div class="wrap">
       <div class="foot">
         <a class="brand" href="/"><img src="/media/icon.png" alt="" />PenguLive</a>
-        <a href="/rehber/">Rehber</a><a href="/yenilikler/">Yenilikler</a><a href="/izle/">Tarayıcıdan dene</a><a href="/oneriler/">Öneriler</a><a href="/isbirligi/">İş birliği</a><a href="/durum/">Sistem durumu</a><a href="/iletisim/">İletişim</a><a href="/gizlilik/">Gizlilik</a><a href="/cocuk-guvenligi/">Çocuk güvenliği</a>
+        <a href="/rehber/">Rehber</a><a href="/yenilikler/">Yenilikler</a><a href="/izle/">Tarayıcıdan dene</a><a href="/oneriler/">Öneriler</a><a href="/yazilar/">Yazılar</a><a href="/isbirligi/">İş birliği</a><a href="/durum/">Sistem durumu</a><a href="/iletisim/">İletişim</a><a href="/gizlilik/">Gizlilik</a><a href="/kosullar/">Kullanım şartları</a><a href="/cocuk-guvenligi/">Çocuk güvenliği</a>
       </div>
       <div class="legal">© 2026 PenguLive · Twitch, Twitch Interactive Inc.'in; Kick, Kick Streaming Pty Ltd'nin markasıdır. PenguLive bu şirketlerle bağlantılı değildir.</div>
     </div>
   </footer>
   <script>window.PLI18N && PLI18N.run();</script>
   <script src="/ortak.js"></script>
-  <script></script>
+  <script>
+(function () {
+  var cv = document.getElementById('oyun'), c = cv.getContext('2d'), W = 0, H = 240, G = 196;
+  var KEY = 'plOyunRekor', best = 0; try { best = Number(localStorage.getItem(KEY)) || 0; } catch (e) {}
+  var EN = document.documentElement.lang === 'en';
+  var T = EN ? { start: 'Tap or press Space to start', over: 'A spam bot got you!', again: 'Tap to play again', score: 'Score: ', best: 'Best: ', rec: '🎉 New record!' }
+             : { start: 'Başlamak için dokun ya da boşluğa bas', over: 'Spam bot yakaladı!', again: 'Tekrar oynamak için dokun', score: 'Skor: ', best: 'Rekor: ', rec: '🎉 Yeni rekor!' };
+  var st = 'hazir', y = 0, vy = 0, obs = [], speed = 5, t = 0, score = 0, raf = 0, last = 0, yeni = false, snow = [];
+  function css(v) { return getComputedStyle(document.documentElement).getPropertyValue(v).trim() || '#19c3b8'; }
+  function fit() { var r = Math.min(window.devicePixelRatio || 1, 2); W = cv.clientWidth; cv.width = W * r; cv.height = H * r; c.setTransform(r, 0, 0, r, 0, 0); draw(); }
+  function hud() { document.getElementById('gSkor').textContent = T.score + Math.floor(score); document.getElementById('gRekor').textContent = T.best + best; }
+  function jump() {
+    if (st === 'hazir' || st === 'bitti') { st = 'oyun'; obs = []; speed = 5; t = 0; score = 0; y = 0; vy = 0; yeni = false; last = 0; cancelAnimationFrame(raf); raf = requestAnimationFrame(loop); return; }
+    if (y === 0) vy = -11.5;
+  }
+  function pengu(x, gy, flap) {
+    c.save(); c.translate(x, gy);
+    c.fillStyle = '#1c2633'; c.beginPath(); c.ellipse(0, -26, 20, 26, 0, 0, 6.283); c.fill();
+    c.fillStyle = '#f4f1ea'; c.beginPath(); c.ellipse(0, -21, 13, 19, 0, 0, 6.283); c.fill();
+    c.fillStyle = '#1c2633'; c.beginPath(); c.arc(0, -46, 15, 0, 6.283); c.fill();
+    c.fillStyle = '#f4f1ea'; c.beginPath(); c.ellipse(0, -43, 10, 9, 0, 0, 6.283); c.fill();
+    c.fillStyle = '#12202a'; c.beginPath(); c.arc(-4, -45, 2.2, 0, 6.283); c.arc(4, -45, 2.2, 0, 6.283); c.fill();
+    c.fillStyle = '#ff9f1c'; c.beginPath(); c.moveTo(-3, -40); c.lineTo(3, -40); c.lineTo(0, -36); c.fill();
+    c.fillStyle = '#ff9f1c'; c.fillRect(-11, -3, 9, 4); c.fillRect(2, -3, 9, 4);
+    c.strokeStyle = css('--accent'); c.lineWidth = 4; c.beginPath(); c.arc(0, -46, 17, Math.PI * 1.05, Math.PI * 1.95); c.stroke();
+    c.fillStyle = '#1c2633'; c.beginPath(); c.ellipse(16, -28 + (flap ? -6 : 0), 5, 12, flap ? -.8 : -.2, 0, 6.283); c.fill();
+    c.restore();
+  }
+  function bot(o) {
+    c.save(); c.translate(o.x, G);
+    c.fillStyle = '#ef4444'; c.beginPath(); if (c.roundRect) c.roundRect(0, -o.h, o.w, o.h, 6); else c.rect(0, -o.h, o.w, o.h); c.fill();
+    c.fillStyle = '#fff'; c.font = '800 11px Inter, sans-serif'; c.textAlign = 'center'; c.fillText('SPAM', o.w / 2, -o.h + 15);
+    c.fillStyle = '#fff'; c.beginPath(); c.arc(o.w / 2 - 6, -o.h + 26, 3, 0, 6.283); c.arc(o.w / 2 + 6, -o.h + 26, 3, 0, 6.283); c.fill();
+    c.strokeStyle = '#fff'; c.lineWidth = 2; c.beginPath(); c.moveTo(o.w / 2, -o.h); c.lineTo(o.w / 2, -o.h - 8); c.stroke(); c.beginPath(); c.arc(o.w / 2, -o.h - 10, 3, 0, 6.283); c.fillStyle = '#facc15'; c.fill();
+    c.restore();
+  }
+  function draw() {
+    c.clearRect(0, 0, W, H);
+    var light = document.documentElement.dataset.theme === 'light', ink = light ? '#0b2422' : '#f2fbfa';
+    // kar / zemin
+    c.fillStyle = light ? 'rgba(14,159,150,.35)' : 'rgba(255,255,255,.18)'; c.fillRect(0, G, W, 2);
+    c.fillStyle = light ? 'rgba(11,36,34,.25)' : 'rgba(255,255,255,.25)';
+    for (var i = 0; i < 24; i++) { var gx = ((i * 97 - t * speed * .5) % (W + 40) + W + 40) % (W + 40) - 20; c.fillRect(gx, G + 10 + (i % 3) * 9, 10 + (i % 4) * 6, 2); }
+    obs.forEach(bot);
+    pengu(70, G + y, vy < 0);
+    c.fillStyle = ink; c.textAlign = 'center';
+    if (st === 'hazir') { c.font = '800 20px Inter, sans-serif'; c.fillText('🐧 ' + T.start, W / 2, 80); }
+    if (st === 'bitti') {
+      c.font = '800 22px Inter, sans-serif'; c.fillText(T.over + ' · ' + Math.floor(score), W / 2, 70);
+      c.font = '700 15px Inter, sans-serif'; c.fillText((yeni ? T.rec + ' · ' : '') + T.again, W / 2, 100);
+    }
+  }
+  function hit(o) { var px = 70 - 14, pw = 28, py = G + y - 60, ph = 58; return px < o.x + o.w - 4 && px + pw > o.x + 4 && py + ph > G - o.h + 4; }
+  function loop(ts) {
+    if (st !== 'oyun') return;
+    var dt = last ? Math.min(2.5, (ts - last) / 16.7) : 1; last = ts; t += dt;
+    vy += .62 * dt; y = Math.min(0, y + vy * dt); if (y === 0) vy = 0;
+    speed = 5 + Math.min(7, t / 420);
+    if (!obs.length || obs[obs.length - 1].x < W - (230 + Math.random() * 260)) { var h = 30 + Math.random() * 26; obs.push({ x: W + 20, w: 30 + Math.random() * 16, h: h }); }
+    obs.forEach(function (o) { o.x -= speed * dt; });
+    obs = obs.filter(function (o) { return o.x > -60; });
+    score += .12 * dt * speed / 5;
+    if (obs.some(hit)) {
+      st = 'bitti'; var s = Math.floor(score);
+      if (s > best) { best = s; yeni = true; try { localStorage.setItem(KEY, String(best)); } catch (e) {} }
+      hud(); draw(); return;
+    }
+    hud(); draw(); raf = requestAnimationFrame(loop);
+  }
+  cv.addEventListener('pointerdown', function (e) { e.preventDefault(); cv.focus({ preventScroll: true }); jump(); });
+  document.addEventListener('keydown', function (e) {
+    if ((e.code === 'Space' || e.code === 'ArrowUp') && (document.activeElement === cv || document.activeElement === document.body)) { e.preventDefault(); jump(); }
+  });
+  document.addEventListener('visibilitychange', function () { if (document.hidden && st === 'oyun') { st = 'bitti'; draw(); } });
+  window.addEventListener('resize', fit); hud(); fit();
+})();
+</script>
 </body>
 </html>

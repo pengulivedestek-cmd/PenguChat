@@ -349,6 +349,33 @@
         <div class="msg" id="vMsg"></div>
       </div>
 
+      <!-- 📰 Yazılar -->
+      <div data-cat="icerik" class="box" id="postBox">
+        <div class="row" style="justify-content:space-between;margin-bottom:6px"><h2 style="margin:0">📰 Rehber yazıları</h2><div class="row"><a class="lnk" href="/yazilar/" target="_blank">Sayfayı gör ↗</a><button class="pri" id="pNew">＋ Yazı yaz</button></div></div>
+        <p class="hint">Google'dan ziyaretçi getiren rehber yazıları. <b>Taslak</b> olarak kaydedersen sadece sen görürsün; <b>Yayınla</b> deyince pengulive.com/yazilar'da çıkar.</p>
+        <div id="posts"></div>
+        <div id="pEd" class="hidden" style="margin-top:12px">
+          <label for="pBas">Başlık</label><input id="pBas" maxlength="140" placeholder="ör. Twitch ve Kick'te aynı anda yayın nasıl yapılır?" />
+          <label for="pSlug">Adres <small style="color:var(--muted)">(boş bırakırsan başlıktan oluşur)</small></label><input id="pSlug" maxlength="80" placeholder="ayni-anda-yayin" />
+          <label for="pOz">Kısa özet <small style="color:var(--muted)">(Google'da ve listede görünür)</small></label><input id="pOz" maxlength="300" />
+          <label for="pMet">Yazı</label>
+          <p class="hint" style="margin:0 0 6px">Biçim: <code>## Ara başlık</code> · <code>- madde</code> · <code>1. sıralı madde</code> · <code>**kalın**</code> · <code>[link yazısı](https://...)</code> · paragraflar arasında boş satır</p>
+          <textarea id="pMet" style="min-height:320px" maxlength="30000"></textarea>
+          <div class="row" style="margin-top:10px"><button class="pri" id="pPub">✅ Yayınla</button><button id="pDraft">💾 Taslak kaydet</button><button id="pCancel">Vazgeç</button></div>
+        </div>
+        <div class="msg" id="pMsg"></div>
+      </div>
+
+      <!-- 💾 Yedek + 🚨 izleme + 📬 özet -->
+      <div data-cat="ayar" class="box" id="bakBox">
+        <h2>💾 Yedekler ve kontroller</h2>
+        <p class="hint">Her <b>pazartesi 09:00</b>'da bütün veriler (başvurular, mesajlar, istatistikler, vitrin…) otomatik yedeklenir; son 8 yedek saklanır. Aynı saatte Gmail'ine <b>📬 haftalık özet</b> gelir. Site <b>15 dakikada bir</b> kontrol edilir; bozulursa ve düzelince mail atılır.</p>
+        <div class="row" style="margin-bottom:10px"><button class="pri" id="bNow">💾 Şimdi yedek al</button><button id="mNow">🚨 Siteyi şimdi kontrol et</button><button id="wNow">📬 Haftalık özeti önizle</button></div>
+        <div id="baks"></div>
+        <pre id="bOut" class="hidden" style="white-space:pre-wrap;font:13px/1.5 ui-monospace,monospace;padding:12px;border-radius:12px;border:1px solid var(--line);background:rgba(0,0,0,.2);margin:10px 0 0"></pre>
+        <div class="msg" id="bMsg"></div>
+      </div>
+
       <!-- Özel gün teması -->
       <div data-cat="ayar" class="box">
         <h2>🎉 Mevsim teması</h2>
@@ -517,6 +544,8 @@
         loadCollab();
         loadMsgs();
         loadIdeas();
+        loadPosts();
+        loadBaks();
         return fetch('/api/site_status', { method: 'POST', headers: { 'x-nocache': '1' }, body: '{}' }).then(function (r) { return r.json(); }).then(function (st) {
           renderImgs(st.images || {});
           var v = st.video || '', f = /^file:([a-f0-9]{16})$/.exec(v); $('vDel').classList.toggle('hidden', !v);
@@ -1020,6 +1049,48 @@
       img.src = URL.createObjectURL(f);
       $('iFile').value = '';
     };
+
+    // ---- 📰 Yazılar ----
+    var posts = [], pEdit = 0;
+    function loadPosts() { return api('post_admin_list').then(function (l) { posts = l; renderPosts(); }).catch(function (e) { say($('pMsg'), e.message); }); }
+    function renderPosts() {
+      $('posts').innerHTML = posts.length ? posts.map(function (x) {
+        return '<div class="n-row' + (x.gizli ? ' off' : '') + '" data-id="' + x.id + '"><div class="info"><b>' + esc(x.baslik) + '</b><br><small>' + (x.gizli ? '📝 Taslak' : '✅ Yayında') + ' · /yazilar/' + esc(x.slug) + ' · ' + new Date(x.at).toLocaleDateString('tr-TR') + '</small></div>' +
+          '<div class="acts">' + (x.gizli ? '' : '<a class="lnk" style="align-self:center" target="_blank" href="/yazilar/' + esc(x.slug) + '">Gör ↗</a>') + '<button data-a="ed">✏️</button><button class="red" data-a="del">🗑️</button></div></div>';
+      }).join('') : '<p class="hint" style="margin:0">Henüz yazı yok. ＋ Yazı yaz ile ilk yazını ekle.</p>';
+    }
+    function openPost(x) {
+      pEdit = x ? x.id : 0; $('pBas').value = x ? x.baslik : ''; $('pSlug').value = x ? x.slug : ''; $('pOz').value = x ? x.ozet : ''; $('pMet').value = x ? x.metin : '';
+      $('pEd').classList.remove('hidden'); $('pBas').focus(); $('pEd').scrollIntoView({ behavior: 'smooth' });
+    }
+    $('pNew').onclick = function () { openPost(null); };
+    $('pCancel').onclick = function () { $('pEd').classList.add('hidden'); };
+    function savePost(gizli) {
+      api('post_save', { p_id: pEdit, p_baslik: $('pBas').value, p_slug: $('pSlug').value, p_ozet: $('pOz').value, p_metin: $('pMet').value, p_gizli: gizli })
+        .then(function (slug) { $('pEd').classList.add('hidden'); say($('pMsg'), gizli ? 'Taslak kaydedildi ✓' : 'Yayında ✓ pengulive.com/yazilar/' + slug, true); return loadPosts(); })
+        .catch(function (e) { say($('pMsg'), e.message); });
+    }
+    $('pPub').onclick = function () { savePost(false); };
+    $('pDraft').onclick = function () { savePost(true); };
+    $('posts').onclick = function (e) {
+      var b = e.target.closest('button'); if (!b) return; var id = Number(b.closest('.n-row').dataset.id), x = posts.filter(function (p) { return p.id === id; })[0];
+      if (b.dataset.a === 'ed') return openPost(x);
+      if (b.dataset.a === 'del' && confirm('"' + x.baslik + '" silinsin mi?')) api('post_delete', { p_id: id }).then(loadPosts).catch(function (y) { say($('pMsg'), y.message); });
+    };
+    // ---- 💾 Yedekler, kontrol, özet ----
+    function kb(n) { return n > 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB'; }
+    function loadBaks() { return api('backup_list').then(function (l) {
+      $('baks').innerHTML = l.length ? l.map(function (x) { return '<div class="n-row"><div class="info"><b>💾 ' + new Date(x.id).toLocaleString('tr-TR') + '</b><br><small>' + x.satir + ' kayıt · ' + kb(x.boyut) + '</small></div><div class="acts"><button data-id="' + esc(x.id) + '">⬇️ İndir</button></div></div>'; }).join('') : '<p class="hint" style="margin:0">Henüz yedek yok. İlk otomatik yedek pazartesi alınır; istersen şimdi al.</p>';
+    }).catch(function (e) { say($('bMsg'), e.message); }); }
+    $('bNow').onclick = function () { var b = this; b.disabled = true; api('backup_now').then(function () { say($('bMsg'), 'Yedek alındı ✓', true); return loadBaks(); }).catch(function (e) { say($('bMsg'), e.message); }).then(function () { b.disabled = false; }); };
+    $('baks').onclick = function (e) {
+      var b = e.target.closest('button[data-id]'); if (!b) return; b.disabled = true;
+      api('backup_get', { p_id: b.dataset.id }).then(function (d) {
+        var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(d)], { type: 'application/json' })); a.download = 'pengulive-yedek-' + b.dataset.id.slice(0, 10) + '.json'; document.body.appendChild(a); a.click(); a.remove();
+      }).catch(function (y) { say($('bMsg'), y.message); }).then(function () { b.disabled = false; });
+    };
+    $('mNow').onclick = function () { var b = this; b.disabled = true; say($('bMsg'), 'Kontrol ediliyor…', true); api('site_monitor_test').then(function (l) { $('bOut').textContent = l.map(function (x) { return (x.ok ? '✅ ' : '❌ ') + x.ad + ' (' + (x.kod || 'cevap yok') + ')'; }).join('\n'); $('bOut').classList.remove('hidden'); say($('bMsg'), l.every(function (x) { return x.ok; }) ? 'Her şey çalışıyor ✓' : 'Sorun var!', l.every(function (x) { return x.ok; })); }).catch(function (e) { say($('bMsg'), e.message); }).then(function () { b.disabled = false; }); };
+    $('wNow').onclick = function () { var b = this; b.disabled = true; api('site_weekly_test').then(function (t) { $('bOut').textContent = t; $('bOut').classList.remove('hidden'); say($('bMsg'), 'Pazartesi Gmail\'ine böyle bir mail gelecek.', true); }).catch(function (e) { say($('bMsg'), e.message); }).then(function () { b.disabled = false; }); };
 
     // ---- Özel gün teması ----
     var SZAD = { kis: '❄️ Kış', yilbasi: '🎄 Yılbaşı', ilkbahar: '🌸 İlkbahar', yaz: '☀️ Yaz', sonbahar: '🍂 Sonbahar' };

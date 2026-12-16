@@ -8,3 +8,4 @@ DROP TABLE IF EXISTS site_faq;
 DROP TABLE IF EXISTS collab; DROP TABLE IF EXISTS collab_mails; DROP TABLE IF EXISTS mail_templates;
 DROP TABLE IF EXISTS site_ideas;
 DROP TABLE IF EXISTS site_idea_votes;
+DROP TABLE IF EXISTS site_posts;

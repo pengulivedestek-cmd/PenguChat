@@ -308,3 +308,15 @@ CREATE TABLE IF NOT EXISTS site_idea_votes (
   h TEXT NOT NULL,
   PRIMARY KEY (idea_id, h)
 );
+
+-- 📰 Rehber yazıları (panelden yazılır; pengulive.com/yazilar/<adres>)
+CREATE TABLE IF NOT EXISTS site_posts (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  slug TEXT NOT NULL UNIQUE,
+  baslik TEXT NOT NULL,
+  ozet TEXT NOT NULL DEFAULT '',
+  metin TEXT NOT NULL,
+  at TEXT NOT NULL,
+  guncel TEXT NOT NULL DEFAULT '',
+  gizli INTEGER NOT NULL DEFAULT 1
+);

@@ -7,6 +7,8 @@
   <url><loc>https://pengulive.com/izle/</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://pengulive.com/oneriler/</loc><changefreq>weekly</changefreq><priority>0.6</priority></url>
   <url><loc>https://pengulive.com/y/feyzask</loc><changefreq>weekly</changefreq><priority>0.6</priority></url>
+  <url><loc>https://pengulive.com/yazilar/</loc><changefreq>weekly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://pengulive.com/kosullar/</loc><changefreq>yearly</changefreq><priority>0.3</priority></url>
   <url><loc>https://pengulive.com/durum/</loc><changefreq>daily</changefreq><priority>0.3</priority></url>
   <url><loc>https://pengulive.com/iletisim/</loc><changefreq>yearly</changefreq><priority>0.5</priority></url>
   <url><loc>https://pengulive.com/gizlilik/</loc><changefreq>yearly</changefreq><priority>0.3</priority></url>

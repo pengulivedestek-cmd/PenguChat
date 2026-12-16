@@ -362,6 +362,79 @@ const COLLAB_NEXT = {
 const NEWS_COLS = 'id, at, surum, baslik, metin, gizli';
 const KONULAR = ['soru', 'sorun', 'oneri', 'yayinci', 'diger'];
 const SITE_IMAGE_KEYS = ['hero1', 'hero2', 'f_sohbet', 'f_mod', 'f_yayin'];
+const POST_SLUG = /^[a-z0-9]+(?:-[a-z0-9]+){0,12}$/;
+function slugify(t) {
+  return String(t || '').toLocaleLowerCase('tr').replace(/[çğıöşüâîû]/g, (c) => ({ ç: 'c', ğ: 'g', ı: 'i', ö: 'o', ş: 's', ü: 'u', â: 'a', î: 'i', û: 'u' }[c]))
+    .replace(/['’`]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').split('-').slice(0, 10).join('-').slice(0, 70).replace(/-+$/, '');
+}
+// ---- 💾 Yedek: bütün tablolar JSON olarak KV'ye (son 8 yedek tutulur) ----
+const BACKUP_SKIP = ['site_video_parts', 'sqlite_sequence', '_cf_KV', 'd1_migrations'];
+async function makeBackup(env) {
+  const db = env.DB, t = new Date().toISOString();
+  const tabs = (await db.prepare("SELECT name FROM sqlite_master WHERE type = 'table'").all()).results.map((x) => x.name).filter((n) => !BACKUP_SKIP.includes(n) && !n.startsWith('_cf'));
+  const data = {};
+  for (const n of tabs) data[n] = (await db.prepare(`SELECT * FROM "${n.replace(/"/g, '')}"`).all()).results;
+  const body = JSON.stringify({ at: t, tablolar: data });
+  if (!env.VID) throw new Fail('yedek alanı yok');
+  await env.VID.put('yedek:' + t, body, { expirationTtl: 70 * 86400 });
+  let list = [];
+  try { list = JSON.parse((await kvGet(db, 'yedekler')) || '[]'); } catch {}
+  list.unshift({ id: t, boyut: body.length, satir: Object.values(data).reduce((a, b) => a + b.length, 0) });
+  for (const old of list.slice(8)) { try { await env.VID.delete('yedek:' + old.id); } catch {} }
+  list = list.slice(0, 8);
+  await kvSet(db, 'yedekler', JSON.stringify(list));
+  return list[0];
+}
+// ---- 🚨 Site izleme: 15 dakikada bir; bozulunca ve düzelince sahibe mail ----
+const MON_URLS = [['Site', 'https://pengulive.pages.dev/'], ['Site API', 'https://pengulive.pages.dev/api/site_status'], ['Bilgisayar indirmesi', 'https://github.com/pengulivedestek-cmd/PenguChat/releases/latest']];
+async function checkSite(env, test) {
+  const sonuc = [];
+  for (const [ad, u] of MON_URLS) {
+    let ok = false, kod = 0;
+    for (let i = 0; i < 2 && !ok; i++) {
+      try {
+        const r = await fetch(u, { method: ad === 'Site API' ? 'POST' : 'GET', body: ad === 'Site API' ? '{}' : undefined, redirect: 'manual', signal: AbortSignal.timeout(12000), headers: { 'user-agent': 'PenguLive-izleme', 'x-nocache': '1' } });
+        kod = r.status; ok = r.status < 400;
+      } catch { kod = 0; }
+    }
+    sonuc.push({ ad, ok, kod });
+  }
+  const bozuk = sonuc.filter((x) => !x.ok).map((x) => x.ad);
+  const once = (await kvGet(env.DB, 'izleme')) || '';
+  const simdi = bozuk.join(',');
+  if (!test && simdi !== once) {
+    await kvSet(env.DB, 'izleme', simdi);
+    if (simdi) await notifyOwner(env, null, '🚨 PenguLive sitesinde sorun var: ' + bozuk.join(', '), 'Otomatik kontrol bir sorun buldu:\n\n' + sonuc.map((x) => (x.ok ? '✅ ' : '❌ ') + x.ad + ' (' + (x.kod || 'cevap yok') + ')').join('\n') + '\n\nDüzelince ayrıca haber vereceğim.\nSistem durumu: https://pengulive.com/durum/');
+    else if (once) await notifyOwner(env, null, '✅ PenguLive sitesi düzeldi', 'Az önce bildirdiğim sorun düzeldi, her şey çalışıyor.\n\n' + sonuc.map((x) => '✅ ' + x.ad).join('\n'));
+  }
+  return sonuc;
+}
+// ---- 📬 Haftalık özet: her pazartesi sabah sahibe mail ----
+async function weeklyReport(env, test) {
+  const db = env.DB, son = new Date(Date.now() - 7 * 86400000).toISOString().slice(0, 10), bugun = new Date().toISOString().slice(0, 10);
+  const rows = (await db.prepare('SELECT kind, SUM(n) AS n FROM site_stats WHERE day >= ? AND day < ? GROUP BY kind').bind(son, bugun).all()).results;
+  const g = (k) => (rows.find((x) => x.kind === k) || {}).n || 0;
+  const ulke = rows.filter((x) => x.kind.startsWith('country:')).sort((a, b) => b.n - a.n).slice(0, 3).map((x) => x.kind.slice(8) + ' ' + x.n).join(', ');
+  const qr = rows.filter((x) => x.kind.startsWith('qry:')).sort((a, b) => b.n - a.n).slice(0, 3).map((x) => x.kind.slice(4) + ' ' + x.n).join(', ');
+  const say = async (sql) => ((await db.prepare(sql).bind(son + 'T00:00:00').first()) || {}).n || 0;
+  const mesaj = await say('SELECT COUNT(*) AS n FROM site_messages WHERE at >= ?');
+  const basvuru = await say("SELECT COUNT(*) AS n FROM collab WHERE kaynak = 'basvuru' AND at >= ?");
+  const cevap = await say("SELECT COUNT(*) AS n FROM collab_mails WHERE sablon = 'gelen' AND at >= ?");
+  const oneri = await say('SELECT COUNT(*) AS n FROM site_ideas WHERE at >= ?');
+  const okunmamis = ((await db.prepare('SELECT COUNT(*) AS n FROM site_messages WHERE okundu = 0').first()) || {}).n || 0;
+  const bekleyen = ((await db.prepare("SELECT COUNT(*) AS n FROM site_ideas WHERE durum = 'bekliyor'").first()) || {}).n || 0;
+  const text = 'Merhaba! Geçen haftanın PenguLive özeti (' + son + ' → ' + bugun + '):\n\n' +
+    '👀 Ziyaret: ' + g('view') + ' (' + g('visitor') + ' farklı ziyaretçi)\n' +
+    '⬇️ İndirme: Android ' + g('dl_apk') + ' · iPhone ' + g('dl_ipa') + ' · Windows ' + g('dl_exe') + '\n' +
+    '📱 QR okutma: ' + g('qr') + (qr ? ' (en çok: ' + qr + ')' : '') + '\n' +
+    (ulke ? '🌍 En çok ülke: ' + ulke + '\n' : '') +
+    '\n✉️ Yeni mesaj: ' + mesaj + (okunmamis ? ' · okunmamış: ' + okunmamis : '') + '\n' +
+    '🤝 İş birliği başvurusu: ' + basvuru + ' · gelen cevap: ' + cevap + '\n' +
+    '💡 Yeni öneri: ' + oneri + (bekleyen ? ' · onay bekleyen: ' + bekleyen : '') + '\n\n' +
+    'Panel: https://pengulive.com/panel/';
+  if (!test) await notifyOwner(env, null, '📬 PenguLive haftalık özet', text);
+  return text;
+}
 const SEZONLAR = ['oto', 'kis', 'yilbasi', 'ilkbahar', 'yaz', 'sonbahar'];
 const STREAMER_COLS = 'id, ad, isim, twitch, kick, foto, foto_elle, sira, aktif';
 const fixStreamer = (x) => ({ ...x, foto_elle: !!x.foto_elle, aktif: !!x.aktif });
@@ -1100,6 +1173,64 @@ const OPS = {
       '\nPanelden cevapla: https://pengulive.com/panel/');
     return null;
   },
+  // ---- 📰 Rehber yazıları ----
+  async post_list(db) {
+    return (await db.prepare('SELECT slug, baslik, ozet, at, guncel FROM site_posts WHERE gizli = 0 ORDER BY at DESC, id DESC LIMIT 200').all()).results;
+  },
+  async post_get(db, a) {
+    const slug = str(a.p_slug, 80).toLowerCase();
+    const x = POST_SLUG.test(slug) && (await db.prepare('SELECT slug, baslik, ozet, metin, at, guncel FROM site_posts WHERE slug = ? AND gizli = 0').bind(slug).first());
+    if (!x) throw new Fail('yazı bulunamadı', 404);
+    return x;
+  },
+  async post_admin_list(db, a, env, ip) {
+    await needAdmin(db, env, a, ip);
+    return (await db.prepare('SELECT id, slug, baslik, ozet, metin, at, guncel, gizli FROM site_posts ORDER BY at DESC, id DESC').all()).results;
+  },
+  async post_save(db, a, env, ip) {
+    await needAdmin(db, env, a, ip);
+    const id = Number(a.p_id) || 0, baslik = str(a.p_baslik, 140).trim(), metin = str(a.p_metin, 30000).trim(), ozet = str(a.p_ozet, 300).trim();
+    let slug = str(a.p_slug, 80).trim().toLowerCase() || slugify(baslik);
+    if (baslik.length < 5) throw new Fail('başlık çok kısa');
+    if (metin.length < 50) throw new Fail('yazı çok kısa');
+    if (!POST_SLUG.test(slug)) throw new Fail('adres sadece küçük harf, rakam ve tire olabilir');
+    const dup = await db.prepare('SELECT id FROM site_posts WHERE slug = ? AND id != ?').bind(slug, id).first();
+    if (dup) throw new Fail('bu adreste başka bir yazı var');
+    const gizli = bool(a.p_gizli) ? 1 : 0, t = now();
+    if (id) await db.prepare('UPDATE site_posts SET slug = ?, baslik = ?, ozet = ?, metin = ?, gizli = ?, guncel = ? WHERE id = ?').bind(slug, baslik, ozet, metin, gizli, t, id).run();
+    else await db.prepare('INSERT INTO site_posts (slug, baslik, ozet, metin, at, gizli) VALUES (?, ?, ?, ?, ?, ?)').bind(slug, baslik, ozet, metin, t, gizli).run();
+    return slug;
+  },
+  async post_delete(db, a, env, ip) {
+    await needAdmin(db, env, a, ip);
+    await db.prepare('DELETE FROM site_posts WHERE id = ?').bind(Number(a.p_id) || 0).run();
+    return null;
+  },
+  // ---- 💾 Yedekler (her pazartesi otomatik; panelden indirilebilir) ----
+  async backup_list(db, a, env, ip) {
+    await needAdmin(db, env, a, ip);
+    try { return JSON.parse((await kvGet(db, 'yedekler')) || '[]'); } catch { return []; }
+  },
+  async backup_now(db, a, env, ip) {
+    await needAdmin(db, env, a, ip);
+    return await makeBackup(env);
+  },
+  async backup_get(db, a, env, ip) {
+    await needAdmin(db, env, a, ip);
+    const id = str(a.p_id, 40);
+    if (!/^[0-9TZ:.-]{10,30}$/.test(id) || !env.VID) throw new Fail('yedek bulunamadı', 404);
+    const v = await env.VID.get('yedek:' + id);
+    if (!v) throw new Fail('yedek bulunamadı', 404);
+    return JSON.parse(v);
+  },
+  async site_monitor_test(db, a, env, ip) {
+    await needAdmin(db, env, a, ip);
+    return await checkSite(env, true);
+  },
+  async site_weekly_test(db, a, env, ip) {
+    await needAdmin(db, env, a, ip);
+    return await weeklyReport(env, true);
+  },
   // ---- Yayıncı profil sayfası: pengulive.com/y/<kanal> ----
   async site_streamer(db, a) {
     const slug = low(a.p_slug, 30);
@@ -1262,6 +1393,15 @@ async function inboundMail(message, env) {
 }
 
 export default {
+  // Zamanlanmış görevler: 15 dakikada bir site kontrolü; pazartesi sabah yedek + haftalık özet
+  async scheduled(event, env, ctx) {
+    if (env.ORTAM === 'dev') return;
+    if (event.cron === '0 6 * * 1') {
+      ctx.waitUntil((async () => { try { await makeBackup(env); } catch {} try { await weeklyReport(env, false); } catch {} })());
+    } else {
+      ctx.waitUntil(checkSite(env, false).catch(() => {}));
+    }
+  },
   async email(message, env, ctx) {
     await inboundMail(message, env);
     await message.forward(NOTIFY_TO);
