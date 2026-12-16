@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Yeni tasarım önizleme · PenguLive</title>
+  <link rel="icon" href="/media/icon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=JetBrains+Mono:wght@500;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root { --bg: #0b0f14; --panel: #121821; --panel2: #18202b; --line: rgba(255,255,255,.08); --text: #eef3f7; --muted: #8b98a8; --teal: #19c3b8; --tw: #9146ff; --kk: #53fc18; --red: #ff3b3b; --yel: #ffd23f; }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.6 Inter, system-ui, sans-serif; overflow-x: hidden; }
+    body::before { content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 0; opacity: .5;
+      background-image: radial-gradient(rgba(255,255,255,.05) 1px, transparent 1px); background-size: 22px 22px; }
+    a { color: inherit; }
+    .mono { font-family: "JetBrains Mono", ui-monospace, monospace; }
+    .wrap { position: relative; z-index: 1; max-width: 1200px; margin: 0 auto; padding: 0 20px; }
+    .note { position: relative; z-index: 2; background: var(--yel); color: #1a1400; text-align: center; font-weight: 700; font-size: 14px; padding: 8px 12px; }
+    .note a { font-weight: 800; }
+
+    /* Üst çubuk: yayın programı gibi */
+    .bar { position: sticky; top: 0; z-index: 20; background: rgba(11,15,20,.88); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-bottom: 1px solid var(--line); }
+    .bar .wrap { display: flex; align-items: center; gap: 18px; height: 64px; }
+    .brand { display: flex; align-items: center; gap: 10px; font-family: "Bricolage Grotesque"; font-weight: 800; font-size: 21px; text-decoration: none; }
+    .brand img { width: 34px; height: 34px; border-radius: 9px; }
+    .rec { display: inline-flex; align-items: center; gap: 8px; padding: 5px 10px; border-radius: 6px; background: rgba(255,59,59,.12); color: #ff8a8a; font-size: 12px; font-weight: 700; }
+    .rec i { width: 8px; height: 8px; border-radius: 50%; background: var(--red); animation: bl 1.2s infinite; }
+    @keyframes bl { 50% { opacity: .25; } }
+    .bar nav { display: flex; gap: 4px; margin-left: auto; }
+    .bar nav a { text-decoration: none; color: var(--muted); font-weight: 600; font-size: 14px; padding: 8px 12px; border-radius: 8px; }
+    .bar nav a:hover { color: var(--text); background: var(--panel); }
+    .btn { display: inline-flex; align-items: center; gap: 10px; padding: 13px 20px; border-radius: 10px; font-weight: 700; text-decoration: none; border: 1px solid var(--line); background: var(--panel); }
+    .btn.go { background: var(--teal); color: #04211f; border-color: transparent; box-shadow: 0 0 0 4px rgba(25,195,184,.15); }
+    .btn.go:hover { filter: brightness(1.08); }
+    @media (max-width: 860px) { .bar nav, .bar .rec { display: none; } .bar .btn { margin-left: auto; padding: 9px 14px; } }
+
+    /* Sahne: hero */
+    .stage { padding: 42px 0 30px; }
+    .studio { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 18px; }
+    @media (max-width: 960px) { .studio { grid-template-columns: 1fr; } }
+    .scene { position: relative; border-radius: 16px; background: linear-gradient(160deg, #14202a, #0f151c 60%); border: 1px solid var(--line); padding: 44px 40px 0; overflow: hidden; min-height: 520px; display: flex; flex-direction: column; }
+    .scene .tag { position: absolute; top: 12px; left: 14px; font-size: 11px; color: var(--muted); letter-spacing: .5px; }
+    .scene .tag b { color: var(--teal); }
+    /* OBS kaynak tutamaçları */
+    .src { position: relative; outline: 1.5px dashed rgba(25,195,184,.0); outline-offset: 10px; transition: outline-color .2s; }
+    .src:hover { outline-color: rgba(25,195,184,.55); }
+    .src::after { content: attr(data-src); position: absolute; top: -32px; left: -10px; font: 700 10px "JetBrains Mono", monospace; color: #04211f; background: var(--teal); padding: 2px 6px; border-radius: 4px; opacity: 0; transition: .2s; }
+    .src:hover::after { opacity: 1; }
+    h1 { font-family: "Bricolage Grotesque"; font-weight: 800; font-size: clamp(40px, 6.4vw, 78px); line-height: .98; letter-spacing: -2px; margin: 0; max-width: 640px; }
+    h1 .tw { color: var(--tw); } h1 .kk { color: var(--kk); }
+    h1 .hl { position: relative; white-space: nowrap; }
+    h1 .hl::after { content: ""; position: absolute; left: -4px; right: -4px; bottom: 6px; height: 14px; background: rgba(25,195,184,.35); z-index: -1; border-radius: 3px; transform: rotate(-1deg); }
+    .lead { color: #b8c4d1; font-size: 19px; max-width: 520px; margin: 22px 0 26px; }
+    .cta { display: flex; gap: 12px; flex-wrap: wrap; }
+    .facts { display: flex; gap: 18px; flex-wrap: wrap; margin-top: 22px; color: var(--muted); font-size: 14px; }
+    .facts span::before { content: "✓ "; color: var(--teal); font-weight: 800; }
+    /* Maskot */
+    .mascot { position: relative; margin-top: auto; align-self: flex-end; width: min(330px, 70%); margin-right: -10px; }
+    .mascot svg { display: block; width: 100%; height: auto; }
+    .bubble { position: absolute; left: -150px; top: 26px; max-width: 200px; background: #fff; color: #12202a; font-weight: 700; font-size: 14px; line-height: 1.35; padding: 10px 14px; border-radius: 14px 14px 4px 14px; box-shadow: 0 10px 24px rgba(0,0,0,.35); animation: pop .5s .6s both; }
+    @keyframes pop { from { opacity: 0; transform: scale(.8) translateY(8px); } }
+    @media (max-width: 600px) { .scene { padding: 34px 20px 0; min-height: 0; } .mascot { width: 62%; margin-top: 70px; } .scenes a { min-width: 100%; } .bubble { left: -46%; top: 0; font-size: 13px; max-width: 160px; } }
+    .wave { transform-origin: 206px 152px; animation: wv 2.6s ease-in-out infinite; }
+    @keyframes wv { 0%, 60%, 100% { transform: rotate(0); } 70% { transform: rotate(-14deg); } 80% { transform: rotate(6deg); } 90% { transform: rotate(-10deg); } }
+    .blink { animation: ey 4s infinite; transform-origin: center 118px; }
+    @keyframes ey { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(.1); } }
+
+    /* Sohbet sütunu */
+    .chat { border-radius: 16px; background: var(--panel); border: 1px solid var(--line); display: flex; flex-direction: column; overflow: hidden; height: 520px; }
+    @media (max-width: 960px) { .chat { height: 380px; } }
+    .chat .hd { display: flex; align-items: center; gap: 8px; padding: 12px 14px; border-bottom: 1px solid var(--line); font-weight: 700; font-size: 14px; }
+    .chat .hd small { margin-left: auto; color: var(--muted); font-weight: 600; }
+    .pl { display: inline-flex; gap: 4px; }
+    .pl i { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+    .feed { flex: 1; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; padding: 8px 12px; gap: 2px; mask-image: linear-gradient(transparent, #000 18%); -webkit-mask-image: linear-gradient(transparent, #000 18%); }
+    .m { font-size: 14px; line-height: 1.45; padding: 3px 6px; border-radius: 6px; animation: inm .35s ease both; word-break: break-word; }
+    @keyframes inm { from { opacity: 0; transform: translateY(8px); } }
+    .m .p { display: inline-block; width: 16px; height: 16px; border-radius: 4px; vertical-align: -3px; margin-right: 6px; font: 800 10px/16px Inter; text-align: center; color: #fff; }
+    .m .p.t { background: var(--tw); } .m .p.k { background: var(--kk); color: #0b0f0a; }
+    .m b { margin-right: 4px; }
+    .m.gone { opacity: .35; text-decoration: line-through; }
+    .m.sys { background: rgba(255,59,59,.12); color: #ffb0b0; font-weight: 600; font-size: 13px; }
+    .chat .in { margin: 8px 12px 12px; padding: 10px 12px; border-radius: 10px; background: var(--panel2); color: var(--muted); font-size: 14px; border: 1px solid var(--line); }
+    .chat .mod { display: flex; gap: 6px; padding: 0 12px 10px; }
+    .chat .mod span { flex: 1; text-align: center; font-size: 12px; font-weight: 700; padding: 6px; border-radius: 8px; background: var(--panel2); border: 1px solid var(--line); color: var(--muted); }
+
+    /* Sahne değiştirici */
+    .scenes { display: flex; gap: 10px; margin-top: 18px; flex-wrap: wrap; }
+    .scenes a { flex: 1; min-width: 220px; text-decoration: none; padding: 12px 14px; border-radius: 12px; background: var(--panel); border: 1px solid var(--line); display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 14px; }
+    .scenes a small { display: block; color: var(--muted); font-weight: 500; font-size: 12px; }
+    .scenes a.on { border-color: var(--teal); box-shadow: inset 0 0 0 1px var(--teal); }
+    .scenes a .k { font: 700 11px "JetBrains Mono"; color: var(--muted); border: 1px solid var(--line); border-radius: 5px; padding: 1px 6px; margin-left: auto; }
+
+    /* Örnek bölüm: özellikler, sahne sahne */
+    .sec { padding: 80px 0; }
+    .eyebrow { font: 700 12px "JetBrains Mono"; letter-spacing: 1.5px; color: var(--teal); text-transform: uppercase; }
+    h2 { font-family: "Bricolage Grotesque"; font-weight: 800; font-size: clamp(32px, 4.4vw, 52px); line-height: 1.02; letter-spacing: -1.4px; margin: 10px 0 30px; max-width: 700px; }
+    .tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+    @media (max-width: 860px) { .tiles { grid-template-columns: 1fr; } }
+    .tile { position: relative; border-radius: 16px; background: var(--panel); border: 1px solid var(--line); padding: 22px; overflow: hidden; min-height: 280px; display: flex; flex-direction: column; }
+    .tile .no { font: 700 12px "JetBrains Mono"; color: var(--muted); }
+    .tile h3 { font-family: "Bricolage Grotesque"; font-size: 26px; line-height: 1.05; margin: 8px 0 8px; }
+    .tile p { color: var(--muted); margin: 0; }
+    .tile .art { margin-top: auto; padding-top: 18px; }
+    .tile .art svg { width: 100%; height: 120px; display: block; }
+    .t1 { background: linear-gradient(160deg, rgba(145,70,255,.18), var(--panel) 55%); }
+    .t2 { background: linear-gradient(160deg, rgba(255,59,59,.16), var(--panel) 55%); }
+    .t3 { background: linear-gradient(160deg, rgba(83,252,24,.12), var(--panel) 55%); }
+    .end { text-align: center; color: var(--muted); padding: 30px 20px 60px; font-size: 14px; }
+  </style>
+</head>
+<body>
+  <div class="note">🧪 Bu bir <b>tasarım önizlemesi</b>; şimdiki site değişmedi. Beğenirsen tüm siteyi bu tarzda yaparız. · <a href="/">Şimdiki siteye dön</a></div>
+
+  <header class="bar">
+    <div class="wrap">
+      <a class="brand" href="/"><img src="/media/icon.png" alt="" />PenguLive</a>
+      <span class="rec mono"><i></i>CANLI · <span id="clock">00:00:00</span></span>
+      <nav><a href="#ozellikler">Özellikler</a><a href="/rehber/">Rehber</a><a href="/#yayincilar">Yayıncılar</a><a href="/#sss">SSS</a></nav>
+      <a class="btn go" href="/#indir">Ücretsiz indir</a>
+    </div>
+  </header>
+
+  <main>
+    <section class="stage">
+      <div class="wrap">
+        <div class="studio">
+          <div class="scene">
+            <div class="tag mono">SAHNE · <b>Ana ekran</b></div>
+            <div class="src" data-src="Metin · Başlık">
+              <h1><span class="tw">Twitch</span> ve <span class="kk">Kick</span> sohbetin, <span class="hl">tek ekranda.</span></h1>
+            </div>
+            <p class="lead src" data-src="Metin · Açıklama">İki sohbeti aynı anda oku, tek dokunuşla modla, telefondan yayın aç. Yayıncılar ve modlar için, bir modun elinden çıktı.</p>
+            <div class="cta">
+              <a class="btn go" href="/#indir">⬇ Ücretsiz indir</a>
+              <a class="btn" href="/izle/">💬 Tarayıcıda dene</a>
+            </div>
+            <div class="facts"><span>Şifren bize gelmez</span><span>Reklam yok</span><span>Hesap açmak gerekmez</span></div>
+            <div class="mascot">
+              <div class="bubble" id="bubble">Selam! Ben Pengu. Sohbeti ben toplarım, sen yayınına bak 🐧</div>
+              <svg viewBox="0 0 300 260" aria-hidden="true">
+                <!-- masa -->
+                <rect x="0" y="214" width="300" height="46" rx="8" fill="#5a3b28"/><rect x="0" y="214" width="300" height="10" fill="#6d4a33"/>
+                <!-- gövde -->
+                <ellipse cx="150" cy="168" rx="78" ry="70" fill="#1c2633"/>
+                <ellipse cx="150" cy="180" rx="52" ry="56" fill="#f4f1ea"/>
+                <!-- sol kanat -->
+                <path d="M78 150 C 58 170, 58 200, 82 214 L 92 170 Z" fill="#1c2633"/>
+                <!-- kafa -->
+                <circle cx="150" cy="96" r="58" fill="#1c2633"/>
+                <ellipse cx="150" cy="108" rx="42" ry="36" fill="#f4f1ea"/>
+                <g class="blink"><circle cx="134" cy="104" r="8" fill="#12202a"/><circle cx="166" cy="104" r="8" fill="#12202a"/><circle cx="136" cy="101" r="2.6" fill="#fff"/><circle cx="168" cy="101" r="2.6" fill="#fff"/></g>
+                <path d="M142 118 L158 118 L150 129 Z" fill="#ff9f1c"/>
+                <circle cx="120" cy="122" r="7" fill="#ffb3c1" opacity=".7"/><circle cx="180" cy="122" r="7" fill="#ffb3c1" opacity=".7"/>
+                <!-- kulaklık -->
+                <path d="M92 96 C 92 40, 208 40, 208 96" fill="none" stroke="#19c3b8" stroke-width="10" stroke-linecap="round"/>
+                <rect x="80" y="86" width="22" height="34" rx="9" fill="#19c3b8"/><rect x="198" y="86" width="22" height="34" rx="9" fill="#19c3b8"/>
+                <path d="M92 118 C 96 140, 112 146, 128 140" fill="none" stroke="#19c3b8" stroke-width="5" stroke-linecap="round"/><circle cx="130" cy="139" r="5" fill="#0e8f8a"/>
+                <!-- sağ kanat: el sallıyor -->
+                <g class="wave"><path d="M214 158 C 246 140, 262 108, 254 86 C 240 94, 218 122, 200 150 Z" fill="#1c2633"/></g>
+                <!-- ayaklar -->
+                <ellipse cx="128" cy="218" rx="16" ry="7" fill="#ff9f1c"/><ellipse cx="172" cy="218" rx="16" ry="7" fill="#ff9f1c"/>
+                <!-- telefon -->
+                <rect x="34" y="176" width="40" height="64" rx="7" fill="#0b0f14" stroke="#2a3646" stroke-width="2"/><rect x="40" y="186" width="28" height="6" rx="2" fill="#9146ff"/><rect x="40" y="196" width="22" height="5" rx="2" fill="#53fc18"/><rect x="40" y="205" width="26" height="5" rx="2" fill="#9146ff"/>
+                <!-- kupa -->
+                <rect x="232" y="186" width="34" height="30" rx="6" fill="#19c3b8"/><path d="M266 192 C 280 192, 280 210, 266 210" fill="none" stroke="#19c3b8" stroke-width="5"/>
+              </svg>
+            </div>
+          </div>
+
+          <aside class="chat">
+            <div class="hd"><span class="pl"><i style="background:var(--tw)"></i><i style="background:var(--kk)"></i></span>Birleşik sohbet<small class="mono" id="vw">👀 1.248</small></div>
+            <div class="feed" id="feed"></div>
+            <div class="mod"><span>⏱ Timeout</span><span>⛔ Ban</span><span>🗑 Sil</span></div>
+            <div class="in">Bir mesaj gönder…</div>
+          </aside>
+        </div>
+
+        <div class="scenes" id="ozellikler">
+          <a class="on" href="#ozellikler"><span>💬</span><span>İki sohbet, tek ekran<small>Twitch + Kick birlikte akar</small></span><span class="k">F1</span></a>
+          <a href="#ozellikler"><span>⛔</span><span>Tek dokunuşla mod<small>İsme dokun, iki platformda birden</small></span><span class="k">F2</span></a>
+          <a href="#ozellikler"><span>📱</span><span>Telefondan yayın<small>Bilgisayar şart değil</small></span><span class="k">F3</span></a>
+        </div>
+      </div>
+    </section>
+
+    <section class="sec">
+      <div class="wrap">
+        <div class="eyebrow">// özellikler</div>
+        <h2>Yayında ihtiyacın olan her şey, tek uygulamada.</h2>
+        <div class="tiles">
+          <div class="tile t1"><span class="no mono">01</span><h3>İki sohbet, tek ekran</h3><p>Alt alta, sekmeli ya da telefonu çevirince yan yana. Rozetler ve emote'lar olduğu gibi.</p>
+            <div class="art"><svg viewBox="0 0 300 120"><rect x="0" y="0" width="145" height="120" rx="10" fill="#1d1530"/><rect x="155" y="0" width="145" height="120" rx="10" fill="#132012"/><g fill="#9146ff"><rect x="12" y="14" width="80" height="8" rx="4"/><rect x="12" y="34" width="110" height="8" rx="4" opacity=".6"/><rect x="12" y="54" width="60" height="8" rx="4"/><rect x="12" y="74" width="96" height="8" rx="4" opacity=".6"/><rect x="12" y="94" width="70" height="8" rx="4"/></g><g fill="#53fc18"><rect x="167" y="14" width="96" height="8" rx="4"/><rect x="167" y="34" width="60" height="8" rx="4" opacity=".6"/><rect x="167" y="54" width="110" height="8" rx="4"/><rect x="167" y="74" width="74" height="8" rx="4" opacity=".6"/><rect x="167" y="94" width="88" height="8" rx="4"/></g></svg></div></div>
+          <div class="tile t2"><span class="no mono">02</span><h3>İsme dokun, gerisi tek tuş</h3><p>Timeout, ban ya da mesaj silme Twitch ve Kick'e aynı anda. Sicil ve mod log da yanında.</p>
+            <div class="art"><svg viewBox="0 0 300 120"><rect x="0" y="10" width="300" height="40" rx="10" fill="#2a1416"/><text x="16" y="36" fill="#ffb0b0" font-family="JetBrains Mono" font-size="14" font-weight="700">spam_bot123: BEDAVA TAKİPÇİ!!!</text><line x1="12" y1="31" x2="270" y2="31" stroke="#ff3b3b" stroke-width="2"/><rect x="0" y="64" width="92" height="44" rx="10" fill="#ff3b3b"/><text x="46" y="91" fill="#fff" font-family="Inter" font-size="15" font-weight="800" text-anchor="middle">⛔ Ban</text><rect x="104" y="64" width="92" height="44" rx="10" fill="#1d2733"/><text x="150" y="91" fill="#eef3f7" font-family="Inter" font-size="15" font-weight="700" text-anchor="middle">⏱ 10 dk</text><rect x="208" y="64" width="92" height="44" rx="10" fill="#1d2733"/><text x="254" y="91" fill="#eef3f7" font-family="Inter" font-size="15" font-weight="700" text-anchor="middle">🗑 Sil</text></svg></div></div>
+          <div class="tile t3"><span class="no mono">03</span><h3>Telefondan canlı yayın</h3><p>Kamerayla doğrudan yayın aç; sohbet ekranda, mikrofon göstergesi yanında.</p>
+            <div class="art"><svg viewBox="0 0 300 120"><rect x="96" y="0" width="108" height="120" rx="16" fill="#0b0f14" stroke="#2a3646" stroke-width="3"/><circle cx="150" cy="52" r="22" fill="#1c2633"/><ellipse cx="150" cy="58" rx="14" ry="12" fill="#f4f1ea"/><rect x="112" y="92" width="76" height="18" rx="9" fill="#ff3b3b"/><text x="150" y="105" fill="#fff" font-family="Inter" font-size="11" font-weight="800" text-anchor="middle">● CANLI</text></svg></div></div>
+        </div>
+      </div>
+    </section>
+    <p class="end">Önizleme burada bitiyor. Beğendiysen tüm sayfaları (Rehber, İletişim, Öneriler…) bu tarzda yeniden yaparız.</p>
+  </main>
+
+  <script>
+  (function () {
+    // Saat (yayın süresi gibi)
+    var t0 = Date.now() - 42 * 60 * 1000 - 13000, ck = document.getElementById('clock');
+    setInterval(function () { var s = Math.floor((Date.now() - t0) / 1000), p = function (n) { return (n < 10 ? '0' : '') + n; }; ck.textContent = p(Math.floor(s / 3600)) + ':' + p(Math.floor(s / 60) % 60) + ':' + p(s % 60); }, 1000);
+    // Örnek sohbet akışı
+    var feed = document.getElementById('feed'), vw = document.getElementById('vw'), v = 1248;
+    var N = [['kahvesever', '#ff9f1c'], ['baklava42', '#19c3b8'], ['gececi_kus', '#a78bfa'], ['kral_cay', '#60a5fa'], ['mor_bulut', '#f472b6'], ['turbo_kedi', '#fbbf24'], ['yesil_isik', '#4ade80'], ['pixel_pengu', '#38bdf8']];
+    var T = ['selam herkese 👋', 'GG', 'bu oyun efsane', 'ilk defa izliyorum, selam', 'hahaha', 'müzik ne?', 'KEKW', 'yayın çok temiz bugün', 'Kick\'ten selamlar 💚', 'Twitch ailesi burada 💜', 'mod nerde mod 😅', 'oha', 'abone oldum!'];
+    var i = 0;
+    function add(html, cls) { var d = document.createElement('div'); d.className = 'm' + (cls ? ' ' + cls : ''); d.innerHTML = html; feed.appendChild(d); while (feed.children.length > 24) feed.removeChild(feed.firstChild); return d; }
+    function msg() {
+      i++;
+      if (i % 9 === 0) {
+        var bad = add('<span class="p t">T</span><b style="color:#ff6b6b">spam_bot123</b>BEDAVA TAKİPÇİ!!! link.xyz');
+        setTimeout(function () { bad.classList.add('gone'); add('⛔ spam_bot123 banlandı · Twitch + Kick', 'sys'); }, 900);
+        return;
+      }
+      var n = N[Math.floor(Math.random() * N.length)], k = Math.random() < .5;
+      add('<span class="p ' + (k ? 'k">K' : 't">T') + '</span><b style="color:' + n[1] + '">' + n[0] + '</b>' + T[Math.floor(Math.random() * T.length)]);
+      v += Math.round(Math.random() * 6 - 2); vw.textContent = '👀 ' + v.toLocaleString('tr-TR');
+    }
+    for (var j = 0; j < 10; j++) msg();
+    var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (!reduce) setInterval(msg, 1300);
+    // Maskot konuşma balonu
+    var B = ['Selam! Ben Pengu. Sohbeti ben toplarım, sen yayınına bak 🐧', 'Spam mı geldi? İsme dokun, iki platformdan birden at ⛔', 'Bilgisayar yok mu? Telefondan yayın aç 📱', 'Şifren bana hiç gelmez, söz 🔒'], bi = 0, bb = document.getElementById('bubble');
+    if (!reduce) setInterval(function () { bi = (bi + 1) % B.length; bb.style.animation = 'none'; bb.offsetHeight; bb.style.animation = ''; bb.textContent = B[bi]; }, 5200);
+    // Sahne değiştirici
+    document.getElementById('ozellikler').onclick = function (e) { var a = e.target.closest('a'); if (!a) return; e.preventDefault(); [].forEach.call(this.children, function (x) { x.classList.toggle('on', x === a); }); };
+  })();
+  </script>
+</body>
+</html>
