@@ -340,3 +340,13 @@ CREATE TABLE IF NOT EXISTS game_scores (
   skor INTEGER NOT NULL,
   at TEXT NOT NULL
 );
+
+-- SSS: "Uygulama ne kadar internet harcar?" (bir kez eklenir; panelden silinirse geri gelmez)
+INSERT INTO site_faq (sira, soru, cevap, soru_en, cevap_en)
+  SELECT (SELECT COALESCE(MAX(sira), 0) + 1 FROM site_faq), 'Uygulama ne kadar internet harcar?', 'Sohbet takibi ve modlama çok az harcar: saatte yaklaşık 10–50 MB (çok hızlı, bol emote''lu sohbette 100 MB''a kadar). Günde 3 saat kullanırsan ayda 2–4 GB eder.
+Telefondan canlı yayın daha çok harcar: 480p saatte yaklaşık 0,7 GB, 720p 1,4 GB, 1080p 2,8 GB. Twitch ve Kick''e aynı anda yayında bu iki katına çıkar; Restream ile yayın yaparsan tek platform kadar harcar.
+Mobil veriyle yayın yapacaksan Düşük (480p) kaliteyi seç; uzun yayınlar için Wi-Fi kullan. (Değerler tahminidir; telefonunun ayarlarındaki veri kullanımı bölümünden PenguLive''ın gerçek kullanımını görebilirsin.)', 'How much mobile data does the app use?', 'Following chat and moderating uses very little: about 10–50 MB per hour (up to 100 MB in very fast, emote-heavy chats). Using it 3 hours a day adds up to about 2–4 GB per month.
+Going live from your phone uses more: about 0.7 GB per hour at 480p, 1.4 GB at 720p and 2.8 GB at 1080p. Streaming to Twitch and Kick at the same time doubles this; with Restream it uses as much as one platform.
+If you stream on mobile data, pick Low (480p); use Wi-Fi for long streams. (These are estimates; your phone''s data usage settings show PenguLive''s real usage.)'
+  WHERE NOT EXISTS (SELECT 1 FROM site_kv WHERE k = 'faq_internet');
+INSERT OR IGNORE INTO site_kv (k, v) VALUES ('faq_internet', '1');
