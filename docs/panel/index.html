@@ -12,7 +12,27 @@
     :root { --bg: #071c1b; --card: rgba(255,255,255,.05); --line: rgba(255,255,255,.12); --text: #f2fbfa; --muted: #9fc2bf; --accent: #19c3b8; --red: #ef4444; --twitch: #9146ff; --kick: #53fc18; }
     * { box-sizing: border-box; }
     body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.5 Inter, system-ui, sans-serif; }
-    .wrap { max-width: 900px; margin: 0 auto; padding: 20px 16px 60px; }
+    .wrap { max-width: 1180px; margin: 0 auto; padding: 20px 16px 60px; }
+    #login { max-width: 520px; margin: 0 auto; }
+    /* Sol menü */
+    #app:not(.hidden) { display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 20px; align-items: start; }
+    #side { position: sticky; top: 16px; display: flex; flex-direction: column; gap: 4px; padding: 10px; border-radius: 18px; border: 1px solid var(--line); background: var(--card); }
+    #side button { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; padding: 11px 12px; border: 0; border-radius: 12px; background: transparent; font-weight: 700; }
+    #side button:hover { background: rgba(255,255,255,.06); }
+    #side button.on { background: var(--accent); color: #032b28; }
+    #side button .ic { width: 22px; text-align: center; flex: none; }
+    #side button .n { margin-left: auto; background: var(--red); color: #fff; font-size: 12px; font-weight: 800; padding: 1px 8px; border-radius: 99px; }
+    #side .sep { height: 1px; background: var(--line); margin: 6px 4px; }
+    #mainCol > .box[data-cat] { display: none; }
+    #mainCol > .box[data-cat].cat-on:not(.hidden) { display: block; }
+    @media (max-width: 760px) {
+      #app:not(.hidden) { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+      #side { position: static; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; padding: 8px; border-radius: 14px; }
+      #side button { padding: 10px; font-size: 14px; gap: 8px; }
+      #side .sep { display: none; }
+    }
+    :root[data-theme=light] #side button:hover { background: rgba(7,40,38,.06); }
+    :root[data-theme=light] #side button.on { color: #fff; }
     header { display: flex; align-items: center; gap: 10px; margin-bottom: 20px; }
     header img { width: 40px; height: 40px; border-radius: 11px; }
     header h1 { font-size: 20px; margin: 0; flex: 1; }
@@ -170,8 +190,10 @@
     </div>
 
     <div id="app" class="hidden">
+      <nav id="side" aria-label="Panel bölümleri"></nav>
+      <div id="mainCol">
       <!-- İstatistikler -->
-      <div class="box">
+      <div data-cat="genel" class="box">
         <div class="row" style="justify-content:space-between;margin-bottom:12px">
           <h2 style="margin:0">📊 Site istatistikleri</h2>
           <div class="row" id="stRange"><button data-d="1">Bugün</button><button data-d="7" class="pri">7 gün</button><button data-d="30">30 gün</button><button data-d="90">90 gün</button></div>
@@ -191,7 +213,7 @@
       </div>
 
       <!-- Gelen mesajlar -->
-      <div class="box">
+      <div data-cat="mesaj" class="box">
         <div class="row" style="justify-content:space-between;margin-bottom:12px">
           <h2 style="margin:0">✉️ Siteden gelen mesajlar<span class="badge hidden" id="unread"></span></h2>
           <button id="msgAll">Hepsini okundu yap</button>
@@ -201,7 +223,7 @@
       </div>
 
       <!-- Yayıncı iş birliği -->
-      <div class="box" id="colBox">
+      <div data-cat="isbirligi" class="box" id="colBox">
         <div class="row" style="justify-content:space-between;margin-bottom:10px">
           <h2 style="margin:0">🤝 Yayıncı iş birliği<span class="badge hidden" id="colNew"></span></h2>
           <small style="color:var(--muted)" id="colDay"></small>
@@ -251,7 +273,7 @@
       </div>
 
       <!-- Mağaza durumu -->
-      <div class="box">
+      <div data-cat="ayar" class="box">
         <h2>🏪 Mağaza durumu</h2>
         <p style="color:var(--muted);margin:0 0 12px;font-size:14px"><b>Sitede göster</b>: İndir bölümünde o kart görünsün mü. <b>Mağazada yayında</b>: uygulama mağazada herkese açılınca işaretle; kart "İndir" tuşuna döner, QR kod da mağazaya yönlendirir.</p>
         <div class="cards4">
@@ -263,7 +285,7 @@
       </div>
 
       <!-- Yenilikler -->
-      <div class="box">
+      <div data-cat="icerik" class="box">
         <div class="row" style="justify-content:space-between;margin-bottom:12px">
           <h2 style="margin:0">🆕 Yenilikler</h2>
           <div class="row"><a class="lnk" href="/yenilikler/" target="_blank">Sayfayı gör ↗</a><button class="pri" id="nAdd">＋ Yenilik yaz</button></div>
@@ -283,7 +305,7 @@
       </div>
 
       <!-- Sık sorulanlar -->
-      <div class="box">
+      <div data-cat="icerik" class="box">
         <div class="row" style="justify-content:space-between;margin-bottom:12px">
           <h2 style="margin:0">❓ Sık sorulanlar</h2>
           <button class="pri" id="fAdd">＋ Soru ekle</button>
@@ -303,7 +325,7 @@
       </div>
 
       <!-- 💡 Öneriler -->
-      <div class="box" id="ideaBox">
+      <div data-cat="oneri" class="box" id="ideaBox">
         <div class="row" style="justify-content:space-between;margin-bottom:6px"><h2 style="margin:0">💡 Öneriler<span class="badge hidden" id="ideaNew"></span></h2><a class="lnk" href="/oneriler/" target="_blank">Sayfayı gör ↗</a></div>
         <p class="hint">Ziyaretçilerin önerileri önce burada bekler; <b>✅ Yayınla</b> deyince sitede herkese görünür ve oylanır. İstersen kısa bir cevap yaz, önerinin altında "PenguLive:" diye çıkar.</p>
         <div id="ideas"></div>
@@ -311,7 +333,7 @@
       </div>
 
       <!-- Tanıtım videosu -->
-      <div class="box">
+      <div data-cat="icerik" class="box">
         <h2>🎬 Tanıtım videosu</h2>
         <p style="color:var(--muted);margin:0 0 10px;font-size:14px">Video dosyası yükle (bilgisayardan dosya, telefondan galeri) <b>ya da</b> YouTube linki yapıştır. Sitede "PenguLive'ı izle" bölümü ve üstte "▶ Videoyu izle" tuşu çıkar.</p>
         <div class="row" style="margin-bottom:10px"><button class="pri" id="vPick">📁 Video dosyası yükle</button><small style="color:var(--muted)">mp4 / mov · en fazla 200 MB</small></div>
@@ -323,7 +345,7 @@
       </div>
 
       <!-- Bakım modu -->
-      <div class="box">
+      <div data-cat="ayar" class="box">
         <h2>🛠️ Bakım modu</h2>
         <div class="switch" id="mSwitch">
           <b id="mState">Site açık</b>
@@ -337,7 +359,7 @@
       </div>
 
       <!-- Ana sayfa görselleri -->
-      <div class="box">
+      <div data-cat="icerik" class="box">
         <h2>🖼️ Ana sayfa görselleri</h2>
         <p style="color:var(--muted);margin:0 0 12px;font-size:14px">Telefon ekran görüntüsü yükle; otomatik küçültülür. "Varsayılan" sitenin kendi görseline döner.</p>
         <div class="img-grid" id="imgs"></div>
@@ -346,7 +368,7 @@
       </div>
 
       <!-- Yayıncı vitrini -->
-      <div class="box">
+      <div data-cat="yayinci" class="box">
         <div class="row" style="justify-content:space-between;margin-bottom:12px">
           <h2 style="margin:0">🎙️ Yayıncı vitrini</h2>
           <div class="row">
@@ -359,7 +381,7 @@
       </div>
 
       <!-- Ekle / düzenle -->
-      <div class="box hidden" id="editor">
+      <div data-cat="yayinci" class="box hidden" id="editor">
         <h2 id="edTitle">Yayıncı ekle</h2>
         <div class="grid2">
           <div><label for="fAd">Görünen ad *</label><input id="fAd" maxlength="40" placeholder="feyzask" /></div>
@@ -387,7 +409,8 @@
         <div class="msg" id="edMsg"></div>
       </div>
 
-      <p style="color:var(--muted);font-size:13px;text-align:center">Değişiklikler sitede hemen görünür · <a href="/" style="color:var(--accent)">Siteye git</a></p>
+      </div>
+      <p style="color:var(--muted);font-size:13px;text-align:center;grid-column:1/-1">Değişiklikler sitede hemen görünür · <a href="/" style="color:var(--accent)">Siteye git</a></p>
     </div>
   </div>
 
@@ -423,6 +446,33 @@
       try { sessionStorage.removeItem('penguPanelPw'); if (forget) localStorage.removeItem('penguAdminDevice'); } catch (e) {}
       location.reload();
     };
+    // ---- Sol menü: bölümler kategori kategori ----
+    var CATS = [
+      ['genel', '📊', 'Genel bakış'], ['mesaj', '✉️', 'Mesajlar', 'unread'], ['isbirligi', '🤝', 'İş birliği', 'colNew'], ['oneri', '💡', 'Öneriler', 'ideaNew'], null,
+      ['yayinci', '🎙️', 'Yayıncı vitrini'], ['icerik', '📝', 'Site içeriği'], ['ayar', '⚙️', 'Site ayarları']
+    ];
+    var curCat = 'genel';
+    try { curCat = localStorage.getItem('plPanelCat') || 'genel'; } catch (e) {}
+    $('side').innerHTML = CATS.map(function (c) { return c ? '<button type="button" data-c="' + c[0] + '"><span class="ic">' + c[1] + '</span>' + c[2] + '<span class="n hidden" data-b="' + (c[3] || '') + '"></span></button>' : '<div class="sep"></div>'; }).join('');
+    function showCat(c, top) {
+      if (!CATS.some(function (x) { return x && x[0] === c; })) c = 'genel';
+      curCat = c; try { localStorage.setItem('plPanelCat', c); } catch (e) {}
+      [].forEach.call(document.querySelectorAll('#mainCol > .box[data-cat]'), function (b) { b.classList.toggle('cat-on', b.dataset.cat === c); });
+      [].forEach.call($('side').querySelectorAll('button'), function (b) { b.classList.toggle('on', b.dataset.c === c); });
+      if (top) window.scrollTo(0, 0);
+    }
+    window.showCat = showCat;
+    $('side').onclick = function (e) { var b = e.target.closest('button'); if (b) showCat(b.dataset.c, true); };
+    // Bölümlerdeki sayı rozetleri (okunmamış mesaj, yeni başvuru, yeni öneri) menüde de görünsün
+    function syncBadges() {
+      [].forEach.call($('side').querySelectorAll('.n[data-b]'), function (n) {
+        var src = n.dataset.b && $(n.dataset.b); if (!src) return;
+        var m = (src.textContent.match(/\d+/g) || []).reduce(function (a, b) { return a + Number(b); }, 0);
+        n.textContent = m; n.classList.toggle('hidden', src.classList.contains('hidden') || !m);
+      });
+    }
+    ['unread', 'colNew', 'ideaNew'].forEach(function (id) { if ($(id) && window.MutationObserver) new MutationObserver(syncBadges).observe($(id), { childList: true, characterData: true, subtree: true, attributes: true }); });
+    showCat(curCat);
     if (PW) login();
     // Açık / koyu tema (ana sayfayla aynı ayar)
     (function () {
@@ -993,7 +1043,7 @@
       $('fNote').textContent = edit.foto ? 'Elle yüklenmiş fotoğraf kullanılıyor.' : 'Fotoğraf yüklemezsen Twitch (yoksa Kick) profil fotoğrafı otomatik kullanılır.';
       say($('edMsg'), '');
       $('editor').classList.remove('hidden');
-      $('editor').scrollIntoView({ behavior: 'smooth' });
+      showCat('yayinci'); $('editor').scrollIntoView({ behavior: 'smooth' });
     }
     $('addBtn').onclick = function () { openEditor(null); };
     $('cancelBtn').onclick = function () { $('editor').classList.add('hidden'); };
