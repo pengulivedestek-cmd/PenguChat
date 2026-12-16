@@ -468,6 +468,23 @@
       :root[data-theme="light"] .secnav { background: rgba(244,249,248,.9); }
     }
     :root[data-theme="light"] .secnav a.on { color: #fff; }
+    /* Tasarım: bölüm bantları, renkli kart simgeleri, ışık efekti, ilerleme çizgisi, başa dön */
+    section.band { background: linear-gradient(180deg, transparent 0, rgba(25,195,184,.055) 90px, rgba(25,195,184,.055) calc(100% - 90px), transparent 100%); }
+    section.band::before { content: ""; position: absolute; left: 50%; top: 0; width: min(560px, 70%); height: 1px; transform: translateX(-50%); background: linear-gradient(90deg, transparent, rgba(25,195,184,.55), transparent); }
+    .card .ic { background: color-mix(in srgb, var(--c, #19c3b8) 16%, transparent); color: var(--c, var(--accent)); }
+    .card:hover { border-color: color-mix(in srgb, var(--c, #19c3b8) 55%, transparent); }
+    .card, .go, .gd, .step4, .dl { --mx: 50%; --my: 50%; }
+    .card::after, .go::after, .gd::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0; transition: opacity .25s; background: radial-gradient(260px circle at var(--mx) var(--my), rgba(25,195,184,.13), transparent 60%); }
+    .card, .gd { position: relative; }
+    .card:hover::after, .go:hover::after, .gd:hover::after { opacity: 1; }
+    .go { transition: transform .15s ease, border-color .15s ease; } .go:hover { transform: translateY(-3px); border-color: rgba(25,195,184,.45); }
+    .sprog { position: fixed; left: 0; top: 0; height: 3px; width: 0; z-index: 60; background: linear-gradient(90deg, var(--twitch, #9146ff), var(--accent), var(--kick, #53fc18)); pointer-events: none; }
+    .totop { position: fixed; right: 16px; bottom: 18px; z-index: 44; width: 46px; height: 46px; border-radius: 14px; display: grid; place-items: center; font-size: 22px; font-weight: 800; text-decoration: none; color: #032b28; background: var(--accent); box-shadow: 0 10px 24px rgba(0,0,0,.35); opacity: 0; transform: translateY(14px); pointer-events: none; transition: .25s; }
+    .totop.show { opacity: 1; transform: none; pointer-events: auto; }
+    @media (min-width: 1300px) { .totop { display: none; } }
+    body.in-maint .totop, body.in-maint .sprog { display: none; }
+    :root[data-theme="light"] section.band { background: linear-gradient(180deg, transparent 0, rgba(14,159,150,.07) 90px, rgba(14,159,150,.07) calc(100% - 90px), transparent 100%); }
+    @media (prefers-reduced-motion: reduce) { .card::after, .go::after, .gd::after { display: none; } .totop { transition: none; } }
     .reveal { opacity: 0; transform: translateY(24px); transition: opacity .7s ease, transform .7s ease; }
     .reveal.in { opacity: 1; transform: none; }
     @media (prefers-reduced-motion: reduce) { .reveal { opacity: 1; transform: none; transition: none; } html { scroll-behavior: auto; } }
@@ -491,6 +508,8 @@
     <symbol id="i-palette" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22a10 10 0 1 1 10-10c0 2.8-2.2 4-4 4h-2a2 2 0 0 0-1.5 3.3A1.6 1.6 0 0 1 12 22z"/><circle cx="7.5" cy="10.5" r="1"/><circle cx="12" cy="7" r="1"/><circle cx="16.5" cy="10.5" r="1"/></symbol>
   </svg>
 
+  <div class="sprog" id="sprog" aria-hidden="true"></div>
+  <a class="totop" id="totop" href="#top" aria-label="Başa dön">↑</a>
   <nav class="secnav" id="secnav" aria-label="Sayfa bölümleri">
     <a href="#top" data-s="top"><span class="i">🏠</span><span class="t">Başa dön</span></a>
     <a href="#ozellikler" data-s="ozellikler"><span class="i">✨</span><span class="t">Özellikler</span></a>
@@ -693,17 +712,17 @@
       </div>
 
       <div class="grid">
-        <div class="card reveal"><div class="ic"><svg><use href="#i-bell" /></svg></div><h4>Etkinlikler</h4><p>Abone, bit, Kicks ve bağışlar tek bir şeritte.</p></div>
-        <div class="card reveal"><div class="ic"><svg><use href="#i-tag" /></svg></div><h4>Başlık ve kategori</h4><p>Yayın başlığını ve kategorisini uygulamadan değiştir.</p></div>
-        <div class="card reveal"><div class="ic"><svg><use href="#i-history" /></svg></div><h4>Mod log</h4><p>Yapılan her işlem kayıtlı; yetkili modlar görebilir.</p></div>
-        <div class="card reveal"><div class="ic"><svg><use href="#i-shield" /></svg></div><h4>Sadece modlara</h4><p>Mod araçları sadece mod hesaplarında görünür.</p></div>
-        <div class="card reveal"><div class="ic"><svg><use href="#i-lock" /></svg></div><h4>Güvenli giriş</h4><p>Girişi Twitch ve Kick'in kendi sayfasında yaparsın.</p></div>
-        <div class="card reveal"><div class="ic"><svg><use href="#i-palette" /></svg></div><h4>Senin rengin</h4><p>Uygulamanın rengini zevkine göre seç.</p></div>
+        <div class="card reveal" style="--c:#a78bfa"><div class="ic"><svg><use href="#i-bell" /></svg></div><h4>Etkinlikler</h4><p>Abone, bit, Kicks ve bağışlar tek bir şeritte.</p></div>
+        <div class="card reveal" style="--c:#fb923c"><div class="ic"><svg><use href="#i-tag" /></svg></div><h4>Başlık ve kategori</h4><p>Yayın başlığını ve kategorisini uygulamadan değiştir.</p></div>
+        <div class="card reveal" style="--c:#19c3b8"><div class="ic"><svg><use href="#i-history" /></svg></div><h4>Mod log</h4><p>Yapılan her işlem kayıtlı; yetkili modlar görebilir.</p></div>
+        <div class="card reveal" style="--c:#f87171"><div class="ic"><svg><use href="#i-shield" /></svg></div><h4>Sadece modlara</h4><p>Mod araçları sadece mod hesaplarında görünür.</p></div>
+        <div class="card reveal" style="--c:#60a5fa"><div class="ic"><svg><use href="#i-lock" /></svg></div><h4>Güvenli giriş</h4><p>Girişi Twitch ve Kick'in kendi sayfasında yaparsın.</p></div>
+        <div class="card reveal" style="--c:#f472b6"><div class="ic"><svg><use href="#i-palette" /></svg></div><h4>Senin rengin</h4><p>Uygulamanın rengini zevkine göre seç.</p></div>
       </div>
     </div>
   </section>
 
-  <section id="basla">
+  <section id="basla" class="band">
     <div class="wrap">
       <div class="center reveal">
         <div class="kicker">Üç adımda hazır</div>
@@ -784,7 +803,7 @@
     </div>
   </section>
 
-  <section id="yol">
+  <section id="yol" class="band">
     <div class="wrap">
       <div class="reveal">
         <div class="kicker">Daha yolun başındayız</div>
@@ -842,7 +861,7 @@
     </div>
   </section>
 
-  <section id="gundem">
+  <section id="gundem" class="band">
     <div class="wrap">
       <div class="center reveal">
         <div class="kicker">PenguLive'da neler oluyor?</div>
@@ -1257,6 +1276,21 @@
         ib.innerHTML = top.length ? top.map(function (x) { return '<div class="idl"><span class="v">👍 ' + x.oy + '</span><div>' + (x.durum === 'yapiliyor' ? '<span class="tg">🔨 Yapılıyor</span>' : '') + E(x.metin) + '</div></div>'; }).join('')
           : '<p class="muted">Henüz öneri yok. PenguLive\'a ne eklensin? İlk öneriyi sen yaz!</p>';
       }).catch(function () { ib.innerHTML = '<p class="muted">Şu an yüklenemedi.</p>'; });
+    })();
+    // İlerleme çizgisi, başa dön tuşu ve kartlarda fareyi takip eden ışık
+    (function () {
+      var bar = document.getElementById('sprog'), up = document.getElementById('totop');
+      function f() {
+        var h = document.documentElement.scrollHeight - window.innerHeight, y = window.scrollY;
+        if (bar) bar.style.width = (h > 0 ? Math.min(100, y / h * 100) : 0) + '%';
+        if (up) up.classList.toggle('show', y > window.innerHeight * 1.5);
+      }
+      window.addEventListener('scroll', f, { passive: true }); window.addEventListener('resize', f); f();
+      if (up) up.onclick = function (e) { e.preventDefault(); window.scrollTo({ top: 0, behavior: 'smooth' }); };
+      document.addEventListener('pointermove', function (e) {
+        var c = e.target.closest && e.target.closest('.card, .go, .gd'); if (!c) return;
+        var r = c.getBoundingClientRect(); c.style.setProperty('--mx', (e.clientX - r.left) + 'px'); c.style.setProperty('--my', (e.clientY - r.top) + 'px');
+      }, { passive: true });
     })();
   </script>
 </body>
