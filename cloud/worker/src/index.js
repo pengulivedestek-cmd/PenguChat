@@ -1274,17 +1274,18 @@ const OPS = {
   // ---- ✏️ Ana sayfa yazıları ----
   async site_set_texts(db, a, env, ip) {
     await needAdmin(db, env, a, ip);
-    const temiz = (o) => {
+    // Boş yazı = o yazı sitede gizlenir (sadece Türkçe tarafta; İngilizcede boş = eski çeviri)
+    const temiz = (o, bosOlur) => {
       const out = {};
       if (!o || typeof o !== 'object') return out;
       for (const [k, v] of Object.entries(o).slice(0, 400)) {
         if (!/^[a-z0-9]{2,20}-[0-9]{1,3}$/.test(k)) continue;
         const t = str(v, 600).replace(/\r/g, '');
-        if (t.trim()) out[k] = t;
+        if (t.trim()) out[k] = t; else if (bosOlur) out[k] = '';
       }
       return out;
     };
-    const m = { tr: temiz(a.p_tr), en: temiz(a.p_en) };
+    const m = { tr: temiz(a.p_tr, true), en: temiz(a.p_en, false) };
     const j = JSON.stringify(m);
     if (j.length > 60000) throw new Fail('yazılar çok uzun');
     await kvSet(db, 'metinler', j);

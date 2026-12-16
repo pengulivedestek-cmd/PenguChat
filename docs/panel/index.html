@@ -362,7 +362,7 @@
       <!-- ✏️ Ana sayfa yazıları -->
       <div data-cat="icerik" class="box" id="txBox">
         <div class="row" style="justify-content:space-between;margin-bottom:6px"><h2 style="margin:0">✏️ Ana sayfa yazıları</h2><a class="lnk" href="/" target="_blank">Siteyi aç ↗</a></div>
-        <p class="hint">Ana sayfadaki her yazı burada. Değiştir, <b>💾 Kaydet</b>'e bas; birkaç saniye içinde sitede görünür. <b>↺</b> eski haline döndürür.<br>İşaretler: <code>**kalın**</code> · <code>[mor]Twitch[/mor]</code> · <code>[yesil]Kick[/yesil]</code> · yeni satır için Enter. İngilizce kutusunu boş bırakırsan İngilizce sayfada eski çeviri kalır.</p>
+        <p class="hint">Ana sayfadaki her yazı burada. Değiştir, <b>💾 Kaydet</b>'e bas; birkaç saniye içinde sitede görünür. <b>↺</b> eski haline döndürür.<br>İşaretler: <code>**kalın**</code> · <code>[mor]Twitch[/mor]</code> · <code>[yesil]Kick[/yesil]</code> · yeni satır için Enter. Bir yazıyı tamamen silersen sitede <b>gizlenir</b>. İngilizce kutusunu boş bırakırsan İngilizce sayfada eski çeviri kalır.</p>
         <input id="txQ" type="search" placeholder="🔍 Yazı ara…" style="margin-bottom:10px" />
         <div id="txList"><p class="hint">Yükleniyor…</p></div>
         <div class="tx-save"><button class="pri" id="txSave">💾 Kaydet</button><button id="txReset">↺ Hepsini eski haline döndür</button><small id="txInfo" style="color:var(--muted)"></small></div>
@@ -1169,9 +1169,9 @@
       $('txList').innerHTML = secs.map(function (sc) {
         var it = txItems.filter(function (x) { return x.sec === sc; }), n = it.filter(function (x) { return x.k in txM.tr || x.k in txM.en; }).length;
         return '<details class="tx-sec" data-s="' + sc + '"' + (open[sc] ? ' open' : '') + '><summary>' + (TXSEC[sc] || sc) + (n ? ' <span class="cnt">' + n + ' değişti</span>' : '') + '</summary><div class="tx-items">' + it.map(function (x) {
-          var cur = x.k in txM.tr ? txM.tr[x.k] : x.def, ch = x.k in txM.tr || x.k in txM.en, rows = Math.min(8, Math.max(1, Math.ceil(cur.length / 60) + (cur.match(/\n/g) || []).length));
-          return '<div class="tx-it' + (ch ? ' ch' : '') + '" data-k="' + x.k + '"><label><small style="color:var(--muted)">' + x.kind + '</small>' + (ch ? '<button type="button" data-a="geri" title="Eski haline döndür">↺ Eski hali</button>' : '') + '</label>' +
-            '<textarea class="tr" rows="' + rows + '" maxlength="600">' + esc(cur) + '</textarea>' +
+          var cur = x.k in txM.tr ? txM.tr[x.k] : x.def, ch = x.k in txM.tr || x.k in txM.en, gizli = txM.tr[x.k] === '', rows = Math.min(8, Math.max(1, Math.ceil(cur.length / 60) + (cur.match(/\n/g) || []).length));
+          return '<div class="tx-it' + (ch ? ' ch' : '') + '" data-k="' + x.k + '"><label><small style="color:var(--muted)">' + x.kind + (gizli ? ' · 🙈 sitede gizli' : '') + '</small>' + (ch ? '<button type="button" data-a="geri" title="Eski haline döndür">↺ Eski hali</button>' : '') + '</label>' +
+            '<textarea class="tr" rows="' + rows + '" maxlength="600" placeholder="Boş bırakırsan bu yazı sitede gizlenir">' + esc(cur) + '</textarea>' +
             '<details' + (txM.en[x.k] ? ' open' : '') + '><summary>🇬🇧 İngilizcesi (isteğe bağlı)</summary><textarea class="en" rows="' + rows + '" maxlength="600" placeholder="Boş bırakırsan İngilizce sayfada eski çeviri kalır">' + esc(txM.en[x.k] || '') + '</textarea></details></div>';
         }).join('') + '</div></details>';
       }).join('');
@@ -1182,7 +1182,7 @@
       var tr = {}, en = {};
       [].forEach.call($('txList').querySelectorAll('.tx-it'), function (d) {
         var k = d.dataset.k, x = txItems.filter(function (i) { return i.k === k; })[0], v = d.querySelector('.tr').value.trim(), e = d.querySelector('.en').value.trim();
-        if (v && v !== x.def) tr[k] = v; if (e) en[k] = e;
+        if (v !== x.def) tr[k] = v; if (e) en[k] = e;
       });
       return { tr: tr, en: en };
     }

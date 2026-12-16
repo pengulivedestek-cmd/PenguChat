@@ -976,15 +976,19 @@
       function html(t) { return esc(t).replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>').replace(/\[mor\]([\s\S]*?)\[\/mor\]/g, '<span class="tw">$1</span>').replace(/\[yesil\]([\s\S]*?)\[\/yesil\]/g, '<span class="kk">$1</span>').replace(/\n/g, '<br />'); }
       function isIcon(n) { return n.nodeType === 1 && (n.tagName === 'svg' || n.tagName === 'IMG' || ((n.tagName === 'I' || n.tagName === 'SPAN') && !n.textContent.trim())); }
       function set(el, t) {
-        if (el._plOrig === undefined) el._plOrig = el.innerHTML;
+        if (el._plOrig === undefined) { el._plOrig = el.innerHTML; el._plDisp = el.style.display; }
+        el.style.display = t === '' ? 'none' : el._plDisp;
+        if (t === '') return;
         [].slice.call(el.childNodes).forEach(function (n) { if (!isIcon(n)) el.removeChild(n); });
         el.insertAdjacentHTML('beforeend', html(t));
       }
       window.PL_METIN = function (m, save) {
         if (!m) return;
-        var en = window.PL_LANG === 'en' || document.documentElement.lang === 'en', map = (en ? m.en : m.tr) || {};
+        var en = window.PL_LANG === 'en' || document.documentElement.lang === 'en', map = Object.assign({}, (en ? m.en : m.tr) || {});
+        // İngilizcede: Türkçede silinmiş (gizlenmiş) yazı, İngilizcesi yazılmadıysa orada da gizlenir
+        if (en) Object.keys(m.tr || {}).forEach(function (k) { if (m.tr[k] === '' && !(k in map)) map[k] = ''; });
         // Varsayılana dönen yazılar (önceden cihazda saklanmış olsa bile) eski haline gelir
-        [].forEach.call(document.querySelectorAll('[data-t]'), function (el) { if (el._plOrig !== undefined && !(el.dataset.t in map)) { el.innerHTML = el._plOrig; delete el._plOrig; } });
+        [].forEach.call(document.querySelectorAll('[data-t]'), function (el) { if (el._plOrig !== undefined && !(el.dataset.t in map)) { el.innerHTML = el._plOrig; el.style.display = el._plDisp; delete el._plOrig; } });
         Object.keys(map).forEach(function (k) { [].forEach.call(document.querySelectorAll('[data-t="' + k + '"]'), function (el) { set(el, map[k]); }); });
         if (save) try { localStorage.setItem('plMetin', JSON.stringify(m)); } catch (e) {}
       };

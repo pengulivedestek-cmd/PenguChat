@@ -242,7 +242,7 @@ r=await rpc('site_avatar',{p_twitch:'feyzask'}); ok(r.s===200&&typeof r.b==='str
   // ✏️ Ana sayfa yazıları
   ok((await rpc('site_set_texts',{p_password:'',p_tr:{'top-2':'x'}})).s>=400,'yazılar sadece yönetici');
   r=await rpc('site_set_texts',{p_password:PW,p_tr:{'top-2':'Yeni **başlık**','kötü anahtar':'x','top-3':'  '},p_en:{'top-2':'New title'}});
-  ok(r.s===200&&r.b.tr['top-2']==='Yeni **başlık**'&&!r.b.tr['kötü anahtar']&&!('top-3' in r.b.tr)&&r.b.en['top-2']==='New title','yazılar kaydedildi (hatalı anahtar ve boşlar atıldı)');
+  ok(r.s===200&&r.b.tr['top-2']==='Yeni **başlık**'&&!r.b.tr['kötü anahtar']&&r.b.tr['top-3']===''&&r.b.en['top-2']==='New title','yazılar kaydedildi (hatalı anahtar atıldı, boş yazı = gizle)');
   r=await rpc('site_status'); ok(r.b.metinler&&r.b.metinler.tr['top-2']==='Yeni **başlık**','site yeni yazıyı görüyor');
   await rpc('site_set_texts',{p_password:PW,p_tr:{},p_en:{}}); r=await rpc('site_status'); ok(Object.keys(r.b.metinler.tr).length===0,'yazılar varsayılana döndü');
   // 🔔 Çıkınca haber ver
