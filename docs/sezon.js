@@ -33,6 +33,17 @@
       '<path d="M22 64 Q50 78 80 60 M16 102 Q50 118 86 98 M10 138 Q50 150 92 136" fill="none" stroke="#fde68a" stroke-width="2" opacity=".8"/>' +
       '<g class="sz-bulbs">' + b + '</g><path d="M50 2 L54 12 L64 12 L56 18 L59 28 L50 22 L41 28 L44 18 L36 12 L46 12 Z" fill="#facc15"/></svg>';
   }
+  var SNOWMAN = '<svg class="sz-tree-in sz-man" viewBox="0 0 100 160" aria-hidden="true"><ellipse cx="50" cy="128" rx="34" ry="28" fill="#f8fafc"/><ellipse cx="50" cy="82" rx="25" ry="22" fill="#f1f5f9"/><circle cx="50" cy="44" r="19" fill="#f8fafc"/>' +
+    '<rect x="32" y="16" width="36" height="8" rx="2" fill="#111827"/><rect x="38" y="-4" width="24" height="22" rx="3" fill="#111827"/><rect x="38" y="12" width="24" height="4" fill="#dc2626"/>' +
+    '<circle cx="43" cy="40" r="2.6" fill="#111827"/><circle cx="57" cy="40" r="2.6" fill="#111827"/><path d="M50 46 L66 50 L50 51 Z" fill="#f97316"/>' +
+    '<path d="M34 60 Q50 70 66 60 L68 66 Q50 76 32 66 Z" fill="#dc2626"/><rect x="60" y="62" width="8" height="20" rx="3" fill="#dc2626"/>' +
+    '<circle cx="50" cy="78" r="2.6" fill="#111827"/><circle cx="50" cy="90" r="2.6" fill="#111827"/><circle cx="50" cy="118" r="2.8" fill="#111827"/>' +
+    '<path d="M26 80 L6 64 M10 67 L4 70 M10 67 L9 60" stroke="#7c4a2a" stroke-width="3" stroke-linecap="round" fill="none"/><path d="M74 80 L94 66 M90 69 L96 72 M90 69 L92 62" stroke="#7c4a2a" stroke-width="3" stroke-linecap="round" fill="none"/></svg>';
+  function icicles(w) {
+    var p = '', x = 0, i = 0;
+    while (x < w) { var bw = 10 + (i * 7) % 9, h = 8 + (i * 13) % 20; p += 'M' + x + ' 0 L' + (x + bw / 2) + ' ' + h + ' L' + (x + bw) + ' 0 Z '; x += bw + 2 + (i * 5) % 7; i++; }
+    return '<svg viewBox="0 0 ' + w + ' 30" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="szIce" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#bae6fd" stop-opacity=".35"/></linearGradient></defs><rect width="' + w + '" height="3" fill="#fff"/><path d="' + p + '" fill="url(#szIce)"/></svg>';
+  }
   // Tuş / kartların üstüne kar kapağı
   function capSvg() {
     return '<svg viewBox="0 0 100 14" preserveAspectRatio="none" aria-hidden="true"><path d="M0 9 Q3 2 8 4 Q12 0 18 3 Q24 -1 30 3 Q36 0 42 3 Q49 -1 55 3 Q61 0 67 3 Q73 -1 79 3 Q86 0 91 4 Q97 1 100 8 L100 11 Q96 12 94 11 Q92 14 89 11 Q70 12 60 11 Q57 14 54 11 Q35 12 25 11 Q22 14 19 11 Q8 12 0 11 Z" fill="#fff"/></svg>';
@@ -55,7 +66,13 @@
       'body.in-maint .sz-pill,body.in-maint .sz-tree-f{display:none}' +
       // kar kapakları
       '.sz-cap{position:relative}.sz-snow{position:absolute;left:-4px;right:-4px;top:-11px;height:18px;pointer-events:none;z-index:3;filter:drop-shadow(0 2px 1px rgba(0,0,0,.18))}' +
-      '.sz-snow svg{display:block;width:100%;height:100%}' +
+      '.sz-snow{transform-origin:50% 100%;animation:szgrow 40s ease-out both}.sz-snow svg{display:block;width:100%;height:100%;transform-origin:50% 100%}' +
+      '@keyframes szgrow{from{transform:scaleY(.25);opacity:.55}to{transform:none;opacity:1}}' +
+      '.sz-host:hover>.sz-snow svg{animation:szshake .5s ease}' +
+      '@keyframes szshake{0%,100%{transform:none}20%{transform:translateX(-3px) rotate(-1.2deg)}40%{transform:translateX(3px) rotate(1deg)}60%{transform:translateX(-2px)}80%{transform:translateX(1px)}}' +
+      '.sz-ice{position:absolute;left:0;right:0;bottom:-24px;height:26px;pointer-events:none;z-index:0;opacity:.9}.sz-ice svg{display:block;width:100%;height:100%}' +
+      'footer{position:relative}.sz-drift{position:absolute;left:0;right:0;top:-34px;height:40px;pointer-events:none;z-index:2}.sz-drift svg{display:block;width:100%;height:100%}' +
+      '.sz-man{width:70px!important;height:112px!important}' +
       'body.sz-nofx .sz-snow{display:none}' +
       // ışıklar
       '.sz-lights{position:absolute;left:0;right:0;bottom:-11px;height:22px;pointer-events:none;overflow:hidden;z-index:1}.sz-lights svg{display:block;width:100%;height:22px}' +
@@ -71,7 +88,7 @@
       '.sz-sun i{position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle,#fde047 0 38%,rgba(253,224,71,.35) 39%,transparent 70%);animation:szs 6s ease-in-out infinite}' +
       '@keyframes szs{50%{transform:scale(1.08)}}' +
       '@media (max-width:700px){.sz-sun{width:80px;height:80px;top:14px;right:4%}}' +
-      '@media (prefers-reduced-motion: reduce){.sz-lights circle,.sz-bulbs circle,.sz-sun i{animation:none}}'
+      '@media (prefers-reduced-motion: reduce){.sz-lights circle,.sz-bulbs circle,.sz-sun i,.sz-snow,.sz-host:hover>.sz-snow svg{animation:none}}'
     );
     var logo = { yilbasi: HAT, yaz: GLASSES, ilkbahar: FLOWER, sonbahar: LEAF }[kind];
     if (logo) document.querySelectorAll('a.brand').forEach(function (b) { if (b.querySelector('img') && !b.querySelector('.sz-logo')) b.insertAdjacentHTML('afterbegin', logo); });
@@ -103,11 +120,23 @@
       list.forEach(function (e) {
         if (e.querySelector(':scope > .sz-snow')) return;
         if (getComputedStyle(e).position === 'static') e.classList.add('sz-cap');
+        e.classList.add('sz-host');
         var s = document.createElement('span'); s.className = 'sz-snow'; s.setAttribute('aria-hidden', 'true'); s.innerHTML = capSvg();
         if (getComputedStyle(e).overflow === 'hidden') s.style.top = '0';
         e.insertBefore(s, e.firstChild);
       });
-      if (nav && !nav.querySelector('.sz-snow')) { var ns = document.createElement('span'); ns.className = 'sz-snow'; ns.style.top = 'auto'; ns.style.bottom = '-6px'; ns.style.height = '10px'; ns.style.opacity = '.9'; ns.innerHTML = capSvg(); if (kind !== 'yilbasi') nav.appendChild(ns); }
+      // Menünün altında buz sarkıtları
+      if (nav && !nav.querySelector('.sz-ice')) { var ic = document.createElement('div'); ic.className = 'sz-ice'; ic.innerHTML = icicles(Math.max(320, nav.clientWidth || innerWidth)); nav.appendChild(ic); }
+      // Sayfanın en altında kar yığını + kardan adam
+      var ft = document.querySelector('footer');
+      if (ft && !ft.querySelector('.sz-drift')) {
+        var dr = document.createElement('div'); dr.className = 'sz-drift'; dr.setAttribute('aria-hidden', 'true');
+        dr.innerHTML = '<svg viewBox="0 0 1000 40" preserveAspectRatio="none"><path d="M0 40 L0 26 Q40 8 90 20 Q140 4 200 18 Q260 2 330 16 Q390 6 450 20 Q520 0 590 16 Q650 6 710 18 Q780 2 850 16 Q920 6 1000 22 L1000 40 Z" fill="#fff" opacity=".95"/><path d="M0 40 L0 32 Q60 20 120 30 Q200 18 280 30 Q380 16 470 30 Q560 18 650 30 Q740 18 830 30 Q920 20 1000 30 L1000 40 Z" fill="#e0f2fe" opacity=".8"/></svg>';
+        ft.insertBefore(dr, ft.firstChild);
+        var row = ft.querySelector('.sz-trees');
+        if (!row) { var fw = ft.querySelector('.wrap'); if (fw) { row = document.createElement('div'); row.className = 'sz-trees'; row.setAttribute('aria-hidden', 'true'); fw.insertBefore(row, fw.firstChild); } }
+        if (row) row.insertAdjacentHTML(kind === 'yilbasi' ? 'beforeend' : 'afterbegin', SNOWMAN);
+      }
     }
 
     // Yağan parçacıklar
@@ -122,13 +151,38 @@
     function label() { btn.textContent = ICON; btn.classList.toggle('off', !on); var t = on ? (EN ? 'Turn off effects' : 'Efektleri kapat') : (EN ? 'Turn on effects' : 'Efektleri aç'); btn.title = t; btn.setAttribute('aria-label', t); document.body.classList.toggle('sz-nofx', !on); }
     function size() { if (!cv) return; var r = Math.min(window.devicePixelRatio || 1, 1.5); cv.width = innerWidth * r; cv.height = innerHeight * r; cv.getContext('2d').setTransform(r, 0, 0, r, 0, 0); }
     function rnd(a, b) { return a + Math.random() * (b - a); }
+    // Fare / parmak: kar ondan kaçar, hareket yönünde rüzgâr eser; tıklayınca kar patlar
+    var MX = -999, MY = -999, W = 0, lastX = null;
+    function mv(x, y) { if (lastX !== null) W = Math.max(-3, Math.min(3, W + (x - lastX) * .02)); lastX = x; MX = x; MY = y; }
+    if (kar) {
+      document.addEventListener('pointermove', function (e) { mv(e.clientX, e.clientY); }, { passive: true });
+      document.addEventListener('pointerleave', function () { MX = MY = -999; lastX = null; });
+      document.addEventListener('pointerdown', function (e) { if (cv) burst(e.clientX, e.clientY, 16, 3.2, false); }, { passive: true });
+      // Kar kapaklı bir şeyin üstüne gelince üstündeki kar silkelenir
+      document.addEventListener('pointerover', function (e) {
+        var h = e.target.closest && e.target.closest('.sz-host'); if (!h || h === e.relatedTarget || h.contains(e.relatedTarget) || !cv) return;
+        if (h._szt && Date.now() - h._szt < 1200) return; h._szt = Date.now();
+        var b = h.getBoundingClientRect(); for (var k = 0; k < Math.min(14, b.width / 18); k++) burst(b.left + Math.random() * b.width, b.top - 2, 1, .8, true);
+      }, { passive: true });
+    }
+    function burst(x, y, n, sp, drop) {
+      for (var i = 0; i < n; i++) { var a = drop ? rnd(2.4, 3.9) : rnd(0, 6.283), v = rnd(.4, 1) * sp; P.push({ x: x, y: y, r: rnd(1.2, 3.2), s: rnd(.4, 1.2), vx: Math.cos(a) * v, vy: Math.sin(a) * v - (drop ? 0 : 1), d: rnd(0, 6.28), a: rnd(0, 6.28), va: rnd(-.05, .05), o: rnd(.7, 1), tmp: 1 }); }
+      if (P.length > 420) P.splice(0, P.length - 420);
+    }
     function make() {
       var base = kar ? 11 : 26, n = Math.round(Math.min(kar ? 140 : 46, Math.max(kar ? 40 : 16, innerWidth / base))); P = [];
-      for (var i = 0; i < n; i++) P.push({ x: rnd(0, innerWidth), y: rnd(0, innerHeight), r: kar ? rnd(1, 3.6) : rnd(5, 10), s: kind === 'yaz' ? -rnd(.2, .6) : kar ? rnd(.4, 1.5) : rnd(.5, 1.2), d: rnd(0, 6.28), a: rnd(0, 6.28), va: rnd(-.03, .03), o: rnd(.45, .95), c: Math.floor(rnd(0, 3)) });
+      for (var i = 0; i < n; i++) P.push({ vx: 0, vy: 0, x: rnd(0, innerWidth), y: rnd(0, innerHeight), r: kar ? (Math.random() < .14 ? rnd(4.5, 7) : rnd(1, 3.4)) : rnd(5, 10), s: kind === 'yaz' ? -rnd(.2, .6) : kar ? rnd(.4, 1.5) : rnd(.5, 1.2), d: rnd(0, 6.28), a: rnd(0, 6.28), va: rnd(-.03, .03), o: rnd(.45, .95), c: Math.floor(rnd(0, 3)) });
     }
     var LEAFC = ['#f97316', '#dc2626', '#facc15'], PETAL = ['#f9a8d4', '#fbcfe8', '#fff'];
     function draw(c, p) {
-      if (kar) { c.beginPath(); c.arc(p.x, p.y, p.r, 0, 6.283); c.fillStyle = 'rgba(255,255,255,' + p.o + ')'; c.fill(); return; }
+      if (kar) {
+        if (p.r > 4.2) { // büyük kar tanesi: altı kollu yıldız
+          c.save(); c.translate(p.x, p.y); c.rotate(p.a); c.strokeStyle = 'rgba(255,255,255,' + p.o + ')'; c.lineWidth = 1.3; c.beginPath();
+          for (var k = 0; k < 6; k++) { c.rotate(1.0472); c.moveTo(0, 0); c.lineTo(0, p.r); c.moveTo(0, p.r * .55); c.lineTo(p.r * .28, p.r * .8); c.moveTo(0, p.r * .55); c.lineTo(-p.r * .28, p.r * .8); }
+          c.stroke(); c.restore(); return;
+        }
+        c.beginPath(); c.arc(p.x, p.y, p.r, 0, 6.283); c.fillStyle = 'rgba(255,255,255,' + p.o + ')'; c.fill(); return;
+      }
       c.save(); c.translate(p.x, p.y); c.rotate(p.a); c.globalAlpha = p.o;
       if (kind === 'yaz') { var g = c.createRadialGradient(0, 0, 0, 0, 0, p.r); g.addColorStop(0, 'rgba(255,240,170,.9)'); g.addColorStop(1, 'rgba(255,240,170,0)'); c.fillStyle = g; c.beginPath(); c.arc(0, 0, p.r, 0, 6.283); c.fill(); }
       else if (kind === 'ilkbahar') { c.fillStyle = PETAL[p.c]; c.beginPath(); c.ellipse(0, 0, p.r * .9, p.r * .5, 0, 0, 6.283); c.fill(); }
@@ -138,12 +192,20 @@
     function tick() {
       var c = cv.getContext('2d'); c.clearRect(0, 0, innerWidth, innerHeight);
       for (var i = 0; i < P.length; i++) {
-        var p = P[i]; p.d += .012; p.y += p.s; p.x += Math.sin(p.d) * (kar ? .45 : .9); p.a += p.va;
+        var p = P[i]; p.d += .012; p.a += p.va;
+        if (kar) {
+          var dx = p.x - MX, dy = p.y - MY, dd = dx * dx + dy * dy;
+          if (dd < 9000 && dd > 1) { var f = (9000 - dd) / 9000 * .9, l = Math.sqrt(dd); p.vx += dx / l * f; p.vy += dy / l * f; }
+          p.vx = (p.vx + W * .02) * .95; p.vy = p.vy * .95 + (p.tmp ? .03 : 0);
+          p.x += p.vx + Math.sin(p.d) * .45 + W * .5; p.y += p.s + p.vy;
+          if (p.tmp && (p.y > innerHeight + 12 || p.y < -60 || p.x < -20 || p.x > innerWidth + 20)) { P.splice(i, 1); i--; continue; }
+        } else { p.y += p.s; p.x += Math.sin(p.d) * .9; }
         if (p.s > 0 && p.y > innerHeight + 12) { p.y = -12; p.x = rnd(0, innerWidth); }
         if (p.s < 0 && p.y < -12) { p.y = innerHeight + 12; p.x = rnd(0, innerWidth); }
         if (p.x > innerWidth + 12) p.x = -12; if (p.x < -12) p.x = innerWidth + 12;
         draw(c, p);
       }
+      W *= .985;
       raf = requestAnimationFrame(tick);
     }
     function start() { if (cv || reduce && !on) return; cv = document.createElement('canvas'); cv.id = 'szFx'; cv.setAttribute('aria-hidden', 'true'); document.body.appendChild(cv); size(); make(); raf = requestAnimationFrame(tick); }
