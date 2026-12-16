@@ -1,4 +1,4 @@
-Tarih: 2026-12-16T10:16Z
+Tarih: 2026-12-16T10:32Z
 Sonuç: success
 Asıl sunucu: https://pengulive.pengulive-destek.workers.dev
 Deneme sunucusu: https://pengulive-dev.pengulive-destek.workers.dev
@@ -10,4 +10,4 @@ Gmail uygulama şifresi: var
 Mail denemesi: yapılmadı
 Bildirim denemesi: yapılmadı
 Kick resmi API: {"anahtar":true,"token":true,"kanallar":["feyzaskk"],"canli":{}}
-Site durumu: {"maintenance":true,"message":"Küçük Güncellemeler Yapıyoruz Kısa Sürede Döneceğiz","eta":"23:00","sezon":"oto","metinler":{"tr":{},"en":{}},"streamers":[{"id":1,"ad":"feyzask","isim":"","twi
+Site durumu: {"maintenance":true,"message":"Küçük Güncellemeler Yapıyoruz Kısa Sürede Döneceğiz","eta":"23:00","sezon":"oto","metinler":{"tr":{"top-1":"Ücretsiz indir · Android, iPhone ve Bilgisayar","s
