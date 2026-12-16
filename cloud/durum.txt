@@ -1,8 +1,8 @@
-Tarih: 2026-12-16T10:11Z
+Tarih: 2026-12-16T10:16Z
 Sonuç: success
 Asıl sunucu: https://pengulive.pengulive-destek.workers.dev
 Deneme sunucusu: https://pengulive-dev.pengulive-destek.workers.dev
-Bilgisayarda test: 205 geçti, 0 hata
+Bilgisayarda test: 218 geçti, 0 hata
 Sunucuda test: 161 geçti, 0 hata
 Asıl sunucu cevabı: {"maintenance":false,"message":"","eta":"","announcement":"","announcement_at":null}
 Yönetici şifresi: var
