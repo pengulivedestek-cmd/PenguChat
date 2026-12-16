@@ -366,6 +366,26 @@
         <div class="msg" id="pMsg"></div>
       </div>
 
+      <!-- 🔔 Çıkınca haber ver -->
+      <div data-cat="ayar" class="box" id="ntfBox">
+        <h2>🔔 Çıkınca haber ver listesi</h2>
+        <p class="hint">Siteden mailini bırakıp onaylayanlar. Uygulama mağazada yayına girince cihazı seç, mesajı kontrol et ve <b>📤 Gönder</b>'e bas; herkese bir kez gider (her mailde listeden çıkma linki var).</p>
+        <div class="st-cards" id="ntfSay"></div>
+        <div class="row" style="margin:12px 0 0"><select id="ntfPl" style="width:auto"><option value="ios">🍎 iPhone listesi</option><option value="android">🤖 Android listesi</option><option value="pc">🪟 Windows listesi</option></select></div>
+        <label for="ntfKonu">Konu</label><input id="ntfKonu" maxlength="160" />
+        <label for="ntfMetin">Mail</label><textarea id="ntfMetin" style="min-height:170px"></textarea>
+        <div class="row" style="margin-top:10px"><button class="pri" id="ntfGo">📤 Gönder</button><small style="color:var(--muted)" id="ntfKalan"></small></div>
+        <div class="msg" id="ntfMsg"></div>
+      </div>
+
+      <!-- 🎮 Oyun skorları -->
+      <div data-cat="genel" class="box" id="gameBox">
+        <div class="row" style="justify-content:space-between;margin-bottom:6px"><h2 style="margin:0">🎮 Pengu oyunu skorları</h2><a class="lnk" href="/404.html" target="_blank">Oyunu aç ↗</a></div>
+        <p class="hint">Olmayan bir sayfaya gidenler oyunu oynayıp takma adıyla skor kaydedebiliyor. Uygunsuz bir ad görürsen 🗑️ ile sil (o adın bütün skorları silinir).</p>
+        <div id="games"></div>
+        <div class="msg" id="gameMsg"></div>
+      </div>
+
       <!-- 💾 Yedek + 🚨 izleme + 📬 özet -->
       <div data-cat="ayar" class="box" id="bakBox">
         <h2>💾 Yedekler ve kontroller</h2>
@@ -387,8 +407,12 @@
           <button type="button" data-s="ilkbahar"><b>🌸 İlkbahar</b><small>Uçuşan çiçek yaprakları, logoda çiçek</small></button>
           <button type="button" data-s="yaz"><b>☀️ Yaz</b><small>Güneş, parıltılar, logoda güneş gözlüğü</small></button>
           <button type="button" data-s="sonbahar"><b>🍂 Sonbahar</b><small>Düşen yapraklar</small></button>
+          <button type="button" data-s="29ekim"><b>🇹🇷 Milli bayram</b><small>Kırmızı-beyaz flama, konfeti, logoda bayrak (29 Ekim yazısıyla)</small></button>
+          <button type="button" data-s="ramazan"><b>🌙 Ramazan Bayramı</b><small>Sallanan fenerler, altın yıldızlar ve hilal</small></button>
+          <button type="button" data-s="kurban"><b>🌙 Kurban Bayramı</b><small>Sallanan fenerler, altın yıldızlar ve hilal</small></button>
           <button type="button" data-s=""><b>🚫 Kapalı</b><small>Normal site</small></button>
         </div>
+        <p class="hint" style="margin-top:10px">🤖 Otomatik'te bayramlar da kendiliğinden gelir: 23 Nisan, 19 Mayıs, 30 Ağustos, 29 Ekim günlerinde bayrak süsü; Ramazan ve Kurban Bayramı günlerinde fenerler.</p>
         <div class="msg" id="szMsg"></div>
       </div>
 
@@ -545,6 +569,8 @@
         loadMsgs();
         loadIdeas();
         loadPosts();
+        loadNtf();
+        loadGames();
         loadBaks();
         return fetch('/api/site_status', { method: 'POST', headers: { 'x-nocache': '1' }, body: '{}' }).then(function (r) { return r.json(); }).then(function (st) {
           renderImgs(st.images || {});
@@ -1050,6 +1076,40 @@
       $('iFile').value = '';
     };
 
+    // ---- 🔔 Haber listesi ----
+    var NTF = { ios: ['PenguLive App Store\'da! 🍎', 'iPhone'], android: ['PenguLive Google Play\'de! 🤖', 'Android'], pc: ['PenguLive bilgisayar sürümü çıktı! 🪟', 'Windows'] };
+    function ntfFill() {
+      var k = $('ntfPl').value, x = NTF[k];
+      $('ntfKonu').value = x[0];
+      $('ntfMetin').value = 'Merhaba!\n\nHaber vermemizi istemiştin: PenguLive artık ' + x[1] + ' için yayında 🎉\n\nHemen indir: https://pengulive.com/#indir\n\nTwitch ve Kick sohbetini tek ekranda takip et, tek dokunuşla modla, telefondan yayın aç. İndirmek ücretsiz, reklam yok.\n\nSevgiler,\nPenguLive Ekibi';
+    }
+    function loadNtf() { return api('notify_stats').then(function (d) {
+      $('ntfSay').innerHTML = [['ios', '🍎 iPhone'], ['android', '🤖 Android'], ['pc', '🪟 Windows']].map(function (x) { return '<div class="st-card"><b>' + d[x[0]] + '</b><span>' + x[1] + (d[x[0]] && d[x[0] + '_kalan'] < d[x[0]] ? ' · ' + (d[x[0]] - d[x[0] + '_kalan']) + ' gönderildi' : '') + '</span></div>'; }).join('') + '<div class="st-card"><b>' + d.bekleyen + '</b><span>Onay bekleyen</span></div>';
+      $('ntfKalan').textContent = d[$('ntfPl').value + '_kalan'] + ' kişiye gidecek'; ntfState = d;
+    }).catch(function (e) { say($('ntfMsg'), e.message); }); }
+    var ntfState = {};
+    $('ntfPl').onchange = function () { ntfFill(); $('ntfKalan').textContent = (ntfState[$('ntfPl').value + '_kalan'] || 0) + ' kişiye gidecek'; };
+    ntfFill();
+    $('ntfGo').onclick = function () {
+      var k = $('ntfPl').value, n = ntfState[k + '_kalan'] || 0, b = this;
+      if (!n) return say($('ntfMsg'), 'Bu listede mail gidecek kimse yok.');
+      if (!confirm(NTF[k][1] + ' listesindeki ' + n + ' kişiye mail gönderilsin mi?')) return;
+      b.disabled = true; var top = 0;
+      (function step() {
+        api('notify_send', { p_plat: k, p_konu: $('ntfKonu').value, p_metin: $('ntfMetin').value }).then(function (r) {
+          top += r.gonderilen; say($('ntfMsg'), top + ' mail gönderildi' + (r.kalan ? ', ' + r.kalan + ' kaldı…' : ' ✓ Bitti'), true);
+          if (r.kalan && r.gonderilen) return step();
+          b.disabled = false; loadNtf();
+        }).catch(function (e) { b.disabled = false; say($('ntfMsg'), e.message); });
+      })();
+    };
+    // ---- 🎮 Oyun skorları ----
+    function renderGames(l) {
+      $('games').innerHTML = l.length ? l.map(function (x, i) { return '<div class="n-row"><div class="info"><b>' + (i + 1) + '. ' + esc(x.ad) + ' · ' + x.skor + '</b><br><small>' + x.n + ' oyun · son: ' + new Date(x.at).toLocaleDateString('tr-TR') + '</small></div><div class="acts"><button class="red" data-ad="' + esc(x.ad) + '">🗑️</button></div></div>'; }).join('') : '<p class="hint" style="margin:0">Henüz skor yok.</p>';
+    }
+    function loadGames() { return api('game_admin').then(renderGames).catch(function (e) { say($('gameMsg'), e.message); }); }
+    $('games').onclick = function (e) { var b = e.target.closest('button[data-ad]'); if (!b || !confirm('"' + b.dataset.ad + '" adının bütün skorları silinsin mi?')) return; api('game_admin', { p_sil: b.dataset.ad }).then(function (l) { renderGames(l); say($('gameMsg'), 'Silindi ✓', true); }).catch(function (y) { say($('gameMsg'), y.message); }); };
+
     // ---- 📰 Yazılar ----
     var posts = [], pEdit = 0;
     function loadPosts() { return api('post_admin_list').then(function (l) { posts = l; renderPosts(); }).catch(function (e) { say($('pMsg'), e.message); }); }
@@ -1093,8 +1153,11 @@
     $('wNow').onclick = function () { var b = this; b.disabled = true; api('site_weekly_test').then(function (t) { $('bOut').textContent = t; $('bOut').classList.remove('hidden'); say($('bMsg'), 'Pazartesi Gmail\'ine böyle bir mail gelecek.', true); }).catch(function (e) { say($('bMsg'), e.message); }).then(function () { b.disabled = false; }); };
 
     // ---- Özel gün teması ----
-    var SZAD = { kis: '❄️ Kış', yilbasi: '🎄 Yılbaşı', ilkbahar: '🌸 İlkbahar', yaz: '☀️ Yaz', sonbahar: '🍂 Sonbahar' };
+    var SZAD = { kis: '❄️ Kış', yilbasi: '🎄 Yılbaşı', ilkbahar: '🌸 İlkbahar', yaz: '☀️ Yaz', sonbahar: '🍂 Sonbahar', '23nisan': '🇹🇷 23 Nisan', '19mayis': '🇹🇷 19 Mayıs', '30agustos': '🇹🇷 30 Ağustos', '29ekim': '🇹🇷 29 Ekim', ramazan: '🌙 Ramazan Bayramı', kurban: '🌙 Kurban Bayramı' };
     function szOto() { var t = new Date(Date.now() + 3 * 3600 * 1000), m = t.getUTCMonth() + 1, d = t.getUTCDate();
+      var M = { '23nisan': [4, 23], '19mayis': [5, 19], '30agustos': [8, 30], '29ekim': [10, 29] }; for (var k in M) if (M[k][0] === m && M[k][1] === d) return k;
+      try { var p = new Intl.DateTimeFormat('en-u-ca-islamic-umalqura', { month: 'numeric', day: 'numeric', timeZone: 'Europe/Istanbul' }).formatToParts(new Date()), hm = +p.filter(function (x) { return x.type === 'month'; })[0].value, hd = +p.filter(function (x) { return x.type === 'day'; })[0].value;
+        if (hm === 10 && hd <= 3) return 'ramazan'; if (hm === 12 && hd >= 10 && hd <= 13) return 'kurban'; } catch (e) {}
       return (m === 12 && d >= 15) || (m === 1 && d <= 6) ? 'yilbasi' : m === 12 || m <= 2 ? 'kis' : m <= 5 ? 'ilkbahar' : m <= 8 ? 'yaz' : 'sonbahar'; }
     function renderSezon() {
       [].forEach.call($('szOpts').children, function (b) { b.classList.toggle('on', b.dataset.s === (state.sezon || '')); });

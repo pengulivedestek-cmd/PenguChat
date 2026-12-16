@@ -320,3 +320,23 @@ CREATE TABLE IF NOT EXISTS site_posts (
   guncel TEXT NOT NULL DEFAULT '',
   gizli INTEGER NOT NULL DEFAULT 1
 );
+
+-- 🔔 "Çıkınca haber ver" listesi: mail adresi onay linkine tıklanınca listeye girer; her mailde çıkma linki var
+CREATE TABLE IF NOT EXISTS notify_list (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  mail TEXT NOT NULL UNIQUE,
+  ios INTEGER NOT NULL DEFAULT 0,
+  android INTEGER NOT NULL DEFAULT 0,
+  pc INTEGER NOT NULL DEFAULT 0,
+  token TEXT NOT NULL,
+  onay INTEGER NOT NULL DEFAULT 0,
+  at TEXT NOT NULL,
+  gitti TEXT NOT NULL DEFAULT ''
+);
+-- 🎮 404 oyunu skor tablosu (sadece takma ad ve skor)
+CREATE TABLE IF NOT EXISTS game_scores (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  ad TEXT NOT NULL,
+  skor INTEGER NOT NULL,
+  at TEXT NOT NULL
+);

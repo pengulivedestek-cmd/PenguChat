@@ -435,7 +435,19 @@ async function weeklyReport(env, test) {
   if (!test) await notifyOwner(env, null, '📬 PenguLive haftalık özet', text);
   return text;
 }
-const SEZONLAR = ['oto', 'kis', 'yilbasi', 'ilkbahar', 'yaz', 'sonbahar'];
+const SEZONLAR = ['oto', 'kis', 'yilbasi', 'ilkbahar', 'yaz', 'sonbahar', '23nisan', '19mayis', '30agustos', '29ekim', 'ramazan', 'kurban'];
+const PLATS = ['ios', 'android', 'pc'];
+const PLAT_AD = { ios: 'iPhone (App Store)', android: 'Android (Google Play)', pc: 'Windows (bilgisayar)' };
+function randTok(n = 24) { return Array.from(crypto.getRandomValues(new Uint8Array(n)), (x) => 'abcdefghjkmnpqrstuvwxyz23456789'[x % 31]).join(''); }
+// Oyun takma adı: kısa, harf/rakam; kaba kelimeler yasak
+const KOTU = /(amk|yarra|orospu|ibne|kahpe|pezevenk|siktir|sikerim|ananı|anani|fuck|shit|bitch|nigg|pussy|porn)/i;
+const KOTU_KISA = /^(aq|oç|oc|piç|pic|göt|got|sik|s1k|sex|seks|dick|amına|amina)$/i;
+function nick(t) {
+  const v = String(t || '').normalize('NFC').replace(/[^\p{L}\p{N}_ .-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 16);
+  if (v.length < 2) throw new Fail('takma ad en az 2 harf olmalı');
+  if (KOTU.test(v.replace(/[\s._-]/g, '')) || v.split(/[\s._-]+/).some((w) => KOTU_KISA.test(w))) throw new Fail('bu takma ad kullanılamaz');
+  return v;
+}
 const STREAMER_COLS = 'id, ad, isim, twitch, kick, foto, foto_elle, sira, aktif';
 const fixStreamer = (x) => ({ ...x, foto_elle: !!x.foto_elle, aktif: !!x.aktif });
 
@@ -1172,6 +1184,89 @@ const OPS = {
       (str(a.p_mesaj, 1500).trim() ? '\nMesajı:\n' + str(a.p_mesaj, 1500).trim() + '\n' : '') +
       '\nPanelden cevapla: https://pengulive.com/panel/');
     return null;
+  },
+  // ---- 🔔 Çıkınca haber ver ----
+  async notify_join(db, a, env, ip) {
+    if (str(a.p_web, 200)) return null;
+    if (a.p_t !== undefined && Number(a.p_t) < 2000) return null;
+    const mail = str(a.p_mail, 120).trim().toLowerCase();
+    if (!MAIL_RE.test(mail)) throw new Fail('e-posta adresi hatalı');
+    const pl = PLATS.filter((k) => bool(a['p_' + k]));
+    if (!pl.length) throw new Fail('en az bir cihaz seç');
+    const who = (await sha256Hex('pl-ntf:' + ip)).slice(0, 24);
+    await limit(db, 'ntf:' + who, 5, 3600);
+    await limit(db, 'ntf:all', 300, 86400);
+    const old = await db.prepare('SELECT id, token, onay FROM notify_list WHERE mail = ?').bind(mail).first();
+    const tok = old ? old.token : randTok();
+    const v = PLATS.map((k) => (pl.includes(k) ? 1 : 0));
+    if (old) await db.prepare('UPDATE notify_list SET ios = MAX(ios, ?), android = MAX(android, ?), pc = MAX(pc, ?) WHERE id = ?').bind(...v, old.id).run();
+    else await db.prepare('INSERT INTO notify_list (mail, ios, android, pc, token, at) VALUES (?, ?, ?, ?, ?, ?)').bind(mail, ...v, tok, now()).run();
+    if (old && old.onay) return 'zaten';
+    await sendMail(env, mail, 'PenguLive · listeye katılmayı onayla',
+      'Merhaba!\n\nPenguLive ' + pl.map((k) => PLAT_AD[k]).join(', ') + ' için çıkınca haber vermemizi istedin.\n\nOnaylamak için bu linke tıkla:\nhttps://pengulive.com/haber/?t=' + tok + '\n\nSen istemediysen bu maili görmezden gel; onaylamazsan sana başka mail gelmez.\n\n--\nPenguLive · https://pengulive.com');
+    return 'onay';
+  },
+  async notify_confirm(db, a) {
+    const t = str(a.p_t, 40);
+    if (!/^[a-z0-9]{20,40}$/.test(t)) throw new Fail('link geçersiz', 404);
+    const r = await db.prepare('UPDATE notify_list SET onay = 1 WHERE token = ?').bind(t).run();
+    if (!r.meta || !r.meta.changes) throw new Fail('link geçersiz ya da kayıt silinmiş', 404);
+    const x = await db.prepare('SELECT ios, android, pc FROM notify_list WHERE token = ?').bind(t).first();
+    return PLATS.filter((k) => x[k]);
+  },
+  async notify_leave(db, a) {
+    const t = str(a.p_t, 40);
+    if (!/^[a-z0-9]{20,40}$/.test(t)) throw new Fail('link geçersiz', 404);
+    await db.prepare('DELETE FROM notify_list WHERE token = ?').bind(t).run();
+    return null;
+  },
+  async notify_stats(db, a, env, ip) {
+    await needAdmin(db, env, a, ip);
+    const q = async (sql) => ((await db.prepare(sql).first()) || {}).n || 0;
+    const out = { bekleyen: await q('SELECT COUNT(*) AS n FROM notify_list WHERE onay = 0') };
+    for (const k of PLATS) {
+      out[k] = await q(`SELECT COUNT(*) AS n FROM notify_list WHERE onay = 1 AND ${k} = 1`);
+      out[k + '_kalan'] = await q(`SELECT COUNT(*) AS n FROM notify_list WHERE onay = 1 AND ${k} = 1 AND instr(gitti, '${k};') = 0`);
+    }
+    return out;
+  },
+  // "Çıktı" maili: her çağrıda en fazla 15 kişiye gönderir (panel bitene kadar tekrar çağırır)
+  async notify_send(db, a, env, ip) {
+    await needAdmin(db, env, a, ip);
+    const k = str(a.p_plat, 10);
+    if (!PLATS.includes(k)) throw new Fail('cihaz hatalı');
+    const konu = str(a.p_konu, 160).trim(), metin = str(a.p_metin, 5000).trim();
+    if (!konu || metin.length < 10) throw new Fail('konu ya da metin boş');
+    const l = (await db.prepare(`SELECT id, mail, token FROM notify_list WHERE onay = 1 AND ${k} = 1 AND instr(gitti, '${k};') = 0 LIMIT 15`).all()).results;
+    let ok = 0;
+    for (const x of l) {
+      try { await sendMail(env, x.mail, konu, metin + '\n\n--\nPenguLive · https://pengulive.com\nBu listeden çıkmak için: https://pengulive.com/haber/?cik=' + x.token); ok++; } catch {}
+      await db.prepare("UPDATE notify_list SET gitti = gitti || ? WHERE id = ?").bind(k + ';', x.id).run();
+    }
+    const kalan = ((await db.prepare(`SELECT COUNT(*) AS n FROM notify_list WHERE onay = 1 AND ${k} = 1 AND instr(gitti, '${k};') = 0`).first()) || {}).n || 0;
+    return { gonderilen: ok, kalan };
+  },
+  // ---- 🎮 Oyun skor tablosu ----
+  async game_top(db) {
+    return (await db.prepare('SELECT ad, MAX(skor) AS skor FROM game_scores GROUP BY lower(ad) ORDER BY skor DESC LIMIT 10').all()).results;
+  },
+  async game_score(db, a, env, ip) {
+    const ad = nick(a.p_ad), skor = Math.floor(Number(a.p_skor) || 0), sure = Number(a.p_sure) || 0;
+    if (skor < 1 || skor > 100000) throw new Fail('skor hatalı');
+    // Hile kontrolü: oyunda saniyede en fazla ~18 puan kazanılabilir
+    if (sure < 300 || skor > (sure / 1000) * 18 + 5) throw new Fail('skor kabul edilmedi');
+    const who = (await sha256Hex('pl-game:' + ip)).slice(0, 24);
+    await limit(db, 'game:' + who, 12, 3600);
+    await limit(db, 'game:all', 2000, 86400);
+    await db.prepare('INSERT INTO game_scores (ad, skor, at) VALUES (?, ?, ?)').bind(ad, skor, now()).run();
+    await db.prepare('DELETE FROM game_scores WHERE id NOT IN (SELECT id FROM game_scores ORDER BY skor DESC LIMIT 500)').run();
+    const sira = ((await db.prepare('SELECT COUNT(*) AS n FROM (SELECT lower(ad) AS a, MAX(skor) AS s FROM game_scores GROUP BY lower(ad)) WHERE s > ?').bind(skor).first()) || {}).n || 0;
+    return { sira: sira + 1 };
+  },
+  async game_admin(db, a, env, ip) {
+    await needAdmin(db, env, a, ip);
+    if (a.p_sil) { await db.prepare('DELETE FROM game_scores WHERE lower(ad) = lower(?)').bind(str(a.p_sil, 20)).run(); }
+    return (await db.prepare('SELECT ad, MAX(skor) AS skor, COUNT(*) AS n, MAX(at) AS at FROM game_scores GROUP BY lower(ad) ORDER BY skor DESC LIMIT 50').all()).results;
   },
   // ---- 📰 Rehber yazıları ----
   async post_list(db) {

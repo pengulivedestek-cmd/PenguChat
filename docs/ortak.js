@@ -31,7 +31,7 @@ try { if ('scrollRestoration' in history) history.scrollRestoration = 'manual'; 
     document.body.appendChild(d); document.body.classList.add('in-maint'); window.scrollTo(0, 0);
   }
   window.PL_STATUS = fetch('/api/site_status', { method: 'POST', body: '{}' }).then(function (r) { if (!r.ok) throw 0; return r.json(); })
-    .then(function (d) { if (d.maintenance) maint(d.message, d.eta); if (d.sezon && !window.PLSezon) { var sz = document.createElement('script'); sz.src = '/sezon.js?v=3'; sz.onload = function () { window.PLSezon(d.sezon); }; document.head.appendChild(sz); } return d; }).catch(function () { return null; });
+    .then(function (d) { if (d.maintenance) maint(d.message, d.eta); if (d.sezon && !window.PLSezon) { var sz = document.createElement('script'); sz.src = '/sezon.js?v=4'; sz.onload = function () { window.PLSezon(d.sezon); }; document.head.appendChild(sz); } return d; }).catch(function () { return null; });
   // Vitrindeki bir yayıncı canlıysa menüde "Şu an yayında" tuşu
   window.PL_STATUS.then(function (st) {
     if (!st || !st.streamers || !st.streamers.length) return;

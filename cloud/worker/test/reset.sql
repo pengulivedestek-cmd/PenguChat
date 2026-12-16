@@ -9,3 +9,5 @@ DROP TABLE IF EXISTS collab; DROP TABLE IF EXISTS collab_mails; DROP TABLE IF EX
 DROP TABLE IF EXISTS site_ideas;
 DROP TABLE IF EXISTS site_idea_votes;
 DROP TABLE IF EXISTS site_posts;
+DROP TABLE IF EXISTS notify_list;
+DROP TABLE IF EXISTS game_scores;

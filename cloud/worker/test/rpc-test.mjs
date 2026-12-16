@@ -75,6 +75,7 @@ r=await rpc('site_status'); ok(r.s===200&&Array.isArray(r.b.streamers),'site_sta
 ok((await rpc('site_set_sezon',{p_password:'x',p_sezon:'yilbasi'})).s>=400,'özel gün teması sadece yönetici');
 ok((await rpc('site_set_sezon',{p_password:PW,p_sezon:'kotu'})).s===400,'olmayan tema reddedilir');
 ok((await rpc('site_set_sezon',{p_password:PW,p_sezon:'oto'})).s===200,'otomatik mevsim teması kabul edilir');
+ok((await rpc('site_set_sezon',{p_password:PW,p_sezon:'29ekim'})).s===200,'bayram teması kabul edilir');
 ok((await rpc('site_set_sezon',{p_password:PW,p_sezon:'yilbasi'})).s===200,'yılbaşı teması açıldı');
 r=await rpc('site_status'); ok(r.b.sezon==='yilbasi','site yılbaşı temasını görüyor');
 await rpc('site_set_sezon',{p_password:PW,p_sezon:''}); r=await rpc('site_status'); ok(r.b.sezon==='','tema kapandı');
@@ -235,6 +236,36 @@ r=await rpc('site_avatar',{p_twitch:'feyzask'}); ok(r.s===200&&typeof r.b==='str
     ok((await rpc('kit_check',{p_k:'yanliskod123'})).s===404,'yanlış kit linki açılmaz');
     await rpc('collab_delete',{p_password:PW,p_id:vv.id});
     ok((await rpc('kit_check',{p_k:kc})).s===404,'silinen yayıncının kit linki kapanır');
+  }
+  // 🔔 Çıkınca haber ver
+  ok((await rpc('notify_join',{p_mail:'kotu',p_ios:true})).s===400,'haber: mail hatalı');
+  ok((await rpc('notify_join',{p_mail:'a@b.co'})).s===400,'haber: cihaz seçilmedi');
+  if (!REMOTE) {
+    const NM='haber'+Date.now()+'@ornek.com';
+    r=await rpc('notify_join',{p_mail:NM,p_ios:true,p_pc:true}); const om=ENV.MAIL_TEST.at(-1);
+    ok(r.s===200&&r.b==='onay'&&om.to===NM&&/haber\/\?t=[a-z0-9]{24}/.test(om.text),'haber: onay maili gitti');
+    const tk=om.text.match(/t=([a-z0-9]{24})/)[1];
+    let st=(await rpc('notify_stats',{p_password:PW})).b; ok(st.ios===0&&st.bekleyen>=1,'haber: onaylanmadan listede sayılmaz');
+    r=await rpc('notify_confirm',{p_t:tk}); ok(r.s===200&&r.b.join()==='ios,pc','haber: onaylandı');
+    ok((await rpc('notify_confirm',{p_t:'yanlis'+'x'.repeat(20)})).s===404,'haber: yanlış onay linki');
+    st=(await rpc('notify_stats',{p_password:PW})).b; ok(st.ios>=1&&st.ios_kalan>=1&&st.android===0,'haber: sayılar');
+    ok((await rpc('notify_send',{p_password:'x',p_plat:'ios',p_konu:'K',p_metin:'Merhaba çıktı!'})).s>=400,'haber gönder sadece yönetici');
+    const N1=ENV.MAIL_TEST.length; r=await rpc('notify_send',{p_password:PW,p_plat:'ios',p_konu:'PenguLive App Store\'da!',p_metin:'Merhaba, PenguLive çıktı!'});
+    ok(r.s===200&&r.b.kalan===0&&ENV.MAIL_TEST.length>N1&&/cik=/.test(ENV.MAIL_TEST.at(-1).text),'haber: çıktı maili (çıkma linkiyle)');
+    r=await rpc('notify_send',{p_password:PW,p_plat:'ios',p_konu:'K2',p_metin:'Merhaba tekrar çıktı!'}); ok(r.b.gonderilen===0,'haber: aynı kişiye ikinci kez gitmez');
+    ok((await rpc('notify_leave',{p_t:tk})).s===200,'haber: listeden çıktı');
+    st=(await rpc('notify_stats',{p_password:PW})).b; ok(st.pc_kalan===0,'haber: çıkınca listede yok');
+  }
+  // 🎮 Oyun skorları
+  ok((await rpc('game_score',{p_ad:'a',p_skor:10,p_sure:5000})).s===400,'oyun: takma ad kısa');
+  ok((await rpc('game_score',{p_ad:'amk123',p_skor:10,p_sure:5000})).s===400,'oyun: kaba ad engellendi');
+  ok((await rpc('game_score',{p_ad:'Hileci',p_skor:5000,p_sure:3000})).s===400,'oyun: imkânsız skor reddedildi');
+  if (!REMOTE) {
+    r=await rpc('game_score',{p_ad:'Pengu Usta',p_skor:42,p_sure:8000}); ok(r.s===200&&r.b.sira>=1,'oyun: skor kaydedildi');
+    ok((await rpc('game_score',{p_ad:'picnic',p_skor:5,p_sure:2000})).s===200,'oyun: masum ad engellenmez');
+    r=await rpc('game_top'); ok(r.b.some(x=>x.ad==='Pengu Usta'&&x.skor===42),'oyun: tabloda');
+    r=await rpc('game_admin',{p_password:PW,p_sil:'Pengu Usta'}); ok(!r.b.some(x=>x.ad==='Pengu Usta'),'oyun: panelden silindi');
+    await rpc('game_admin',{p_password:PW,p_sil:'picnic'});
   }
   // 📰 Rehber yazıları
   ok((await rpc('post_save',{p_password:'x',p_baslik:'Deneme başlığı',p_metin:'x'.repeat(60)})).s>=400,'yazı sadece yönetici');

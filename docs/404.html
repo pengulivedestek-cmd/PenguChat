@@ -28,6 +28,17 @@
 #oyun:focus-visible { box-shadow: 0 0 0 3px var(--accent); }
 :root[data-theme="light"] #oyun { background: linear-gradient(#e6f4f2, #d6ecea); }
 .ghint { color: var(--muted); font-size: 14px; margin: 10px 0 0; text-align: center; }
+.gsave { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; justify-content: center; margin-top: 12px; }
+.gsave input { flex: 0 1 200px; min-width: 0; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); background: rgba(0,0,0,.25); color: var(--text); font: inherit; }
+.gsave small { flex-basis: 100%; text-align: center; color: var(--muted); font-size: 12px; }
+:root[data-theme="light"] .gsave input { background: #fff; }
+.gmsg { text-align: center; font-weight: 700; min-height: 1px; margin-top: 6px; } .gmsg.ok { color: #86efac; } .gmsg.err { color: #fca5a5; }
+.board { margin-top: 14px; } .board h3 { margin: 0 0 8px; font-size: 17px; }
+.board ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.board li { display: flex; gap: 10px; align-items: center; padding: 7px 12px; border-radius: 10px; background: rgba(255,255,255,.04); font-weight: 600; }
+.board li .n { width: 26px; color: var(--muted); font-weight: 800; } .board li b { margin-left: auto; color: var(--accent); }
+.board li.me { outline: 2px solid var(--accent); }
+:root[data-theme="light"] .board li { background: rgba(7,40,38,.04); }
 </style>
 </head>
 <body>
@@ -55,6 +66,9 @@
         <div class="gbar"><span>🐧 Pengu spam'den kaçıyor</span><small><span id="gSkor">Skor: 0</span> · <span id="gRekor">Rekor: 0</span></small></div>
         <canvas id="oyun" tabindex="0" aria-label="Pengu oyunu: zıplamak için dokun ya da boşluk tuşuna bas"></canvas>
         <p class="ghint">Zıplamak için ekrana dokun ya da <b>boşluk</b> / <b>↑</b> tuşuna bas. Spam botlarına çarpma!</p>
+        <form class="gsave" id="gSave" hidden autocomplete="off"><input id="gAd" maxlength="16" placeholder="Takma adın" aria-label="Takma adın" /><button class="btn primary" type="submit">Kaydet</button><small>Takma ad herkese görünür; gerçek adını yazma.</small></form>
+        <div class="gmsg" id="gMsg"></div>
+        <div class="board"><h3>🏆 En iyiler</h3><ol id="gTop"><li>…</li></ol></div>
       </div>
     </div>
   </main>
@@ -76,12 +90,29 @@
   var EN = document.documentElement.lang === 'en';
   var T = EN ? { start: 'Tap or press Space to start', over: 'A spam bot got you!', again: 'Tap to play again', score: 'Score: ', best: 'Best: ', rec: '🎉 New record!' }
              : { start: 'Başlamak için dokun ya da boşluğa bas', over: 'Spam bot yakaladı!', again: 'Tekrar oynamak için dokun', score: 'Skor: ', best: 'Rekor: ', rec: '🎉 Yeni rekor!' };
+  var t0 = 0, lastS = 0, lastT = 0, me = '';
+  try { me = localStorage.getItem('plOyunAd') || ''; } catch (e) {}
+  function top() {
+    fetch('/api/game_top', { method: 'POST', body: '{}' }).then(function (r) { return r.ok ? r.json() : []; }).then(function (l) {
+      var E = window.PL_ESC || function (x) { return x; };
+      document.getElementById('gTop').innerHTML = l.length ? l.map(function (x, i) { return '<li' + (me && x.ad.toLowerCase() === me.toLowerCase() ? ' class="me"' : '') + '><span class="n">' + (i < 3 ? ['🥇', '🥈', '🥉'][i] : i + 1) + '</span>' + E(x.ad) + '<b>' + x.skor + '</b></li>'; }).join('') : '<li>Henüz skor yok. İlk sen ol!</li>';
+    }).catch(function () {});
+  }
+  document.getElementById('gAd').value = me;
+  document.getElementById('gSave').onsubmit = function (e) {
+    e.preventDefault(); var m = document.getElementById('gMsg'), ad = document.getElementById('gAd').value.trim();
+    fetch('/api/game_score', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ p_ad: ad, p_skor: lastS, p_sure: lastT }) })
+      .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw j; return j; }); })
+      .then(function (j) { me = ad; try { localStorage.setItem('plOyunAd', ad); } catch (x) {} m.className = 'gmsg ok'; m.textContent = (EN ? 'Saved! Rank: ' : 'Kaydedildi! Sıran: ') + j.sira; document.getElementById('gSave').hidden = true; top(); })
+      .catch(function (j) { m.className = 'gmsg err'; m.textContent = j && j.message ? j.message.charAt(0).toUpperCase() + j.message.slice(1) : (EN ? 'Could not save.' : 'Kaydedilemedi.'); });
+  };
+  top();
   var st = 'hazir', y = 0, vy = 0, obs = [], speed = 5, t = 0, score = 0, raf = 0, last = 0, yeni = false, snow = [];
   function css(v) { return getComputedStyle(document.documentElement).getPropertyValue(v).trim() || '#19c3b8'; }
   function fit() { var r = Math.min(window.devicePixelRatio || 1, 2); W = cv.clientWidth; cv.width = W * r; cv.height = H * r; c.setTransform(r, 0, 0, r, 0, 0); draw(); }
   function hud() { document.getElementById('gSkor').textContent = T.score + Math.floor(score); document.getElementById('gRekor').textContent = T.best + best; }
   function jump() {
-    if (st === 'hazir' || st === 'bitti') { st = 'oyun'; obs = []; speed = 5; t = 0; score = 0; y = 0; vy = 0; yeni = false; last = 0; cancelAnimationFrame(raf); raf = requestAnimationFrame(loop); return; }
+    if (st === 'hazir' || st === 'bitti') { t0 = Date.now(); document.getElementById('gSave').hidden = true; document.getElementById('gMsg').textContent = ''; st = 'oyun'; obs = []; speed = 5; t = 0; score = 0; y = 0; vy = 0; yeni = false; last = 0; cancelAnimationFrame(raf); raf = requestAnimationFrame(loop); return; }
     if (y === 0) vy = -11.5;
   }
   function pengu(x, gy, flap) {
@@ -132,7 +163,7 @@
     obs = obs.filter(function (o) { return o.x > -60; });
     score += .12 * dt * speed / 5;
     if (obs.some(hit)) {
-      st = 'bitti'; var s = Math.floor(score);
+      st = 'bitti'; var s = Math.floor(score); lastS = s; lastT = Date.now() - t0; if (s >= 1) document.getElementById('gSave').hidden = false;
       if (s > best) { best = s; yeni = true; try { localStorage.setItem(KEY, String(best)); } catch (e) {} }
       hud(); draw(); return;
     }

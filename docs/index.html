@@ -485,6 +485,22 @@
     body.in-maint .totop, body.in-maint .sprog { display: none; }
     :root[data-theme="light"] section.band { background: linear-gradient(180deg, transparent 0, rgba(14,159,150,.07) 90px, rgba(14,159,150,.07) calc(100% - 90px), transparent 100%); }
     @media (prefers-reduced-motion: reduce) { .card::after, .go::after, .gd::after { display: none; } .totop { transition: none; } }
+    /* Çıkınca haber ver */
+    .ntf { max-width: 640px; margin: 30px auto 0; padding: 22px; border-radius: var(--radius); background: var(--card); border: 1px solid var(--line); }
+    .ntf-h b { display: block; font-size: 19px; } .ntf-h span { color: var(--muted); font-size: 15px; }
+    .ntf-p { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0; }
+    .ntf-p label { display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 999px; border: 1px solid var(--line); cursor: pointer; font-weight: 700; font-size: 15px; }
+    .ntf-p label:has(input:checked) { border-color: var(--accent); background: rgba(25,195,184,.12); }
+    .ntf-p input { accent-color: var(--accent); width: 18px; height: 18px; margin: 0; }
+    .ntf-r { display: flex; gap: 10px; flex-wrap: wrap; }
+    .ntf-r input { flex: 1 1 220px; min-width: 0; padding: 13px 16px; border-radius: 12px; border: 1px solid var(--line); background: rgba(0,0,0,.25); color: var(--text); font: inherit; font-size: 16px; }
+    .ntf-r input:focus { outline: 2px solid rgba(25,195,184,.5); border-color: transparent; }
+    .ntf-r .btn { flex: none; }
+    .ntf-n { display: block; color: var(--muted); margin-top: 10px; font-size: 13px; } .ntf-n a { color: var(--accent); }
+    .ntf-o { margin-top: 10px; font-weight: 700; min-height: 1px; } .ntf-o.ok { color: #86efac; } .ntf-o.err { color: #fca5a5; }
+    .ntf .hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+    :root[data-theme="light"] .ntf-r input { background: #fff; }
+    :root[data-theme="light"] .ntf-o.ok { color: #15803d; } :root[data-theme="light"] .ntf-o.err { color: #b91c1c; }
     .reveal { opacity: 0; transform: translateY(24px); transition: opacity .7s ease, transform .7s ease; }
     .reveal.in { opacity: 1; transform: none; }
     @media (prefers-reduced-motion: reduce) { .reveal { opacity: 1; transform: none; transition: none; } html { scroll-behavior: auto; } }
@@ -858,6 +874,18 @@
           <a class="go" href="https://pengulive.pages.dev/indir/PenguChat-Setup.exe">Windows için indir</a>
         </div>
       </div>
+      <form class="ntf reveal" id="ntf" autocomplete="off">
+        <div class="ntf-h"><b>🔔 Çıkınca haber verelim</b><span>Mağazada yayına girdiği gün tek bir mail atarız.</span></div>
+        <div class="ntf-p" id="ntfP">
+          <label data-k="ios"><input type="checkbox" checked /> 🍎 iPhone</label>
+          <label data-k="android"><input type="checkbox" checked /> 🤖 Android</label>
+          <label data-k="pc"><input type="checkbox" /> 🪟 Windows</label>
+        </div>
+        <div class="ntf-r"><input id="ntfMail" type="email" inputmode="email" maxlength="120" placeholder="e-posta adresin" aria-label="E-posta adresin" /><button class="btn primary" type="submit" id="ntfBtn"><span><b>Haber ver</b></span></button></div>
+        <div class="hp" aria-hidden="true"><input id="ntfWeb" tabindex="-1" autocomplete="off" /></div>
+        <small class="ntf-n">Mail adresini sadece bunun için kullanırız; her mailde listeden çıkma linki var. <a href="/gizlilik/#haber">Gizlilik</a></small>
+        <div class="ntf-o" id="ntfOut"></div>
+      </form>
     </div>
   </section>
 
@@ -1089,7 +1117,7 @@
       fetch('/api/site_status', { method: 'POST', body: '{}' }).then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (d) {
         if (d.maintenance) maint(d.message, d.eta);
         // Özel gün teması (panelden açılır): yılbaşı karı, süsler
-        if (d.sezon && !window.PLSezon) { var sz = document.createElement('script'); sz.src = '/sezon.js?v=3'; sz.onload = function () { window.PLSezon(d.sezon); }; document.head.appendChild(sz); }
+        if (d.sezon && !window.PLSezon) { var sz = document.createElement('script'); sz.src = '/sezon.js?v=4'; sz.onload = function () { window.PLSezon(d.sezon); }; document.head.appendChild(sz); }
         // Panelden değiştirilen ana sayfa görselleri
         Object.keys(d.images || {}).forEach(function (k) {
           document.querySelectorAll('[data-img="' + k + '"]').forEach(function (im) { im.src = '/img/' + k + '?v=' + encodeURIComponent(d.images[k]); });
@@ -1235,6 +1263,10 @@
         // Hiç kart yoksa "çok yakında" yazısı
         var any = [].some.call(document.querySelectorAll('.dl-grid .dl'), function (c) { return !c.classList.contains('dl-off'); });
         document.getElementById('dlEmpty').style.display = any ? 'none' : '';
+        // Haber ver: zaten indirilebilen cihazlar listeden çıkar; hepsi hazırsa kutu gizlenir
+        var hazir = { ios: !!st.ios, android: !!st.android, pc: !!st.exe }, kalan = 0;
+        [].forEach.call(document.querySelectorAll('#ntfP label'), function (l) { var h = hazir[l.dataset.k]; l.style.display = h ? 'none' : ''; if (h) l.querySelector('input').checked = false; else kalan++; });
+        document.getElementById('ntf').style.display = kalan ? '' : 'none';
         if (st.android) on('dlPlay', 'https://play.google.com/store/apps/details?id=com.dualchat.mobile', "Google Play'den indir", "Play Store'dan ücretsiz indir. Güncellemeler Play Store'dan gelir.");
       }
       var step = function () { var it = track.querySelector('.p-item'); return it ? it.getBoundingClientRect().width + 18 : 300; };
@@ -1295,6 +1327,23 @@
         var c = e.target.closest && e.target.closest('.card, .go, .gd'); if (!c) return;
         var r = c.getBoundingClientRect(); c.style.setProperty('--mx', (e.clientX - r.left) + 'px'); c.style.setProperty('--my', (e.clientY - r.top) + 'px');
       }, { passive: true });
+    })();
+    // Çıkınca haber ver
+    (function () {
+      var f = document.getElementById('ntf'); if (!f) return; var T0 = Date.now(), out = document.getElementById('ntfOut');
+      f.onsubmit = function (e) {
+        e.preventDefault(); out.className = 'ntf-o';
+        var a = { p_mail: document.getElementById('ntfMail').value.trim(), p_web: document.getElementById('ntfWeb').value, p_t: Date.now() - T0 };
+        [].forEach.call(document.querySelectorAll('#ntfP label'), function (l) { a['p_' + l.dataset.k] = l.style.display !== 'none' && l.querySelector('input').checked; });
+        if (!/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(a.p_mail)) { out.className = 'ntf-o err'; out.textContent = 'E-posta adresini kontrol et.'; return; }
+        if (!a.p_ios && !a.p_android && !a.p_pc) { out.className = 'ntf-o err'; out.textContent = 'En az bir cihaz seç.'; return; }
+        var b = document.getElementById('ntfBtn'); b.disabled = true;
+        fetch('/api/notify_join', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(a) })
+          .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw j; return j; }); })
+          .then(function (j) { out.className = 'ntf-o ok'; out.textContent = j === 'zaten' ? 'Zaten listedesin, çıkınca haber vereceğiz 🐧' : 'Mailine bir onay linki gönderdik. Linke tıklayınca listeye eklenirsin 📬'; f.querySelector('.ntf-r').style.display = 'none'; })
+          .catch(function (j) { out.className = 'ntf-o err'; out.textContent = j && j.message ? j.message.charAt(0).toUpperCase() + j.message.slice(1) + '.' : 'Gönderilemedi, biraz sonra tekrar dene.'; })
+          .then(function () { b.disabled = false; });
+      };
     })();
   </script>
 </body>

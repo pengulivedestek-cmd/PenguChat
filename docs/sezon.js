@@ -11,8 +11,21 @@
   function svgEl(h) { var d = document.createElement('div'); d.innerHTML = h; return d.firstChild; }
 
   // Türkiye saatine göre bugünün teması
+  var MILLI = { '23nisan': [4, 23], '19mayis': [5, 19], '30agustos': [8, 30], '29ekim': [10, 29] }, DINI = ['ramazan', 'kurban'];
+  // Hicri takvime göre dini bayram (Ramazan: Şevval 1-3, Kurban: Zilhicce 10-13)
+  function dini(dt) {
+    try {
+      var p = new Intl.DateTimeFormat('en-u-ca-islamic-umalqura', { month: 'numeric', day: 'numeric', timeZone: 'Europe/Istanbul' }).formatToParts(dt);
+      var m = +p.filter(function (x) { return x.type === 'month'; })[0].value, d = +p.filter(function (x) { return x.type === 'day'; })[0].value;
+      if (m === 10 && d <= 3) return 'ramazan';
+      if (m === 12 && d >= 10 && d <= 13) return 'kurban';
+    } catch (e) {}
+    return '';
+  }
   function oto() {
     var t = new Date(Date.now() + 3 * 3600 * 1000), m = t.getUTCMonth() + 1, d = t.getUTCDate();
+    for (var k in MILLI) if (MILLI[k][0] === m && MILLI[k][1] === d) return k;
+    var dn = dini(new Date()); if (dn) return dn;
     if ((m === 12 && d >= 15) || (m === 1 && d <= 6)) return 'yilbasi';
     if (m === 12 || m === 1 || m === 2) return 'kis';
     if (m <= 5) return 'ilkbahar';
@@ -20,6 +33,7 @@
     return 'sonbahar';
   }
 
+  var FLAG = '<svg class="sz-logo sz-flag" viewBox="0 0 30 20" aria-hidden="true"><rect width="30" height="20" rx="2" fill="#e30a17"/><circle cx="11" cy="10" r="5" fill="#fff"/><circle cx="12.3" cy="10" r="4" fill="#e30a17"/><path d="M17.2 10 L20.9 8.8 L18.6 11.9 L18.6 8.1 L20.9 11.2 Z" fill="#fff"/></svg>';
   var HAT = '<svg class="sz-logo sz-hat" viewBox="0 0 64 52" aria-hidden="true"><path d="M8 40 C 18 12, 40 2, 56 14 C 50 18, 46 26, 46 40 Z" fill="#e11d2e"/><circle cx="57" cy="14" r="6" fill="#fff"/><rect x="2" y="36" width="50" height="12" rx="6" fill="#fff"/></svg>';
   var GLASSES = '<svg class="sz-logo sz-glass" viewBox="0 0 64 24" aria-hidden="true"><path d="M2 6 H62" stroke="#111" stroke-width="3"/><rect x="6" y="4" width="22" height="16" rx="7" fill="#111"/><rect x="36" y="4" width="22" height="16" rx="7" fill="#111"/><rect x="10" y="7" width="7" height="3" rx="1.5" fill="#fff" opacity=".55"/><rect x="40" y="7" width="7" height="3" rx="1.5" fill="#fff" opacity=".55"/></svg>';
   var FLOWER = '<svg class="sz-logo sz-flower" viewBox="0 0 40 40" aria-hidden="true"><g fill="#f9a8d4"><circle cx="20" cy="9" r="8"/><circle cx="31" cy="17" r="8"/><circle cx="27" cy="30" r="8"/><circle cx="13" cy="30" r="8"/><circle cx="9" cy="17" r="8"/></g><circle cx="20" cy="20" r="6" fill="#facc15"/></svg>';
@@ -57,6 +71,13 @@
       'a.brand{position:relative}.sz-logo{position:absolute;pointer-events:none;z-index:2;filter:drop-shadow(0 2px 2px rgba(0,0,0,.3))}' +
       '.sz-hat{width:30px;height:24px;left:-9px;top:-13px;transform:rotate(-18deg)}' +
       '.sz-glass{width:24px;height:10px;left:5px;top:12px}' +
+      '.sz-flag{width:20px;height:14px;left:-6px;top:-6px;transform:rotate(-10deg);border-radius:2px}' +
+      '.sz-bunting{position:absolute;left:0;right:0;bottom:-18px;height:20px;pointer-events:none;z-index:1}.sz-bunting svg{display:block;width:100%;height:100%}' +
+      '.sz-lanterns{position:absolute;left:0;right:0;top:100%;height:70px;pointer-events:none;z-index:1;overflow:visible}' +
+      '.sz-lanterns svg{position:absolute;top:0;width:26px;height:60px;transform-origin:50% 0;animation:szsw 3.4s ease-in-out infinite;filter:drop-shadow(0 0 8px rgba(251,191,36,.55))}' +
+      '@keyframes szsw{0%,100%{transform:rotate(-5deg)}50%{transform:rotate(5deg)}}' +
+      '@media (max-width:700px){.sz-lanterns svg{width:20px;height:46px}}' +
+      '.sz-pill span{max-width:calc(100vw - 110px)}' +
       '.sz-flower{width:16px;height:16px;left:-4px;top:-5px}.sz-leaf{width:16px;height:16px;left:-5px;top:-6px;transform:rotate(-20deg)}' +
       '#szFx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:40}' +
       '.sz-pill{position:fixed;left:14px;bottom:16px;z-index:44;display:flex;align-items:center;gap:8px;padding:6px 6px 6px 14px;border-radius:999px;background:rgba(7,28,27,.86);border:1px solid rgba(255,255,255,.14);color:#f2fbfa;font:700 14px/1.2 Inter,system-ui,sans-serif;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:0 8px 20px rgba(0,0,0,.3)}' +
@@ -88,9 +109,10 @@
       '.sz-sun i{position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle,#fde047 0 38%,rgba(253,224,71,.35) 39%,transparent 70%);animation:szs 6s ease-in-out infinite}' +
       '@keyframes szs{50%{transform:scale(1.08)}}' +
       '@media (max-width:700px){.sz-sun{width:80px;height:80px;top:14px;right:4%}}' +
-      '@media (prefers-reduced-motion: reduce){.sz-lights circle,.sz-bulbs circle,.sz-sun i,.sz-snow,.sz-host:hover>.sz-snow svg{animation:none}}'
+      '@media (prefers-reduced-motion: reduce){.sz-lanterns svg,.sz-lights circle,.sz-bulbs circle,.sz-sun i,.sz-snow,.sz-host:hover>.sz-snow svg{animation:none}}'
     );
-    var logo = { yilbasi: HAT, yaz: GLASSES, ilkbahar: FLOWER, sonbahar: LEAF }[kind];
+    var milli = !!MILLI[kind], din = DINI.indexOf(kind) >= 0;
+    var logo = milli ? FLAG : { yilbasi: HAT, yaz: GLASSES, ilkbahar: FLOWER, sonbahar: LEAF }[kind];
     if (logo) document.querySelectorAll('a.brand').forEach(function (b) { if (b.querySelector('img') && !b.querySelector('.sz-logo')) b.insertAdjacentHTML('afterbegin', logo); });
 
     // Yılbaşı: menü altında ışıklar, köşede ağaç, sayfa sonunda ağaçlar
@@ -107,6 +129,25 @@
       document.body.appendChild(svgEl(tree('sz-tree-f')));
       var foot = document.querySelector('footer .wrap');
       if (foot) { var tr = document.createElement('div'); tr.className = 'sz-trees'; tr.setAttribute('aria-hidden', 'true'); tr.innerHTML = tree('sz-tree-in') + tree('sz-tree-in') + tree('sz-tree-in'); foot.insertBefore(tr, foot.firstChild); }
+    }
+    // Milli bayram: menünün altında kırmızı-beyaz flama
+    if (milli && nav) {
+      var bw = Math.max(320, nav.clientWidth || innerWidth), bn = Math.max(10, Math.round(bw / 34)), bp = '';
+      for (var bi = 0; bi < bn; bi++) { var bx = bi * bw / bn, bs = bw / bn; bp += '<path d="M' + bx.toFixed(1) + ' 2 L' + (bx + bs).toFixed(1) + ' 2 L' + (bx + bs / 2).toFixed(1) + ' 18 Z" fill="' + (bi % 2 ? '#fff' : '#e30a17') + '"/>'; }
+      var bu = document.createElement('div'); bu.className = 'sz-bunting'; bu.setAttribute('aria-hidden', 'true');
+      bu.innerHTML = '<svg viewBox="0 0 ' + bw + ' 20" preserveAspectRatio="none"><path d="M0 2 H' + bw + '" stroke="rgba(255,255,255,.6)" stroke-width="1.5"/>' + bp + '</svg>';
+      nav.appendChild(bu);
+    }
+    // Dini bayram: menüden sarkan fenerler
+    if (din && nav) {
+      var ln = document.createElement('div'); ln.className = 'sz-lanterns'; ln.setAttribute('aria-hidden', 'true');
+      var LC = ['#f59e0b', '#ef4444', '#10b981', '#3b82f6', '#a855f7'], lh = '', cnt = innerWidth < 700 ? 5 : 9;
+      for (var li = 0; li < cnt; li++) {
+        var c1 = LC[li % LC.length], len = 10 + (li % 3) * 8;
+        lh += '<svg viewBox="0 0 26 70" style="left:' + ((li + .5) / cnt * 100).toFixed(1) + '%;animation-delay:' + (li % 4) * .4 + 's;height:' + (40 + len) + 'px"><line x1="13" y1="0" x2="13" y2="' + len + '" stroke="#fde68a" stroke-width="1"/>' +
+          '<g transform="translate(0 ' + len + ')"><rect x="9" y="0" width="8" height="4" rx="1" fill="#b45309"/><path d="M5 6 Q13 2 21 6 L23 26 Q13 32 3 26 Z" fill="' + c1 + '"/><path d="M8 8 L8 25 M13 6 L13 28 M18 8 L18 25" stroke="rgba(255,255,255,.35)" stroke-width="1"/><ellipse cx="13" cy="17" rx="4" ry="6" fill="#fde68a" opacity=".85"/><path d="M10 28 L16 28 L13 34 Z" fill="#b45309"/></g></svg>';
+      }
+      ln.innerHTML = lh; nav.appendChild(ln);
     }
     // Yaz: güneş
     if (kind === 'yaz') {
@@ -142,8 +183,12 @@
     // Yağan parçacıklar
     var KEY = 'plEfekt', on = !reduce;
     try { var sv = localStorage.getItem(KEY); if (sv === '0') on = false; if (sv === '1') on = true; } catch (e) {}
-    var TXT = { kis: ['❄️ Kış geldi!', '❄️ Winter is here!'], yilbasi: ['🎄 Mutlu yıllar!', '🎄 Happy New Year!'], ilkbahar: ['🌸 Bahar geldi!', '🌸 Spring is here!'], yaz: ['☀️ İyi yazlar!', '☀️ Happy summer!'], sonbahar: ['🍂 Merhaba sonbahar!', '🍂 Hello autumn!'] }[kind];
-    var ICON = { kis: '❄️', yilbasi: '❄️', ilkbahar: '🌸', yaz: '✨', sonbahar: '🍂' }[kind];
+    var TXT = { '23nisan': ['🇹🇷 23 Nisan Ulusal Egemenlik ve Çocuk Bayramı kutlu olsun!', '🇹🇷 Happy National Sovereignty and Children\'s Day!'],
+      '19mayis': ['🇹🇷 19 Mayıs Atatürk\'ü Anma, Gençlik ve Spor Bayramı kutlu olsun!', '🇹🇷 Happy Commemoration of Atatürk, Youth and Sports Day!'],
+      '30agustos': ['🇹🇷 30 Ağustos Zafer Bayramı kutlu olsun!', '🇹🇷 Happy Victory Day!'], '29ekim': ['🇹🇷 29 Ekim Cumhuriyet Bayramı kutlu olsun!', '🇹🇷 Happy Republic Day!'],
+      ramazan: ['🌙 Ramazan Bayramınız mübarek olsun!', '🌙 Happy Eid al-Fitr!'], kurban: ['🌙 Kurban Bayramınız mübarek olsun!', '🌙 Happy Eid al-Adha!'],
+      kis: ['❄️ Kış geldi!', '❄️ Winter is here!'], yilbasi: ['🎄 Mutlu yıllar!', '🎄 Happy New Year!'], ilkbahar: ['🌸 Bahar geldi!', '🌸 Spring is here!'], yaz: ['☀️ İyi yazlar!', '☀️ Happy summer!'], sonbahar: ['🍂 Merhaba sonbahar!', '🍂 Hello autumn!'] }[kind];
+    var ICON = { '23nisan': '🎉', '19mayis': '🎉', '30agustos': '🎉', '29ekim': '🎉', ramazan: '✨', kurban: '✨', kis: '❄️', yilbasi: '❄️', ilkbahar: '🌸', yaz: '✨', sonbahar: '🍂' }[kind];
     var pill = document.createElement('div'); pill.className = 'sz-pill';
     pill.innerHTML = '<span>' + TXT[EN ? 1 : 0] + '</span><button type="button"></button>';
     document.body.appendChild(pill);
@@ -170,8 +215,8 @@
       if (P.length > 420) P.splice(0, P.length - 420);
     }
     function make() {
-      var base = kar ? 11 : 26, n = Math.round(Math.min(kar ? 140 : 46, Math.max(kar ? 40 : 16, innerWidth / base))); P = [];
-      for (var i = 0; i < n; i++) P.push({ vx: 0, vy: 0, x: rnd(0, innerWidth), y: rnd(0, innerHeight), r: kar ? (Math.random() < .14 ? rnd(4.5, 7) : rnd(1, 3.4)) : rnd(5, 10), s: kind === 'yaz' ? -rnd(.2, .6) : kar ? rnd(.4, 1.5) : rnd(.5, 1.2), d: rnd(0, 6.28), a: rnd(0, 6.28), va: rnd(-.03, .03), o: rnd(.45, .95), c: Math.floor(rnd(0, 3)) });
+      var base = kar ? 11 : milli ? 14 : 26, n = Math.round(Math.min(kar ? 140 : milli ? 90 : 46, Math.max(kar ? 40 : 16, innerWidth / base))); P = [];
+      for (var i = 0; i < n; i++) P.push({ vx: 0, vy: 0, x: rnd(0, innerWidth), y: rnd(0, innerHeight), r: kar ? (Math.random() < .14 ? rnd(4.5, 7) : rnd(1, 3.4)) : milli ? rnd(3, 6) : din ? rnd(3, 6.5) : rnd(5, 10), s: kind === 'yaz' ? -rnd(.2, .6) : kar ? rnd(.4, 1.5) : rnd(.5, 1.2), d: rnd(0, 6.28), a: rnd(0, 6.28), va: rnd(-.03, .03), o: rnd(.45, .95), c: Math.floor(rnd(0, 3)) });
     }
     var LEAFC = ['#f97316', '#dc2626', '#facc15'], PETAL = ['#f9a8d4', '#fbcfe8', '#fff'];
     function draw(c, p) {
@@ -185,6 +230,12 @@
       }
       c.save(); c.translate(p.x, p.y); c.rotate(p.a); c.globalAlpha = p.o;
       if (kind === 'yaz') { var g = c.createRadialGradient(0, 0, 0, 0, 0, p.r); g.addColorStop(0, 'rgba(255,240,170,.9)'); g.addColorStop(1, 'rgba(255,240,170,0)'); c.fillStyle = g; c.beginPath(); c.arc(0, 0, p.r, 0, 6.283); c.fill(); }
+      else if (milli) { c.fillStyle = p.c % 2 ? '#ffffff' : '#e30a17'; c.fillRect(-p.r, -p.r * .45, p.r * 2, p.r * .9); }
+      else if (din) {
+        c.fillStyle = p.c === 0 ? '#fde68a' : '#fbbf24';
+        if (p.c === 2) { var R = p.r * 1.3; c.beginPath(); c.arc(0, 0, R, Math.PI * .3, Math.PI * 1.7, false); c.arc(R * .45, 0, R * .85, Math.PI * 1.62, Math.PI * .38, true); c.closePath(); c.fill(); }
+        else { c.beginPath(); for (var k = 0; k < 10; k++) { var rr = k % 2 ? p.r * .45 : p.r, aa = k * Math.PI / 5 - Math.PI / 2; c.lineTo(Math.cos(aa) * rr, Math.sin(aa) * rr); } c.closePath(); c.fill(); }
+      }
       else if (kind === 'ilkbahar') { c.fillStyle = PETAL[p.c]; c.beginPath(); c.ellipse(0, 0, p.r * .9, p.r * .5, 0, 0, 6.283); c.fill(); }
       else { c.fillStyle = LEAFC[p.c]; c.beginPath(); c.moveTo(-p.r, 0); c.quadraticCurveTo(0, -p.r, p.r, 0); c.quadraticCurveTo(0, p.r, -p.r, 0); c.fill(); }
       c.restore();
@@ -219,7 +270,7 @@
   window.PLSezon = function (s) {
     if (done || !s) return; done = true;
     var kind = s === 'oto' ? oto() : s;
-    if (['kis', 'yilbasi', 'ilkbahar', 'yaz', 'sonbahar'].indexOf(kind) < 0) return;
+    if (['kis', 'yilbasi', 'ilkbahar', 'yaz', 'sonbahar', 'ramazan', 'kurban'].indexOf(kind) < 0 && !MILLI[kind]) return;
     // Sayfadaki kartlar (vitrin, SSS…) sonradan yüklendiği için biraz bekle
     var go = function () { setTimeout(function () { effects(kind); }, 700); };
     if (document.readyState !== 'loading') go(); else document.addEventListener('DOMContentLoaded', go);
