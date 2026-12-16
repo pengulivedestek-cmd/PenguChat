@@ -1,9 +1,9 @@
-Tarih: 2026-12-16T10:44Z
+Tarih: 2026-12-16T14:48Z
 Sonuç: success
 Asıl sunucu: https://pengulive.pengulive-destek.workers.dev
 Deneme sunucusu: https://pengulive-dev.pengulive-destek.workers.dev
-Bilgisayarda test: 218 geçti, 0 hata
-Sunucuda test: 161 geçti, 0 hata
+Bilgisayarda test: 219 geçti, 0 hata
+Sunucuda test: 162 geçti, 0 hata
 Asıl sunucu cevabı: {"maintenance":false,"message":"","eta":"","announcement":"","announcement_at":null}
 Yönetici şifresi: var
 Gmail uygulama şifresi: var
