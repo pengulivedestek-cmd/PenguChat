@@ -1,15 +1,13 @@
-Tarih: 2026-12-17T10:20:28Z  Mod: ayar
+Tarih: 2026-12-17T10:21:14Z  Mod: ayar
 Sunucu: PenguLive
-topluluk özelliği: açıldı
-duyuru kanalı yapıldı: duyurular
-duyuru kanalı yapıldı: güncellemeler
-karşılama ekranı kurulamadı: PATCH /guilds/1425726291314737236/welcome-screen -> 400 {"message": "Invalid Form Body", "code": 50035, "errors": {"welcome_channels": {"_errors": [{"code": "WE
+topluluk özelliği: zaten açık
+karşılama ekranı kurulamadı: ATCH /guilds/1425726291314737236/welcome-screen -> 400 {"message": "Invalid Form Body", "code": 50035, "errors": {"welcome_channels": {"_errors": [{"code": "WELCOME_CHANNEL_PERMISSIONS_REQUIRED", "message": "Welcome channels must be readable by everyone."}]}}}
 yavaş mod: ayarlandı {'genel-sohbet': 3, 'yayın-paylaş': 30, 'medya': 5, 'yardım': 5, 'hata-bildir': 10, 'öneriler': 30, 'test-geri-bildirim': 5}
 ses odası: Genel Sohbet sınırsız
 ses odası: Yayın Odası 10
 ses odası: AFK sınırsız
-sabitlendi: kurallar
-sabitlendi: hoş-geldin
+  sabitlenemedi: kurallar PUT /channels/1583065590560460801/pins/1583066374639591557 -> 400 {"message": "Cannot execute action
+  sabitlenemedi: hoş-geldin PUT /channels/1583065589969326190/pins/1583066376879218729 -> 400 {"message": "Cannot execute action
 --- KORUMA (AutoMod) ---
 AÇIK   Küfür / hakaret filtresi -> mesajı engelle, mod-log bildirimi
 AÇIK   Discord hazır filtreler -> mesajı engelle, mod-log bildirimi
