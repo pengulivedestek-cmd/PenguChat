@@ -234,6 +234,45 @@ def ayar():
         print(('AÇIK  ' if r['enabled'] else 'KAPALI'),r['name'],'->',', '.join(map(str,acts)))
     print('BITTI')
 
+def botrol():
+    """'🤖 Bot' rolunu kur, bota ver; botun yetkisini ve korumayi kontrol et."""
+    gs=req('GET','/users/@me/guilds'); gid=gs[0]['id']
+    me=req('GET','/users/@me'); mem=req('GET',f'/guilds/{gid}/members/{me["id"]}')
+    roles={r['id']:r for r in req('GET',f'/guilds/{gid}/roles')}
+    izin=0
+    for rid in mem['roles']+[gid]: izin|=int(roles[rid]['permissions'])
+    AD={3:'Yönetici',4:'Kanalları yönet',5:'Sunucuyu yönet',28:'Rolleri yönet',10:'Kanalları görüntüle',11:'Mesaj gönder',13:'Mesajları yönet',14:'Bağlantı yerleştir',16:'Mesaj geçmişini oku'}
+    print('Bot:',me['username'],'| rolleri:',[roles[r]['name'] for r in mem['roles']])
+    print('Botun yetkileri:',', '.join(v for k,v in AD.items() if izin&B(k)) or 'yok')
+    GEREK=VIEW|SEND|B(14)|B(16)|B(13)
+    print('Bot görevleri için yeterli mi:','EVET' if (izin&B(3)) or (izin&GEREK)==GEREK else 'HAYIR')
+    BOT_IZIN=VIEW|SEND|B(14)|B(15)|B(16)|B(13)|REACT|B(18)|SEND_TH
+    br=next((r for r in roles.values() if r['name']=='🤖 Bot'),None)
+    if not (izin&(B(3)|B(28))):
+        print('🤖 Bot rolü kurulamadı: botun "Rolleri yönet" yetkisi yok (elle eklenmeli)')
+    else:
+        try:
+            if not br: br=req('POST',f'/guilds/{gid}/roles',{'name':'🤖 Bot','color':0x5865F2,'permissions':str(BOT_IZIN),'hoist':True,'mentionable':False}); print('🤖 Bot rolü oluşturuldu')
+            else: req('PATCH',f'/guilds/{gid}/roles/{br["id"]}',{'permissions':str(BOT_IZIN),'hoist':True}); print('🤖 Bot rolü güncellendi')
+            if br['id'] not in mem['roles']: req('PUT',f'/guilds/{gid}/members/{me["id"]}/roles/{br["id"]}'); print('🤖 Bot rolü bota verildi')
+            else: print('🤖 Bot rolü botta zaten var')
+            # rolu Yetkili'nin altina, Yayinci'nin ustune koy
+            roles={r['id']:r for r in req('GET',f'/guilds/{gid}/roles')}
+            yay=next((r for r in roles.values() if r['name']=='🎥 Yayıncı'),None)
+            if yay: 
+                try: req('PATCH',f'/guilds/{gid}/roles',[{'id':br['id'],'position':yay['position']+1}])
+                except RuntimeError as e: print('  sıralama yapılamadı:',str(e)[:100])
+        except RuntimeError as e: print('🤖 Bot rolü kurulamadı:',str(e)[-200:])
+    print('--- KORUMA (AutoMod) ---')
+    try:
+        for r in req('GET',f'/guilds/{gid}/auto-moderation/rules'):
+            acts=[{1:'mesajı engelle',2:'mod-log bildirimi',3:'susturma'}.get(a['type'],a['type']) for a in r['actions']]
+            print(('AÇIK  ' if r['enabled'] else 'KAPALI'),r['name'],'->',', '.join(map(str,acts)))
+    except RuntimeError as e: print('koruma okunamadı (bot "Sunucuyu yönet" yetkisi istiyor):',str(e)[:80])
+    g=req('GET',f'/guilds/{gid}')
+    print('Doğrulama seviyesi:',{0:'yok',1:'düşük',2:'orta',3:'yüksek',4:'en yüksek'}.get(g['verification_level']),'| uygunsuz medya filtresi:',{0:'kapalı',1:'rolsüzler',2:'herkes'}.get(g['explicit_content_filter']))
+    print('BITTI')
+
 if __name__=='__main__':
     m=sys.argv[1] if len(sys.argv)>1 else 'plan'
-    ayar() if m=='ayar' else main(m)
+    ayar() if m=='ayar' else botrol() if m=='botrol' else main(m)
