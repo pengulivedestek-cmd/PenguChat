@@ -273,6 +273,9 @@ def botrol():
     print('Doğrulama seviyesi:',{0:'yok',1:'düşük',2:'orta',3:'yüksek',4:'en yüksek'}.get(g['verification_level']),'| uygunsuz medya filtresi:',{0:'kapalı',1:'rolsüzler',2:'herkes'}.get(g['explicit_content_filter']))
     print('BITTI')
 
+def ch_by_id(ch,i):
+    return next((c for c in ch.values() if c['id']==i),None) if i else None
+
 def v2():
     """Bildirim/kimlik rolleri, 🤖 Bot rolu, yardim forumu, uye sayaci, rol secme ekrani, karsilama ekrani. Siler: sadece eski #yardım yazi kanali."""
     gs=req('GET','/users/@me/guilds'); gid=gs[0]['id']; me=req('GET','/users/@me')
@@ -317,6 +320,20 @@ def v2():
     else: print('üye sayacı: zaten var')
     # --- rol seçme ekranı (Onboarding) ---
     ch=kanallar(); ro=roller()
+    ev=int(next(r for r in ro.values() if r['id']==gid)['permissions'])
+    print('@everyone rol izni görme:', 'EVET' if ev&VIEW else 'HAYIR')
+    if not ev&VIEW:
+        req('PATCH',f'/guilds/{gid}/roles/{gid}',{'permissions':str(ev|VIEW|SEND|B(16)|CONNECT|B(21)|REACT|B(14)|B(15))}); print('  @everyone görme izni açıldı')
+    for n in ['hoş-geldin','kurallar','duyurular','güncellemeler','genel-sohbet','yayın-paylaş','medya','yardım','hata-bildir','öneriler']:
+        c=ch.get(n)
+        if not c: continue
+        par=ch_by_id(ch,c.get('parent_id'))
+        for kim,x in (('kanal',c),('kategori',par)):
+            if not x: continue
+            for o in x.get('permission_overwrites',[]):
+                if o['id']==gid and int(o['deny'])&VIEW:
+                    print('  @everyone kapalı:',n,'(',kim,')','-> açılıyor')
+                    req('PUT',f'/channels/{x["id"]}/permissions/{gid}',{'type':0,'allow':o['allow'],'deny':str(int(o['deny'])&~VIEW)})
     acik=[ch[n]['id'] for n in ['hoş-geldin','kurallar','duyurular','güncellemeler','genel-sohbet','yayın-paylaş','medya','yardım','hata-bildir','öneriler'] if n in ch]
     sayac=[100]
     def sec(ad,acik_,emoji,rol):
