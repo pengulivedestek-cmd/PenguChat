@@ -189,12 +189,12 @@ def ayar():
         try:
             req('PATCH',f'/guilds/{gid}/welcome-screen',{'enabled':True,'description':'Twitch ve Kick sohbeti tek ekranda. Soruların, hataların ve fikirlerin için buradayız!',
                 'welcome_channels':[
-                  {'channel_id':ch['kurallar']['id'],'description':'Önce kuralları oku','emoji_name':'📜'},
+                  {'channel_id':ch['duyurular']['id'],'description':'Duyuruları takip et','emoji_name':'📢'},
                   {'channel_id':ch['yardım']['id'],'description':'Uygulamayla ilgili soru sor','emoji_name':'❓'},
                   {'channel_id':ch['hata-bildir']['id'],'description':'Bir hata mı buldun?','emoji_name':'🐞'},
                   {'channel_id':ch['genel-sohbet']['id'],'description':'Sohbete katıl','emoji_name':'💬'}]})
             print('karşılama ekranı: kuruldu')
-        except RuntimeError as e: print('karşılama ekranı kurulamadı:',str(e)[:160])
+        except RuntimeError as e: print('karşılama ekranı kurulamadı:',str(e)[-260:])
     # yavas mod ve konu arsivi
     YAVAS={'genel-sohbet':3,'yayın-paylaş':30,'medya':5,'yardım':5,'hata-bildir':10,'öneriler':30,'test-geri-bildirim':5}
     for ad,c in ch.items():
