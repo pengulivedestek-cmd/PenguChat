@@ -1,7 +1,9 @@
-Tarih: 2026-12-17T10:21:14Z  Mod: ayar
+Tarih: 2026-12-17T10:22:00Z  Mod: ayar
 Sunucu: PenguLive
+@everyone kanalları görebiliyor mu: HAYIR
+@everyone temel izinleri açıldı (görme, yazma, ses, tepki...)
 topluluk özelliği: zaten açık
-karşılama ekranı kurulamadı: ATCH /guilds/1425726291314737236/welcome-screen -> 400 {"message": "Invalid Form Body", "code": 50035, "errors": {"welcome_channels": {"_errors": [{"code": "WELCOME_CHANNEL_PERMISSIONS_REQUIRED", "message": "Welcome channels must be readable by everyone."}]}}}
+karşılama ekranı: kuruldu
 yavaş mod: ayarlandı {'genel-sohbet': 3, 'yayın-paylaş': 30, 'medya': 5, 'yardım': 5, 'hata-bildir': 10, 'öneriler': 30, 'test-geri-bildirim': 5}
 ses odası: Genel Sohbet sınırsız
 ses odası: Yayın Odası 10
