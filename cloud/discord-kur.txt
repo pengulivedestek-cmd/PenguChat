@@ -1,13 +1,8 @@
-Tarih: 2026-12-17T10:44:58Z  Mod: v2
+Tarih: 2026-12-17T10:45:58Z  Mod: v2
 Uygulama no (davet linki icin): 1583062780829900832
-rol: 🔴 Canlı Bildirim
-rol: 📢 Güncelleme Bildirimi
-rol: 📺 Yayın yapıyorum
-rol: 🔨 Mod yapıyorum
-rol: 👀 İzleyici
 🤖 Bot rolü: hazır ve bota verildi (yönetici kapatılınca bu yetkilerle çalışır)
-yardım: forum kanalına çevrildi
-üye sayacı: eklendi
-rol seçme ekranı kurulamadı: 726291314737236/onboarding -> 400 {"message": "Invalid Form Body", "code": 50035, "errors": {"prompts": {"0": {"id": {"_errors": [{"code": "BASE_TYPE_REQUIRED", "message": "This field is required"}]}}, "1": {"id": {"_errors": [{"code": "BASE_TYPE_REQUIRED", "message": "This field is required"}]}}}}}
+yardım: zaten forum
+üye sayacı: zaten var
+rol seçme ekranı kurulamadı: PUT /guilds/1425726291314737236/onboarding -> 400 {"message": "Invalid Form Body", "code": 50035, "errors": {"default_channel_ids": {"_errors": [{"code": "DEFAULT_CHANNEL_REQUIRES_EVERYONE_ACCESS", "message": "Default channel requires @everyone access."}]}}}
 karşılama ekranı: sage": "Invalid Form Body", "code": 50035, "errors": {"welcome_channels": {"_errors": [{"code": "WELCOME_CHANNEL_PERMISSIONS_REQUIRED", "message": "Welcome channels must be readable by everyone."}]}}}
 BITTI
