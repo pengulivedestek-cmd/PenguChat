@@ -318,14 +318,16 @@ def v2():
     # --- rol seçme ekranı (Onboarding) ---
     ch=kanallar(); ro=roller()
     acik=[ch[n]['id'] for n in ['hoş-geldin','kurallar','duyurular','güncellemeler','genel-sohbet','yayın-paylaş','medya','yardım','hata-bildir','öneriler'] if n in ch]
-    def sec(ad,acik_,emoji,rol): return {'title':ad,'description':acik_,'emoji':{'name':emoji},'role_ids':[ro[rol]['id']],'channel_ids':[]}
+    sayac=[100]
+    def sec(ad,acik_,emoji,rol):
+        sayac[0]+=1; return {'id':str(sayac[0]),'title':ad,'description':acik_,'emoji':{'name':emoji},'role_ids':[ro[rol]['id']],'channel_ids':[]}
     try:
         req('PUT',f'/guilds/{gid}/onboarding',{'enabled':True,'mode':0,'default_channel_ids':acik,'prompts':[
-            {'type':0,'title':'Seni en iyi ne anlatıyor?','single_select':False,'required':False,'in_onboarding':True,'options':[
+            {'id':'1','type':0,'title':'Seni en iyi ne anlatıyor?','single_select':False,'required':False,'in_onboarding':True,'options':[
                 sec('Yayın yapıyorum','Twitch ya da Kick yayıncısıyım','📺','📺 Yayın yapıyorum'),
                 sec('Mod yapıyorum','Bir yayında moderatörüm','🔨','🔨 Mod yapıyorum'),
                 sec('İzliyorum','Yayın izlemeyi seviyorum','👀','👀 İzleyici')]},
-            {'type':0,'title':'Hangi bildirimleri almak istersin?','single_select':False,'required':False,'in_onboarding':True,'options':[
+            {'id':'2','type':0,'title':'Hangi bildirimleri almak istersin?','single_select':False,'required':False,'in_onboarding':True,'options':[
                 sec('Canlı yayın bildirimi','Yayıncılarımız yayına girince haber ver','🔴','🔴 Canlı Bildirim'),
                 sec('Güncelleme bildirimi','Yeni sürüm ve duyurularda haber ver','📢','📢 Güncelleme Bildirimi'),
                 sec('Test ekibine katıl','Deneme sürümlerini ilk sen dene','🧪','🧪 Test Ekibi')]}]})
@@ -335,7 +337,7 @@ def v2():
     try:
         req('PATCH',f'/guilds/{gid}/welcome-screen',{'enabled':True,'description':'Twitch ve Kick sohbeti tek ekranda. Soruların, hataların ve fikirlerin için buradayız!',
             'welcome_channels':[{'channel_id':ch['duyurular']['id'],'description':'Duyuruları takip et','emoji_name':'📢'},
-                {'channel_id':ch['yardım']['id'],'description':'Soru sor, yardım al','emoji_name':'❓'},
+                {'channel_id':ch['öneriler']['id'],'description':'Fikrini paylaş','emoji_name':'💡'},
                 {'channel_id':ch['hata-bildir']['id'],'description':'Bir hata mı buldun?','emoji_name':'🐞'},
                 {'channel_id':ch['genel-sohbet']['id'],'description':'Sohbete katıl','emoji_name':'💬'}]})
         print('karşılama ekranı: güncellendi')
