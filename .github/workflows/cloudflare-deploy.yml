@@ -83,7 +83,6 @@ jobs:
           GMAIL_PW: ${{ secrets.GMAIL_APP_PASSWORD }}
           KICK_ID: ${{ secrets.KICK_CLIENT_ID }}
           KICK_SECRET: ${{ secrets.KICK_CLIENT_SECRET }}
-          DC_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
         run: |
           $WR d1 execute pengulive --remote --file schema.sql -y
           $WR deploy
@@ -103,18 +102,14 @@ jobs:
           if [ -n "$KICK_ID" ] && [ -n "$KICK_SECRET" ]; then
             printf '%s' "$KICK_ID" | $WR secret put KICK_CLIENT_ID; printf '%s' "$KICK_SECRET" | $WR secret put KICK_CLIENT_SECRET; echo "Kick anahtarı ayarlandı"
           fi
-          # Discord botu (GitHub gizli ayarı DISCORD_BOT_TOKEN): komutlar, duyurular, canlı bildirimi
-          if [ -n "$DC_TOKEN" ]; then printf '%s' "$DC_TOKEN" | $WR secret put DISCORD_BOT_TOKEN; echo "Discord botu ayarlandı"; fi
+          # Discord botu kaldırıldı: eski gizli ayar varsa sil
+          $WR secret delete DISCORD_BOT_TOKEN 2>/dev/null <<< y || true
           sleep 10
           curl -s -X POST https://pengulive.$SUB.workers.dev/rest/v1/rpc/app_status -d '{}' | tee /tmp/prod.txt
           # Commit mesajında "mail-test" varsa kendine bir deneme maili gönderir
           if [ -n "$ADMIN_PW" ] && [ -n "$KICK_ID" ]; then
             sleep 5
             jq -n --arg p "$ADMIN_PW" '{p_password:$p}' | curl -s -X POST https://pengulive.$SUB.workers.dev/rest/v1/rpc/site_kick_check -H 'content-type: application/json' -d @- > /tmp/kick.txt || true
-          fi
-          if [ -n "$ADMIN_PW" ] && [ -n "$DC_TOKEN" ]; then
-            sleep 5
-            jq -n --arg p "$ADMIN_PW" --arg u "https://pengulive.$SUB.workers.dev/discord" '{p_password:$p,p_url:$u}' | curl -s -X POST https://pengulive.$SUB.workers.dev/rest/v1/rpc/discord_setup -H 'content-type: application/json' -d @- > /tmp/discord.txt || true
           fi
           if git log -1 --format=%s | grep -q bildirim-test && [ -n "$ADMIN_PW" ]; then
             jq -n --arg p "$ADMIN_PW" '{p_password:$p}' | curl -s -X POST https://pengulive.$SUB.workers.dev/rest/v1/rpc/site_notify_test -H 'content-type: application/json' -d @- > /tmp/bildirim.txt || true
@@ -143,7 +138,6 @@ jobs:
             echo "Mail denemesi: $(cat /tmp/mail.txt 2>/dev/null || echo yapılmadı)"
             echo "Bildirim denemesi: $(cat /tmp/bildirim.txt 2>/dev/null || echo yapılmadı)"
             echo "Kick resmi API: $(cat /tmp/kick.txt 2>/dev/null || echo 'anahtar yok')"
-            echo "Discord botu: $(cat /tmp/discord.txt 2>/dev/null || echo 'token yok')"
             echo "Site durumu: $(curl -s -X POST https://pengulive.${SUB}.workers.dev/rest/v1/rpc/site_status -d '{}' | head -c 200)"
           } > $OUT
           cat $OUT
