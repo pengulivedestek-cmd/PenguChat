@@ -1,3 +1,33 @@
-Tarih: 2026-12-17T10:16:16Z  Mod: plan
-Sunucu: FEYZASKEDİT
+Tarih: 2026-12-17T10:17:18Z  Mod: kur
+Sunucu: PenguLive Destek Sunucusu
 Silinecek kanal: 21  | silinecek rol: 0  | dokunulmayan rol: ['🛠️ Baş Editör', '✂️ Klip Editörü', '🙋\u200d♂️ Üye', 'PenguLive']
+rol: 🧪 Test Ekibi
+rol: 🎥 Yayıncı
+rol: 🛡️ Yetkili
+rol: 👑 Kurucu
+  kanal: 📌 BAŞLANGIÇ / hoş-geldin
+  kanal: 📌 BAŞLANGIÇ / kurallar
+  kanal: 📌 BAŞLANGIÇ / duyurular
+  kanal: 📌 BAŞLANGIÇ / güncellemeler
+  kanal: 💬 SOHBET / genel-sohbet
+  kanal: 💬 SOHBET / yayın-paylaş
+  kanal: 💬 SOHBET / medya
+  kanal: 🛠️ DESTEK / yardım
+  kanal: 🛠️ DESTEK / hata-bildir
+  kanal: 🛠️ DESTEK / öneriler
+  kanal: 🎥 YAYINCILAR / yayıncı-sohbet
+  kanal: 🎥 YAYINCILAR / iş-birliği
+  kanal: 🧪 TEST / beta-sürümler
+  kanal: 🧪 TEST / test-geri-bildirim
+  kanal: 🔊 SES / Genel Sohbet
+  kanal: 🔊 SES / Yayın Odası
+  kanal: 🔊 SES / AFK
+  kanal: 🔒 YETKİLİ / yetkili-sohbet
+  kanal: 🔒 YETKİLİ / mod-log
+koruma: Küfür / hakaret filtresi
+koruma: Discord hazır filtreler
+koruma: Spam koruması
+koruma: Toplu etiket / raid koruması
+koruma: Reklam / davet linki engeli
+DAVET: https://discord.gg/C85ThEju99
+BITTI
