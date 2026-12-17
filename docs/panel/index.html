@@ -388,6 +388,29 @@
       </div>
 
       <!-- 🔔 Çıkınca haber ver -->
+      <!-- 💬 Discord -->
+      <div data-cat="discord" class="box" id="dcBox">
+        <div class="row" style="justify-content:space-between;margin-bottom:6px"><h2 style="margin:0">💬 Discord sunucusu</h2><a class="lnk" href="https://discord.gg/C85ThEju99" target="_blank" rel="noopener">Sunucuyu aç ↗</a></div>
+        <p class="hint">PenguLive botu kendiliğinden: yeni <b>Yenilikler</b> kaydını #güncellemeler'e, yeni <b>rehber yazısını</b> #duyurular'a, yeni <b>deneme sürümünü</b> #beta-sürümler'e atar; vitrindeki yayıncı yayına girince #yayın-paylaş'a 🔴 CANLI bildirimi gönderir. Discord'dan gelen hata bildirimine cevap yazarsan kişiye Discord'dan özel mesaj gider.</p>
+        <div class="st-cards" id="dcSay"></div>
+        <h3 style="margin:16px 0 6px">📢 Duyuru gönder</h3>
+        <div class="row"><select id="dcKanal" style="width:auto"></select><label style="display:flex;gap:6px;align-items:center;margin:0"><input type="checkbox" id="dcPing" style="width:auto" checked /> Bildirim rolünü etiketle</label></div>
+        <textarea id="dcMetin" maxlength="1900" placeholder="Mesajın (Discord yazı biçimi olur: **kalın**, *eğik*)" style="min-height:110px;margin-top:8px"></textarea>
+        <div class="row" style="margin-top:8px"><button class="pri" id="dcGo">📤 Discord'a gönder</button></div>
+        <h3 style="margin:18px 0 6px">📅 Yayın takvimi</h3>
+        <p class="hint" style="margin-top:0">Planlı yayınlar Discord'da <b>Etkinlikler</b>'de görünür; "İlgileniyorum" diyenlere yayın başlarken bildirim gider.</p>
+        <label for="evAd">Başlık</label><input id="evAd" maxlength="100" placeholder="Örn: Valorant gecesi" />
+        <div class="row" style="gap:10px;flex-wrap:wrap">
+          <div style="flex:1;min-width:190px"><label for="evBas">Başlangıç</label><input id="evBas" type="datetime-local" /></div>
+          <div style="width:120px"><label for="evSaat">Süre (saat)</label><input id="evSaat" type="number" min="0.5" max="24" step="0.5" value="3" /></div>
+        </div>
+        <label for="evYer">Yayın linki</label><input id="evYer" maxlength="100" value="https://twitch.tv/feyzask" />
+        <label for="evAc">Açıklama (isteğe bağlı)</label><input id="evAc" maxlength="500" />
+        <div class="row" style="margin-top:8px"><button class="pri" id="evGo">📅 Etkinlik ekle</button></div>
+        <div id="evList" style="margin-top:10px"></div>
+        <div class="msg" id="dcMsg"></div>
+      </div>
+
       <div data-cat="ayar" class="box" id="ntfBox">
         <h2>🔔 Çıkınca haber ver listesi</h2>
         <p class="hint">Siteden mailini bırakıp onaylayanlar. Uygulama mağazada yayına girince cihazı seç, mesajı kontrol et ve <b>📤 Gönder</b>'e bas; herkese bir kez gider (her mailde listeden çıkma linki var).</p>
@@ -547,7 +570,7 @@
     };
     // ---- Sol menü: bölümler kategori kategori ----
     var CATS = [
-      ['genel', '📊', 'Genel bakış'], ['mesaj', '✉️', 'Mesajlar', 'unread'], ['isbirligi', '🤝', 'İş birliği', 'colNew'], ['oneri', '💡', 'Öneriler', 'ideaNew'], null,
+      ['genel', '📊', 'Genel bakış'], ['mesaj', '✉️', 'Mesajlar', 'unread'], ['isbirligi', '🤝', 'İş birliği', 'colNew'], ['oneri', '💡', 'Öneriler', 'ideaNew'], ['discord', '💬', 'Discord'], null,
       ['yayinci', '🎙️', 'Yayıncı vitrini'], ['icerik', '📝', 'Site içeriği'], ['ayar', '⚙️', 'Site ayarları']
     ];
     var curCat = 'genel';
@@ -598,6 +621,7 @@
         loadPosts();
         loadNtf();
         loadGames();
+        loadDc();
         loadBaks();
         return fetch('/api/site_status', { method: 'POST', headers: { 'x-nocache': '1' }, body: '{}' }).then(function (r) { return r.json(); }).then(function (st) {
           renderImgs(st.images || {});
@@ -1131,6 +1155,30 @@
         }).catch(function (e) { b.disabled = false; say($('ntfMsg'), e.message); });
       })();
     };
+    // ---- 💬 Discord ----
+    var DC_KANAL = { 'duyurular': '📢 #duyurular', 'güncellemeler': '🆕 #güncellemeler', 'genel-sohbet': '💬 #genel-sohbet', 'beta-sürümler': '🧪 #beta-sürümler', 'yayın-paylaş': '🔴 #yayın-paylaş' };
+    function loadDc(taze) { return api('discord_admin', { p_taze: !!taze }).then(function (d) {
+      if (!d.bagli) { $('dcSay').innerHTML = '<p class="hint" style="margin:0">Bot bağlı değil (DISCORD_BOT_TOKEN yok).</p>'; return; }
+      $('dcSay').innerHTML = '<div class="st-card"><b>' + d.uye + '</b><span>Üye</span></div><div class="st-card"><b>' + d.online + '</b><span>Çevrimiçi</span></div><div class="st-card"><b>' + d.etkinlik.length + '</b><span>Planlı yayın</span></div>';
+      var cur = $('dcKanal').value;
+      $('dcKanal').innerHTML = d.kanallar.map(function (k) { return '<option value="' + esc(k) + '">' + esc(DC_KANAL[k] || k) + '</option>'; }).join('');
+      if (cur) $('dcKanal').value = cur;
+      $('evList').innerHTML = d.etkinlik.length ? d.etkinlik.map(function (e) { return '<div class="n-row"><div class="info"><b>' + esc(e.ad) + '</b><br><small>' + new Date(e.bas).toLocaleString('tr-TR', { dateStyle: 'medium', timeStyle: 'short' }) + ' · ' + e.kisi + ' kişi ilgileniyor · ' + esc(e.yer) + '</small></div><div class="acts"><button class="red" data-ev="' + esc(e.id) + '">🗑️</button></div></div>'; }).join('') : '<p class="hint" style="margin:0">Planlı yayın yok.</p>';
+    }).catch(function (e) { say($('dcMsg'), e.message); }); }
+    $('dcGo').onclick = function () {
+      var b = this, t = $('dcMetin').value.trim();
+      if (t.length < 2) return say($('dcMsg'), 'Mesaj boş.');
+      if (!confirm($('dcKanal').selectedOptions[0].textContent + ' kanalına gönderilsin mi?')) return;
+      b.disabled = true;
+      api('discord_post', { p_kanal: $('dcKanal').value, p_metin: t, p_ping: $('dcPing').checked }).then(function () { b.disabled = false; $('dcMetin').value = ''; say($('dcMsg'), 'Discord\'a gönderildi ✓', true); }).catch(function (e) { b.disabled = false; say($('dcMsg'), e.message); });
+    };
+    $('evGo').onclick = function () {
+      var b = this, v = $('evBas').value;
+      if (!v) return say($('dcMsg'), 'Başlangıç zamanını seç.');
+      b.disabled = true;
+      api('discord_event', { p_ad: $('evAd').value, p_bas: new Date(v).toISOString(), p_saat: Number($('evSaat').value) || 3, p_yer: $('evYer').value.trim(), p_aciklama: $('evAc').value }).then(function () { b.disabled = false; $('evAd').value = ''; $('evAc').value = ''; say($('dcMsg'), 'Etkinlik eklendi ✓', true); return loadDc(); }).catch(function (e) { b.disabled = false; say($('dcMsg'), e.message); });
+    };
+    $('evList').onclick = function (e) { var b = e.target.closest('button[data-ev]'); if (!b || !confirm('Bu etkinlik silinsin mi?')) return; api('discord_event', { p_sil: b.dataset.ev }).then(function () { say($('dcMsg'), 'Silindi ✓', true); return loadDc(); }).catch(function (y) { say($('dcMsg'), y.message); }); };
     // ---- 🎮 Oyun skorları ----
     function renderGames(l) {
       $('games').innerHTML = l.length ? l.map(function (x, i) { return '<div class="n-row"><div class="info"><b>' + (i + 1) + '. ' + esc(x.ad) + ' · ' + x.skor + '</b><br><small>' + x.n + ' oyun · son: ' + new Date(x.at).toLocaleDateString('tr-TR') + '</small></div><div class="acts"><button class="red" data-ad="' + esc(x.ad) + '">🗑️</button></div></div>'; }).join('') : '<p class="hint" style="margin:0">Henüz skor yok.</p>';

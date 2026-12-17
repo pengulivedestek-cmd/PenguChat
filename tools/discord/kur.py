@@ -273,6 +273,80 @@ def botrol():
     print('Doğrulama seviyesi:',{0:'yok',1:'düşük',2:'orta',3:'yüksek',4:'en yüksek'}.get(g['verification_level']),'| uygunsuz medya filtresi:',{0:'kapalı',1:'rolsüzler',2:'herkes'}.get(g['explicit_content_filter']))
     print('BITTI')
 
+def v2():
+    """Bildirim/kimlik rolleri, 🤖 Bot rolu, yardim forumu, uye sayaci, rol secme ekrani, karsilama ekrani. Siler: sadece eski #yardım yazi kanali."""
+    gs=req('GET','/users/@me/guilds'); gid=gs[0]['id']; me=req('GET','/users/@me')
+    print('Uygulama no (davet linki icin):',me['id'])
+    def kanallar(): return {c['name']:c for c in req('GET',f'/guilds/{gid}/channels')}
+    def roller(): return {r['name']:r for r in req('GET',f'/guilds/{gid}/roles')}
+    ch=kanallar(); ro=roller()
+    # --- roller ---
+    YENI=[('🔴 Canlı Bildirim',0xEF4444),('📢 Güncelleme Bildirimi',0xF59E0B),('📺 Yayın yapıyorum',0x9146FF),('🔨 Mod yapıyorum',0x22C55E),('👀 İzleyici',0x94A3B8)]
+    for ad,renk in YENI:
+        if ad not in ro: req('POST',f'/guilds/{gid}/roles',{'name':ad,'color':renk,'permissions':'0','hoist':False,'mentionable':False}); print('rol:',ad)
+    BOT_IZIN=VIEW|SEND|B(14)|B(15)|B(16)|B(13)|REACT|B(18)|SEND_TH|B(17)|B(33)|B(44)
+    ro=roller()
+    if '🤖 Bot' in ro: req('PATCH',f'/guilds/{gid}/roles/{ro["🤖 Bot"]["id"]}',{'permissions':str(BOT_IZIN),'hoist':True,'color':0x5865F2})
+    else: req('POST',f'/guilds/{gid}/roles',{'name':'🤖 Bot','color':0x5865F2,'permissions':str(BOT_IZIN),'hoist':True,'mentionable':False})
+    ro=roller(); mem=req('GET',f'/guilds/{gid}/members/{me["id"]}')
+    if ro['🤖 Bot']['id'] not in mem['roles']: req('PUT',f'/guilds/{gid}/members/{me["id"]}/roles/{ro["🤖 Bot"]["id"]}')
+    print('🤖 Bot rolü: hazır ve bota verildi (yönetici kapatılınca bu yetkilerle çalışır)')
+    try:
+        top=max(ro[n]['position'] for n in ro if ro[n].get('managed') and ro[n]['tags'].get('bot_id')==me['id'])
+        req('PATCH',f'/guilds/{gid}/roles',[{'id':ro['🤖 Bot']['id'],'position':max(1,top-1)}])
+    except Exception as e: print('  sıralama:',str(e)[:80])
+    # --- yardım forumu ---
+    if ch.get('yardım',{}).get('type')==0:
+        eski=ch['yardım']
+        f=req('POST',f'/guilds/{gid}/channels',{'name':'yardım','type':15,'parent_id':eski['parent_id'],'position':eski['position'],
+            'topic':'Her soru ayrı bir başlık olsun. Başlığa sorunu kısaca yaz, etiketten cihazını seç. Çözülünce yetkililer ✅ Çözüldü etiketini ekler.',
+            'rate_limit_per_user':10,'default_auto_archive_duration':4320,'default_reaction_emoji':{'emoji_name':'👍'},'default_sort_order':0,'default_forum_layout':1,
+            'available_tags':[{'name':'Android','emoji_name':'🤖'},{'name':'iPhone','emoji_name':'🍎'},{'name':'Bilgisayar','emoji_name':'💻'},{'name':'Yayın','emoji_name':'📡'},{'name':'Çözüldü','emoji_name':'✅','moderated':True}]})
+        t=req('POST',f'/channels/{f["id"]}/threads',{'name':'📌 Soru sormadan önce oku','message':{'content':'👋 **Yardım kanalına hoş geldin!**\n\n1. Önce `/sss` komutunu dene, cevabın orada olabilir.\n2. Yeni soru için **Yeni Gönderi**ye bas, başlığa sorunu kısaca yaz.\n3. Cihazını etiketten seç (Android / iPhone / Bilgisayar).\n4. Uygulama sürümünü ve ne yaparken olduğunu yaz, ekran görüntüsü ekle.\n\nHata bildirmek için `/hata-bildir` da kullanabilirsin.','allowed_mentions':{'parse':[]}}})
+        try: req('PATCH',f'/channels/{t["id"]}',{'flags':2})
+        except RuntimeError as e: print('  sabitleme:',str(e)[:80])
+        req('DELETE',f'/channels/{eski["id"]}'); print('yardım: forum kanalına çevrildi')
+    else: print('yardım: zaten forum')
+    # --- üye sayacı ---
+    ch=kanallar()
+    if not any(n.startswith('👥') for n in ch):
+        g=req('GET',f'/guilds/{gid}?with_counts=true')
+        req('POST',f'/guilds/{gid}/channels',{'name':'👥 Üye: '+str(g.get('approximate_member_count',0)),'type':2,'position':0,
+            'permission_overwrites':[{'id':gid,'type':0,'allow':str(VIEW),'deny':str(CONNECT)},{'id':me['id'],'type':1,'allow':str(VIEW|CONNECT|B(4)),'deny':'0'}]})
+        print('üye sayacı: eklendi')
+    else: print('üye sayacı: zaten var')
+    # --- rol seçme ekranı (Onboarding) ---
+    ch=kanallar(); ro=roller()
+    acik=[ch[n]['id'] for n in ['hoş-geldin','kurallar','duyurular','güncellemeler','genel-sohbet','yayın-paylaş','medya','yardım','hata-bildir','öneriler'] if n in ch]
+    def sec(ad,acik_,emoji,rol): return {'title':ad,'description':acik_,'emoji':{'name':emoji},'role_ids':[ro[rol]['id']],'channel_ids':[]}
+    try:
+        req('PUT',f'/guilds/{gid}/onboarding',{'enabled':True,'mode':0,'default_channel_ids':acik,'prompts':[
+            {'type':0,'title':'Seni en iyi ne anlatıyor?','single_select':False,'required':False,'in_onboarding':True,'options':[
+                sec('Yayın yapıyorum','Twitch ya da Kick yayıncısıyım','📺','📺 Yayın yapıyorum'),
+                sec('Mod yapıyorum','Bir yayında moderatörüm','🔨','🔨 Mod yapıyorum'),
+                sec('İzliyorum','Yayın izlemeyi seviyorum','👀','👀 İzleyici')]},
+            {'type':0,'title':'Hangi bildirimleri almak istersin?','single_select':False,'required':False,'in_onboarding':True,'options':[
+                sec('Canlı yayın bildirimi','Yayıncılarımız yayına girince haber ver','🔴','🔴 Canlı Bildirim'),
+                sec('Güncelleme bildirimi','Yeni sürüm ve duyurularda haber ver','📢','📢 Güncelleme Bildirimi'),
+                sec('Test ekibine katıl','Deneme sürümlerini ilk sen dene','🧪','🧪 Test Ekibi')]}]})
+        print('rol seçme ekranı: kuruldu')
+    except RuntimeError as e: print('rol seçme ekranı kurulamadı:',str(e)[-300:])
+    # --- karşılama ekranı (yeni yardım kanalı) ---
+    try:
+        req('PATCH',f'/guilds/{gid}/welcome-screen',{'enabled':True,'description':'Twitch ve Kick sohbeti tek ekranda. Soruların, hataların ve fikirlerin için buradayız!',
+            'welcome_channels':[{'channel_id':ch['duyurular']['id'],'description':'Duyuruları takip et','emoji_name':'📢'},
+                {'channel_id':ch['yardım']['id'],'description':'Soru sor, yardım al','emoji_name':'❓'},
+                {'channel_id':ch['hata-bildir']['id'],'description':'Bir hata mı buldun?','emoji_name':'🐞'},
+                {'channel_id':ch['genel-sohbet']['id'],'description':'Sohbete katıl','emoji_name':'💬'}]})
+        print('karşılama ekranı: güncellendi')
+    except RuntimeError as e: print('karşılama ekranı:',str(e)[-200:])
+    # hata-bildir kanalına komut ipucu
+    try:
+        req('PATCH',f'/channels/{ch["hata-bildir"]["id"]}',{'topic':'En kolayı: /hata-bildir yaz, açılan forma doldur. Cevabımız Discord\'dan özel mesajla gelir.'})
+        req('PATCH',f'/channels/{ch["öneriler"]["id"]}',{'topic':'/oneri yazarak öner: onaylanınca pengulive.com/oneriler sayfasında herkes oy verebilir.'})
+    except RuntimeError: pass
+    print('BITTI')
+
 if __name__=='__main__':
     m=sys.argv[1] if len(sys.argv)>1 else 'plan'
-    ayar() if m=='ayar' else botrol() if m=='botrol' else main(m)
+    ayar() if m=='ayar' else botrol() if m=='botrol' else v2() if m=='v2' else main(m)

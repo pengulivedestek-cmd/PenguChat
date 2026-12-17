@@ -74,6 +74,13 @@
     html, body { max-width: 100%; overflow-x: clip; }
     @supports not (overflow-x: clip) { body { overflow-x: hidden; } }
     .hero-grid { position: relative; z-index: 1; display: grid; grid-template-columns: 1.05fr .95fr; gap: 40px; align-items: center; }
+    .dc-kutu { display: inline-flex; align-items: center; gap: 14px; margin-top: 22px; padding: 14px 20px; border-radius: 18px; background: rgba(88,101,242,.14); border: 1px solid rgba(88,101,242,.45); color: var(--text); text-align: left; max-width: 100%; transition: transform .15s, background .15s; }
+    .dc-kutu:hover { transform: translateY(-2px); background: rgba(88,101,242,.24); }
+    .dc-kutu svg { width: 34px; height: 34px; color: #5865f2; flex: none; }
+    .dc-kutu b { display: block; font-size: 16px; }
+    .dc-kutu small { display: block; color: var(--muted); font-size: 13px; margin-top: 2px; }
+    .dc-kutu i { font-style: normal; font-weight: 700; color: #8b95ff; margin-left: 4px; }
+    #dcSayi:not(:empty)::before { content: ' · '; }
     .pill { display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px; border-radius: 999px; background: var(--card); border: 1px solid var(--line); font-size: 13px; font-weight: 600; color: var(--muted); }
     .pill i { width: 8px; height: 8px; border-radius: 50%; background: var(--kick); box-shadow: 0 0 10px var(--kick); }
     h1 { font-size: clamp(38px, 6.2vw, 68px); line-height: 1.04; letter-spacing: -2px; margin: 18px 0 18px; font-weight: 900; }
@@ -919,6 +926,11 @@
         <div class="cta">
           <a class="btn primary" href="#indir"><svg><use href="#i-check" /></svg><span><small data-t="son-3">Android · iPhone · PC</small><b data-t="son-4">Ücretsiz indir</b></span></a>
         </div>
+        <a class="dc-kutu" href="https://discord.gg/C85ThEju99" target="_blank" rel="noopener">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M20.3 4.4A19.8 19.8 0 0 0 15.4 3l-.6 1.3a18.4 18.4 0 0 0-5.6 0L8.6 3a19.7 19.7 0 0 0-4.9 1.5C.6 9.1-.3 13.6.1 18.1a19.9 19.9 0 0 0 6 3l1.3-2.1a12.9 12.9 0 0 1-2-1l.5-.4a14.2 14.2 0 0 0 12.2 0l.5.4a12.8 12.8 0 0 1-2 1l1.3 2.1a19.8 19.8 0 0 0 6-3c.5-5.2-.8-9.7-3.6-13.7ZM8 15.3c-1.2 0-2.2-1.1-2.2-2.4S6.8 10.5 8 10.5s2.2 1.1 2.2 2.4-1 2.4-2.2 2.4Zm8 0c-1.2 0-2.2-1.1-2.2-2.4s1-2.4 2.2-2.4 2.2 1.1 2.2 2.4-1 2.4-2.2 2.4Z"/></svg>
+          <span><b data-t="dc-1">Discord topluluğumuza katıl</b><small><span data-t="dc-2">Soru sor, fikrini paylaş, duyuruları kaçırma</span><span id="dcSayi"></span></small></span>
+          <i>→</i>
+        </a>
       </div>
     </div>
   </section>
@@ -1133,6 +1145,8 @@
       // Vitrin ve bakım modu kontrol panelinden (pengulive.com/panel) yönetilir; sunucuya ulaşılamazsa yedek liste
       fetch('/api/site_status', { method: 'POST', body: '{}' }).then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (d) {
         if (d.maintenance) maint(d.message, d.eta);
+        // Discord: çevrimiçi kişi sayısı
+        if (d.discord && d.discord.online) { var en = (document.documentElement.lang || '').slice(0, 2) === 'en'; var $dc = document.getElementById('dcSayi'); if ($dc) $dc.textContent = '🟢 ' + d.discord.online + (en ? ' online now' : ' kişi çevrimiçi'); }
         // Panelden değiştirilen yazılar (bir sonraki açılışta hemen görünsün diye cihazda saklanır)
         if (d.metinler) window.PL_METIN(d.metinler, true);
         // Özel gün teması (panelden açılır): yılbaşı karı, süsler

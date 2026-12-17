@@ -1,4 +1,4 @@
-import { discordInteraction, discordCron, discordSetup } from './discord.js';
+import { discordInteraction, discordCron, discordSetup, discordDM, discordAdmin, discordPost, discordEvent, discordStats } from './discord.js';
 // PenguLive sunucusu (Cloudflare Workers + D1).
 // Eski Supabase sunucusuyla aynı adresi ve cevapları verir: POST /rest/v1/rpc/<işlem> { p_... }
 // Böylece uygulamada sadece sunucu adresi değişir.
@@ -99,6 +99,20 @@ async function limit(db, key, max, windowSecs) {
 const REPORT_COLS = 'id, created_at, updated_at, message, contact, platform, app_version, status, admin_note';
 const MOD_COLS = 'id, at, platform, action, target, secs, ok, source, mod_twitch, mod_kick';
 const fixMod = (rows) => rows.map((x) => ({ ...x, ok: !!x.ok }));
+
+// Discord'dan gelen bildirime cevap yazılınca kişiye Discord'dan özel mesaj gider
+const DURUM_AD = { onaylandi: '👀 İnceleniyor', cozuldu: '✅ Çözüldü', reddedildi: '❌ Kapatıldı' };
+async function reportDM(db, a, env, ctx) {
+  const note = str(a.p_note, 1000).trim();
+  if (!note || !env.DISCORD_BOT_TOKEN) return;
+  const r = await db.prepare('SELECT contact, message, status FROM reports WHERE id = ?').bind(Number(a.p_id)).first();
+  const m = r && String(r.contact || '').match(/^Discord: @\S+ #(\d{15,22})$/);
+  if (!m) return;
+  const ozet = String(r.message || '').replace(/^\[Discord\] /, '').slice(0, 200);
+  const t = '🐧 **PenguLive destek**\n\nBildirdiğin sorunla ilgili bir cevabımız var:\n> ' + ozet.replace(/\n/g, '\n> ') + '\n\n**Durum:** ' + (DURUM_AD[r.status] || r.status) + '\n**Cevabımız:** ' + note + '\n\nBaşka bir sorun olursa sunucuda `/hata-bildir` yazman yeterli.';
+  const p = discordDM(env, DC, m[1], t).catch(() => {});
+  if (ctx && ctx.waitUntil) ctx.waitUntil(p); else await p;
+}
 
 async function changeStatus(db, a) {
   const id = Number(a.p_id);
@@ -547,9 +561,11 @@ const OPS = {
     await needRole(db, a, 'reports');
     return (await db.prepare(`SELECT ${REPORT_COLS} FROM reports ORDER BY id DESC LIMIT 300`).all()).results;
   },
-  async role_set_status(db, a) {
+  async role_set_status(db, a, env, ip, ctx) {
     await needRole(db, a, 'reports');
-    return changeStatus(db, a);
+    await changeStatus(db, a);
+    await reportDM(db, a, env, ctx);
+    return null;
   },
   async role_mod_log(db, a) {
     await needRole(db, a, 'modlog');
@@ -564,9 +580,11 @@ const OPS = {
     await needAdmin(db, env, a, ip);
     return (await db.prepare(`SELECT ${REPORT_COLS} FROM reports ORDER BY id DESC LIMIT 500`).all()).results;
   },
-  async set_report_status(db, a, env, ip) {
+  async set_report_status(db, a, env, ip, ctx) {
     await needAdmin(db, env, a, ip);
-    return changeStatus(db, a);
+    await changeStatus(db, a);
+    await reportDM(db, a, env, ctx);
+    return null;
   },
   async delete_report(db, a, env, ip) {
     await needAdmin(db, env, a, ip);
@@ -694,6 +712,7 @@ const OPS = {
       stores: await storesOf(db),
       video: await kvGet(db, 'video'),
       faq: (await db.prepare('SELECT id, soru, cevap, soru_en, cevap_en FROM site_faq WHERE gizli = 0 ORDER BY sira, id').all()).results,
+      discord: await discordStats({ DB: db }, DC),
     };
   },
   // ---- Site: kontrol paneli (yönetici) ----
@@ -1007,6 +1026,20 @@ const OPS = {
     const u = str(a.p_url, 200);
     if (u && !/^https:\/\/pengulive\.[a-z0-9-]+\.workers\.dev\/discord$/.test(u)) throw new Fail('adres hatalı');
     try { return await discordSetup(env, DC, u); } catch (e) { return { ok: false, neden: String(e && e.message).slice(0, 200) }; }
+  },
+  // Yönetici: Discord paneli (üye sayısı, duyuru, yayın takvimi)
+  async discord_admin(db, a, env, ip) {
+    await needAdmin(db, env, a, ip);
+    try { return await discordAdmin(env, DC, { taze: bool(a.p_taze) }); } catch (e) { throw new Fail('Discord: ' + String(e && e.message).slice(0, 150)); }
+  },
+  async discord_post(db, a, env, ip) {
+    await needAdmin(db, env, a, ip);
+    try { return await discordPost(env, DC, str(a.p_kanal, 40), str(a.p_metin, 2000), bool(a.p_ping)); } catch (e) { throw new Fail(String(e && e.message).slice(0, 150)); }
+  },
+  async discord_event(db, a, env, ip) {
+    await needAdmin(db, env, a, ip);
+    try { return await discordEvent(env, DC, { sil: str(a.p_sil, 30), ad: str(a.p_ad, 100), yer: str(a.p_yer, 100), bas: str(a.p_bas, 40), saat: a.p_saat, aciklama: str(a.p_aciklama, 500) }); }
+    catch (e) { throw new Fail(String(e && e.message).replace(/^.*→ \d+ /, 'Discord: ').slice(0, 150)); }
   },
   // Yönetici: Kick resmi API bağlantısını dener
   async site_kick_check(db, a, env, ip) {
