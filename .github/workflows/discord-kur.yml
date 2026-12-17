@@ -1,0 +1,27 @@
+name: Discord sunucu kurulumu
+
+# PenguLive Discord sunucusunu kurar: eski kanal/rolleri siler, yeni kanallar, roller, izinler ve AutoMod korumasini ekler.
+# "plan" sadece neyin silinecegini yazar; "kur" gercekten kurar. Token: secrets.DISCORD_BOT_TOKEN
+on:
+  workflow_dispatch:
+    inputs:
+      mod:
+        description: "plan = sadece göster, kur = kur"
+        required: true
+        default: plan
+        type: choice
+        options: [plan, kur]
+
+permissions:
+  contents: read
+
+jobs:
+  kur:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Kur
+        env:
+          DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
+        run: python3 tools/discord/kur.py "${{ inputs.mod }}"

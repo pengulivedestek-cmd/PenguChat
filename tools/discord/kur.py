@@ -1,0 +1,167 @@
+"""PenguLive Discord kurulumu. Token GitHub secret DISCORD_BOT_TOKEN ile gelir, ekrana yazilmaz.
+Kullanim: python3 kur.py plan   -> sadece ne yapacagini yazar
+          python3 kur.py kur    -> eski kanal/rolleri siler, yenisini kurar
+"""
+import json, sys, time, base64, urllib.request, urllib.error
+API='https://discord.com/api/v10'
+import os
+HDR={'Authorization':'Bot '+os.environ['DISCORD_BOT_TOKEN'],'Content-Type':'application/json','User-Agent':'DiscordBot (setup-script, 1.0)'}
+ICON=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','..','mobile','assets','icon.png')
+
+def req(m,path,body=None,reason='PenguLive kurulum'):
+    data=json.dumps(body).encode() if body is not None else None
+    for _ in range(8):
+        r=urllib.request.Request(API+path,data=data,method=m,headers={**HDR,'X-Audit-Log-Reason':urllib.request.quote(reason)})
+        try:
+            with urllib.request.urlopen(r,timeout=30) as f:
+                t=f.read(); return json.loads(t) if t else None
+        except urllib.error.HTTPError as e:
+            t=e.read().decode()
+            if e.code==429:
+                time.sleep(json.loads(t).get('retry_after',1)+0.2); continue
+            raise RuntimeError(f'{m} {path} -> {e.code} {t[:300]}')
+    raise RuntimeError('rate limit')
+
+B=lambda n:1<<n
+VIEW,SEND,REACT,CONNECT,SEND_TH,PUB_TH,PRIV_TH=B(10),B(11),B(6),B(20),B(38),B(35),B(36)
+ADMIN=B(3)
+MOD=B(1)|B(2)|B(7)|B(13)|B(22)|B(23)|B(24)|B(27)|B(40)|B(34)   # at, yasakla, denetim kaydi, mesaj yonet, sustur/sagirlastir/tasi, takma ad, zaman asimi, konu yonet
+
+ROLLER=[  # ustten alta
+  dict(ad='👑 Kurucu',renk=0xFFD43B,izin=ADMIN,ayri=True),
+  dict(ad='🛡️ Yetkili',renk=0xE5484D,izin=MOD,ayri=True),
+  dict(ad='🎥 Yayıncı',renk=0x9146FF,izin=0,ayri=True),
+  dict(ad='🧪 Test Ekibi',renk=0x2DD4BF,izin=0,ayri=False),
+]
+
+HOSGELDIN='''🐧 **PenguLive topluluğuna hoş geldin!**
+
+Twitch ve Kick sohbetini tek ekranda gör, modluk yap, telefondan yayın aç.
+
+📥 **İndir:** https://pengulive.com
+❓ Sorun mu var? → #yardım
+🐞 Hata mı buldun? → #hata-bildir
+💡 Fikrin mi var? → #öneriler
+
+Önce **#kurallar** kanalını oku!'''
+KURALLAR='''📜 **PenguLive Topluluk Kuralları**
+
+**1.** Herkese saygılı ol. Hakaret, küfür ve ayrımcılık yasak.
+**2.** Spam, flood ve izinsiz reklam yasak.
+**3.** Yayın linklerini sadece #yayın-paylaş kanalına at.
+**4.** Kişisel bilgi (telefon, adres, şifre) paylaşma.
+**5.** Yayın anahtarını ve şifreni **kimseyle** paylaşma. Yetkililer bunu asla istemez.
+**6.** Hata bildirirken telefon modelini ve ne yaparken olduğunu yaz.
+**7.** Yetkililerin uyarılarına uy.
+
+Sunucuya katılarak bu kuralları kabul etmiş sayılırsın.'''
+DUYURU='''📢 **Sunucu açıldı!**
+
+PenguLive'ın resmi Discord sunucusuna hoş geldiniz. Yeni sürümler, duyurular ve destek artık burada.
+
+📥 https://pengulive.com'''
+
+KUFUR=['amk','aq','a.q','*orospu*','*oruspu*','*piç*','*siktir*','*sikerim*','*sikeyim*','*yarrak*','*yarak*','*amına*','*amina*','götveren*','*ibne*','*pezevenk*','*kahpe*','*gavat*','*şerefsiz*','*serefsiz*','*mal mısın*','*salak*','*gerizekalı*','*geri zekalı*','*dalyarak*','*yavşak*','*yavsak*','*puşt*','*pust*','*kancık*','*sürtük*','*fahişe*','*ananı*','*anani*','*bacını*']
+# kanal: (ad, tur, mod)  tur: t=yazi s=ses ; mod: oku=sadece okuma, None=normal
+YAPI=[
+ ('📌 BAŞLANGIÇ',None,[('hoş-geldin','t','oku','PenguLive topluluğuna hoş geldin!'),('kurallar','t','oku','Sunucu kuralları'),('duyurular','t','oku','Önemli duyurular'),('güncellemeler','t','oku','Yeni sürüm notları')]),
+ ('💬 SOHBET',None,[('genel-sohbet','t',None,'Her konuda sohbet'),('yayın-paylaş','t',None,'Yayın linklerini buraya at'),('medya','t',None,'Klip ve ekran görüntüsü')]),
+ ('🛠️ DESTEK',None,[('yardım','t',None,'Uygulamayla ilgili soruların'),('hata-bildir','t',None,'Telefon modeli + ne yaparken oldu?'),('öneriler','t',None,'Yeni özellik fikirleri')]),
+ ('🎥 YAYINCILAR','🎥 Yayıncı',[('yayıncı-sohbet','t',None,'Yayıncılara özel'),('iş-birliği','t',None,'İş birliği konuşmaları')]),
+ ('🧪 TEST','🧪 Test Ekibi',[('beta-sürümler','t','oku','Deneme sürümleri'),('test-geri-bildirim','t',None,'Test sonuçları')]),
+ ('🔊 SES',None,[('Genel Sohbet','s',None,''),('Yayın Odası','s',None,''),('AFK','s',None,'')]),
+ ('🔒 YETKİLİ','🛡️ Yetkili',[('yetkili-sohbet','t',None,'Yetkililere özel'),('mod-log','t','oku','Moderasyon kayıtları')]),
+]
+
+def main(mode):
+    gs=req('GET','/users/@me/guilds')
+    if len(gs)!=1: sys.exit(f'Bot {len(gs)} sunucuda; tam 1 olmali: '+', '.join(g["name"] for g in gs))
+    g=gs[0]; gid=g['id']; print('Sunucu:',g['name'])
+    me=req('GET','/users/@me'); chans=req('GET',f'/guilds/{gid}/channels'); roles=req('GET',f'/guilds/{gid}/roles')
+    guild=req('GET',f'/guilds/{gid}')
+    mem=req('GET',f'/guilds/{gid}/members/{me["id"]}')
+    rpos={r['id']:r['position'] for r in roles}; top=max([rpos[r] for r in mem['roles']] or [0])
+    sil_r=[r for r in roles if r['id']!=gid and not r.get('managed') and r['position']<top]
+    kal_r=[r for r in roles if r['id']!=gid and r not in sil_r]
+    print(f'Silinecek kanal: {len(chans)}  | silinecek rol: {len(sil_r)}  | dokunulmayan rol: {[r["name"] for r in kal_r]}')
+    if mode!='kur': return
+    # topluluk ozelligi acikken kurallar/guncelleme kanali silinemez -> once bosalt
+    if 'COMMUNITY' in guild.get('features',[]):
+        print('Topluluk acik: kurallar kanallari yenisiyle degistirilecek')
+    keep=set()
+    for c in chans:
+        try: req('DELETE',f'/channels/{c["id"]}')
+        except RuntimeError as e: keep.add(c['id']); print('  silinemedi:',c['name'],str(e)[:120])
+    for r in sil_r:
+        try: req('DELETE',f'/guilds/{gid}/roles/{r["id"]}')
+        except RuntimeError as e: print('  rol silinemedi:',r['name'],str(e)[:120])
+    # roller (alttan uste olustur, sonra sirala)
+    ids={}
+    for r in reversed(ROLLER):
+        x=req('POST',f'/guilds/{gid}/roles',{'name':r['ad'],'color':r['renk'],'permissions':str(r['izin']),'hoist':r['ayri'],'mentionable':True})
+        ids[r['ad']]=x['id']; print('rol:',r['ad'])
+    roles=req('GET',f'/guilds/{gid}/roles'); rpos={r['id']:r['position'] for r in roles}
+    mem=req('GET',f'/guilds/{gid}/members/{me["id"]}'); top=max([rpos[r] for r in mem['roles']] or [0])
+    req('PATCH',f'/guilds/{gid}/roles',[{'id':ids[r['ad']],'position':max(1,top-1-i)} for i,r in enumerate(ROLLER)])
+    try: req('PUT',f'/guilds/{gid}/members/{guild["owner_id"]}/roles/{ids["👑 Kurucu"]}')
+    except RuntimeError as e: print('  kurucu rolu verilemedi:',str(e)[:120])
+    made={}
+    pos=0
+    for kat,gizli_rol,kanallar in YAPI:
+        ow=[]
+        if gizli_rol:
+            ow=[{'id':gid,'type':0,'allow':'0','deny':str(VIEW|CONNECT)},{'id':ids[gizli_rol],'type':0,'allow':str(VIEW|CONNECT),'deny':'0'}]
+            if gizli_rol!='🛡️ Yetkili': ow.append({'id':ids['🛡️ Yetkili'],'type':0,'allow':str(VIEW|CONNECT),'deny':'0'})
+        k=req('POST',f'/guilds/{gid}/channels',{'name':kat,'type':4,'permission_overwrites':ow,'position':pos}); pos+=1
+        for ad,tur,mod,konu in kanallar:
+            cow=[dict(o) for o in ow]
+            if mod=='oku':
+                base=next((o for o in cow if o['id']==gid),None)
+                if base: base['deny']=str(int(base['deny'])|SEND|SEND_TH|PUB_TH|PRIV_TH)
+                else: cow.append({'id':gid,'type':0,'allow':'0','deny':str(SEND|SEND_TH|PUB_TH|PRIV_TH)})
+                cow.append({'id':ids['🛡️ Yetkili'],'type':0,'allow':str(SEND|VIEW),'deny':'0'})
+            body={'name':ad,'type':0 if tur=='t' else 2,'parent_id':k['id'],'permission_overwrites':cow}
+            if tur=='t' and konu: body['topic']=konu
+            if ad=='genel-sohbet' or ad=='yayın-paylaş': body['rate_limit_per_user']=3
+            c=req('POST',f'/guilds/{gid}/channels',body); made[ad]=c['id']; print('  kanal:',kat,'/',ad)
+    # mesajlar
+    for ad,txt in [('hoş-geldin',HOSGELDIN),('kurallar',KURALLAR),('duyurular',DUYURU)]:
+        req('POST',f'/channels/{made[ad]}/messages',{'content':txt,'allowed_mentions':{'parse':[]}})
+    # sunucu ayarlari
+    patch={'name':'PenguLive','verification_level':3,'explicit_content_filter':2,'default_message_notifications':1,
+           'system_channel_id':made['hoş-geldin'],'afk_channel_id':made['AFK'],'afk_timeout':900}
+    try:
+        patch['icon']='data:image/png;base64,'+base64.b64encode(open(ICON,'rb').read()).decode()
+    except OSError: pass
+    if 'COMMUNITY' in guild.get('features',[]):
+        patch['rules_channel_id']=made['kurallar']; patch['public_updates_channel_id']=made['mod-log']
+    req('PATCH',f'/guilds/{gid}',patch)
+    # ---- koruma (AutoMod) ----
+    for r in req('GET',f'/guilds/{gid}/auto-moderation/rules'):
+        try: req('DELETE',f'/guilds/{gid}/auto-moderation/rules/{r["id"]}')
+        except RuntimeError: pass
+    log=made['mod-log']; muaf=[ids['👑 Kurucu'],ids['🛡️ Yetkili']]
+    alert={'type':2,'metadata':{'channel_id':log}}
+    block=lambda msg:{'type':1,'metadata':{'custom_message':msg}}
+    KURAL=[
+      dict(name='Küfür / hakaret filtresi',trigger_type=1,trigger_metadata={'keyword_filter':KUFUR,'allow_list':[]},
+           actions=[block('Mesajın uygunsuz kelime içerdiği için engellendi.'),alert]),
+      dict(name='Discord hazır filtreler',trigger_type=4,trigger_metadata={'presets':[1,2,3]},
+           actions=[block('Mesajın uygunsuz içerik nedeniyle engellendi.'),alert]),
+      dict(name='Spam koruması',trigger_type=3,trigger_metadata={},actions=[block('Mesajın spam olarak algılandı.'),alert]),
+      dict(name='Toplu etiket / raid koruması',trigger_type=5,trigger_metadata={'mention_total_limit':5,'mention_raid_protection_enabled':True},
+           actions=[block('Bir mesajda çok fazla kişi etiketlenemez.'),alert,{'type':3,'metadata':{'duration_seconds':600}}]),
+      dict(name='Reklam / davet linki engeli',trigger_type=1,trigger_metadata={'regex_patterns':[r'(discord\.gg|discord(app)?\.com/invite)/[a-zA-Z0-9-]+'],'allow_list':[]},
+           actions=[block('Başka sunucuların davet linkini paylaşmak yasak.'),alert]),
+    ]
+    for k in KURAL:
+        k.update(event_type=1,enabled=True,exempt_roles=muaf)
+        try: req('POST',f'/guilds/{gid}/auto-moderation/rules',k); print('koruma:',k['name'])
+        except RuntimeError as e: print('  koruma kurulamadi:',k['name'],str(e)[:160])
+    # kalici davet
+    inv=req('POST',f'/channels/{made["hoş-geldin"]}/invites',{'max_age':0,'max_uses':0,'unique':False})
+    print('DAVET: https://discord.gg/'+inv['code'])
+    if keep: print('Silinemeyen eski kanal sayisi:',len(keep))
+    print('BITTI')
+
+if __name__=='__main__': main(sys.argv[1] if len(sys.argv)>1 else 'plan')
