@@ -1,9 +1,13 @@
-Tarih: 2026-12-17T10:36:33Z  Mod: botrol
-Bot: PenguLive | rolleri: ['PenguLive']
-Botun yetkileri: Kanalları görüntüle, Mesaj gönder, Mesajları yönet, Bağlantı yerleştir, Mesaj geçmişini oku
-Bot görevleri için yeterli mi: EVET
-🤖 Bot rolü kurulamadı: botun "Rolleri yönet" yetkisi yok (elle eklenmeli)
---- KORUMA (AutoMod) ---
-koruma okunamadı (bot "Sunucuyu yönet" yetkisi istiyor): GET /guilds/1425726291314737236/auto-moderation/rules -> 403 {"message": "Missin
-Doğrulama seviyesi: yüksek | uygunsuz medya filtresi: herkes
+Tarih: 2026-12-17T10:44:58Z  Mod: v2
+Uygulama no (davet linki icin): 1583062780829900832
+rol: 🔴 Canlı Bildirim
+rol: 📢 Güncelleme Bildirimi
+rol: 📺 Yayın yapıyorum
+rol: 🔨 Mod yapıyorum
+rol: 👀 İzleyici
+🤖 Bot rolü: hazır ve bota verildi (yönetici kapatılınca bu yetkilerle çalışır)
+yardım: forum kanalına çevrildi
+üye sayacı: eklendi
+rol seçme ekranı kurulamadı: 726291314737236/onboarding -> 400 {"message": "Invalid Form Body", "code": 50035, "errors": {"prompts": {"0": {"id": {"_errors": [{"code": "BASE_TYPE_REQUIRED", "message": "This field is required"}]}}, "1": {"id": {"_errors": [{"code": "BASE_TYPE_REQUIRED", "message": "This field is required"}]}}}}}
+karşılama ekranı: sage": "Invalid Form Body", "code": 50035, "errors": {"welcome_channels": {"_errors": [{"code": "WELCOME_CHANNEL_PERMISSIONS_REQUIRED", "message": "Welcome channels must be readable by everyone."}]}}}
 BITTI
