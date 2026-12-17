@@ -170,6 +170,12 @@ def ayar():
     ch={c['name']:c for c in req('GET',f'/guilds/{gid}/channels')}
     roles={r['name']:r for r in req('GET',f'/guilds/{gid}/roles')}
     print('Sunucu:',guild['name'])
+    ev=roles.get('@everyone') or next(r for r in roles.values() if r['id']==gid)
+    TEMEL=B(0)|B(6)|B(9)|VIEW|SEND|B(14)|B(15)|B(16)|B(18)|CONNECT|B(21)|B(25)|B(26)|B(31)|SEND_TH|PUB_TH|B(37)
+    eski=int(ev['permissions'])
+    print('@everyone kanalları görebiliyor mu:', 'EVET' if eski&VIEW else 'HAYIR')
+    if eski&TEMEL!=TEMEL:
+        req('PATCH',f'/guilds/{gid}/roles/{gid}',{'permissions':str(eski|TEMEL)}); print('@everyone temel izinleri açıldı (görme, yazma, ses, tepki...)')
     # topluluk ozelligi (kurallar + duyuru kanali sart)
     feats=set(guild.get('features',[]))
     if 'COMMUNITY' not in feats:
