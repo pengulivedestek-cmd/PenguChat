@@ -1,0 +1,3 @@
+Tarih: 2026-12-17T10:16:16Z  Mod: plan
+Sunucu: FEYZASKEDİT
+Silinecek kanal: 21  | silinecek rol: 0  | dokunulmayan rol: ['🛠️ Baş Editör', '✂️ Klip Editörü', '🙋\u200d♂️ Üye', 'PenguLive']
