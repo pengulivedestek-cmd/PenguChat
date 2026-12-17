@@ -1,3 +1,4 @@
+import { discordInteraction, discordCron, discordSetup } from './discord.js';
 // PenguLive sunucusu (Cloudflare Workers + D1).
 // Eski Supabase sunucusuyla aynı adresi ve cevapları verir: POST /rest/v1/rpc/<işlem> { p_... }
 // Böylece uygulamada sadece sunucu adresi değişir.
@@ -1000,6 +1001,13 @@ const OPS = {
     await db.batch(ids.map((id, k) => db.prepare('UPDATE site_faq SET sira = ? WHERE id = ?').bind(k + 1, id)));
     return null;
   },
+  // Yönetici: Discord botu komutlarını kaydeder ve Discord'a bu sunucunun adresini bildirir (her deploy sonrası)
+  async discord_setup(db, a, env, ip) {
+    await needAdmin(db, env, a, ip);
+    const u = str(a.p_url, 200);
+    if (u && !/^https:\/\/pengulive\.[a-z0-9-]+\.workers\.dev\/discord$/.test(u)) throw new Fail('adres hatalı');
+    try { return await discordSetup(env, DC, u); } catch (e) { return { ok: false, neden: String(e && e.message).slice(0, 200) }; }
+  },
   // Yönetici: Kick resmi API bağlantısını dener
   async site_kick_check(db, a, env, ip) {
     await needAdmin(db, env, a, ip);
@@ -1510,10 +1518,14 @@ async function inboundMail(message, env) {
   return null;
 }
 
+// Discord botunun kullandığı ortak parçalar
+const DC = { kvGet, kvSet, get OPS() { return OPS; } };
+
 export default {
   // Zamanlanmış görevler: 15 dakikada bir site kontrolü; pazartesi sabah yedek + haftalık özet
   async scheduled(event, env, ctx) {
     if (env.ORTAM === 'dev') return;
+    if (event.cron === '*/5 * * * *') { ctx.waitUntil(discordCron(env, DC).catch(() => {})); return; }
     if (event.cron === '0 6 * * 1') {
       ctx.waitUntil((async () => { try { await makeBackup(env); } catch {} try { await weeklyReport(env, false); } catch {} })());
     } else {
@@ -1528,6 +1540,8 @@ export default {
     if (req.method === 'OPTIONS') return new Response(null, { headers: CORS });
     const url = new URL(req.url);
     if (url.pathname === '/' || url.pathname === '/health') return json({ ok: true, name: 'pengulive' });
+    // Discord botu komutları (Discord'un imzalı istekleri; imza discord.js içinde doğrulanır)
+    if (url.pathname === '/discord' && req.method === 'POST') return discordInteraction(req, env, DC);
     // Hız sınırı (Cloudflare'in kendi sınırlayıcısı; veritabanına dokunmaz): kişi başı dakikada en fazla 300 istek
     const rip = clientIp(req, env);
     if (env.RL && !CF_EGRESS.test(rip)) {
