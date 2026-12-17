@@ -164,4 +164,70 @@ def main(mode):
     if keep: print('Silinemeyen eski kanal sayisi:',len(keep))
     print('BITTI')
 
-if __name__=='__main__': main(sys.argv[1] if len(sys.argv)>1 else 'plan')
+def ayar():
+    """Oda ayarlari + topluluk ozelligi + karsilama ekrani + koruma kontrolu. Bir seyi silmez."""
+    gs=req('GET','/users/@me/guilds'); gid=gs[0]['id']; guild=req('GET',f'/guilds/{gid}')
+    ch={c['name']:c for c in req('GET',f'/guilds/{gid}/channels')}
+    roles={r['name']:r for r in req('GET',f'/guilds/{gid}/roles')}
+    print('Sunucu:',guild['name'])
+    # topluluk ozelligi (kurallar + duyuru kanali sart)
+    feats=set(guild.get('features',[]))
+    if 'COMMUNITY' not in feats:
+        try:
+            req('PATCH',f'/guilds/{gid}',{'features':sorted(feats|{'COMMUNITY'}),'rules_channel_id':ch['kurallar']['id'],
+                'public_updates_channel_id':ch['mod-log']['id'],'preferred_locale':'tr','verification_level':3,'explicit_content_filter':2,
+                'description':'PenguLive resmi topluluğu: destek, duyurular ve sohbet.'})
+            print('topluluk özelliği: açıldı')
+        except RuntimeError as e: print('topluluk özelliği açılamadı:',str(e)[:160])
+    else: print('topluluk özelliği: zaten açık')
+    guild=req('GET',f'/guilds/{gid}')
+    if 'COMMUNITY' in guild.get('features',[]):
+        for ad in ('duyurular','güncellemeler'):
+            if ch[ad]['type']!=5:
+                try: req('PATCH',f'/channels/{ch[ad]["id"]}',{'type':5}); print('duyuru kanalı yapıldı:',ad)
+                except RuntimeError as e: print('  duyuru kanalı yapılamadı:',ad,str(e)[:120])
+        try:
+            req('PATCH',f'/guilds/{gid}/welcome-screen',{'enabled':True,'description':'Twitch ve Kick sohbeti tek ekranda. Soruların, hataların ve fikirlerin için buradayız!',
+                'welcome_channels':[
+                  {'channel_id':ch['kurallar']['id'],'description':'Önce kuralları oku','emoji_name':'📜'},
+                  {'channel_id':ch['yardım']['id'],'description':'Uygulamayla ilgili soru sor','emoji_name':'❓'},
+                  {'channel_id':ch['hata-bildir']['id'],'description':'Bir hata mı buldun?','emoji_name':'🐞'},
+                  {'channel_id':ch['genel-sohbet']['id'],'description':'Sohbete katıl','emoji_name':'💬'}]})
+            print('karşılama ekranı: kuruldu')
+        except RuntimeError as e: print('karşılama ekranı kurulamadı:',str(e)[:160])
+    # yavas mod ve konu arsivi
+    YAVAS={'genel-sohbet':3,'yayın-paylaş':30,'medya':5,'yardım':5,'hata-bildir':10,'öneriler':30,'test-geri-bildirim':5}
+    for ad,c in ch.items():
+        if c['type'] in (0,5):
+            body={'default_auto_archive_duration':1440}
+            if c['type']==0 and ad in YAVAS: body['rate_limit_per_user']=YAVAS[ad]
+            try: req('PATCH',f'/channels/{c["id"]}',body)
+            except RuntimeError as e: print('  ayar yapılamadı:',ad,str(e)[:100])
+    print('yavaş mod: ayarlandı',YAVAS)
+    # ses odalari
+    SES={'Genel Sohbet':dict(bitrate=64000,user_limit=0),'Yayın Odası':dict(bitrate=64000,user_limit=10),'AFK':dict(bitrate=8000,user_limit=0)}
+    for ad,b in SES.items():
+        if ad in ch:
+            if ad=='AFK':
+                ow=[o for o in ch[ad].get('permission_overwrites',[]) if o['id']!=gid]+[{'id':gid,'type':0,'allow':'0','deny':str(B(21)|B(9))}]
+                b=dict(b,permission_overwrites=ow)
+            try: req('PATCH',f'/channels/{ch[ad]["id"]}',b); print('ses odası:',ad,b.get('user_limit') or 'sınırsız')
+            except RuntimeError as e: print('  ses odası ayarlanamadı:',ad,str(e)[:100])
+    # kurallar ve hos geldin mesajini sabitle
+    for ad in ('kurallar','hoş-geldin'):
+        try:
+            ms=req('GET',f'/channels/{ch[ad]["id"]}/messages?limit=5')
+            for m in ms:
+                if not m.get('pinned'): req('PUT',f'/channels/{ch[ad]["id"]}/pins/{m["id"]}')
+            print('sabitlendi:',ad)
+        except RuntimeError as e: print('  sabitlenemedi:',ad,str(e)[:100])
+    # koruma kontrolu
+    print('--- KORUMA (AutoMod) ---')
+    for r in req('GET',f'/guilds/{gid}/auto-moderation/rules'):
+        acts=[{1:'mesajı engelle',2:'mod-log bildirimi',3:'susturma'}.get(a['type'],a['type']) for a in r['actions']]
+        print(('AÇIK  ' if r['enabled'] else 'KAPALI'),r['name'],'->',', '.join(map(str,acts)))
+    print('BITTI')
+
+if __name__=='__main__':
+    m=sys.argv[1] if len(sys.argv)>1 else 'plan'
+    ayar() if m=='ayar' else main(m)
