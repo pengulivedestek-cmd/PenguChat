@@ -6,6 +6,32 @@
   const NAME = /^@?([A-Za-z0-9_]{2,25})$/;
   const isTwitch = /(^|\.)twitch\.tv$/.test(location.hostname);
 
+  // Kick'in yeni sohbet tasarımı: mesajların üstündeki "ada" kutusunda hediye / Kicks sıralaması
+  // her zaman açık duruyor ve chat'te yer kaplıyor. Sıralama hep gizlenir; adada sabit mesaj,
+  // anket gibi başka bir şey yoksa adanın tamamı da gizlenir (onlar varsa görünmeye devam eder).
+  if (!isTwitch) {
+    const KICK_CSS =
+      '[data-island]>[data-island-part]:has([data-leaderboard]),[data-leaderboard],[data-island].pengu-bos{display:none!important}';
+    // Adada sıralamadan başka dolu bir bölüm var mı? (CSS'te :has iç içe yazılamadığı için burada bakılır)
+    setInterval(() => {
+      for (const isl of document.querySelectorAll('[data-island]')) {
+        const dolu = [...isl.children].some(
+          (c) => c.hasAttribute('data-island-part') && !c.hasAttribute('data-header') && c.childElementCount && !c.querySelector('[data-leaderboard]'),
+        );
+        isl.classList.toggle('pengu-bos', !dolu);
+      }
+    }, 1000);
+    const addKickCss = () => {
+      if (document.getElementById('pengu-kick-css')) return;
+      if (!document.head) return setTimeout(addKickCss, 200);
+      const st = document.createElement('style');
+      st.id = 'pengu-kick-css';
+      st.textContent = KICK_CSS;
+      document.head.appendChild(st);
+    };
+    addKickCss();
+  }
+
   function send(name, fromRestream) {
     if (!name) return;
     post('__PENGU_PICK__' + JSON.stringify({ name: name.replace(/^@/, '').toLowerCase(), restream: !!fromRestream }));
