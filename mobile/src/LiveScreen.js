@@ -387,6 +387,7 @@ export default function LiveScreen({ C, onClose, userAgent, unlocked = true, cha
             plats={chatPlats}
             channels={chatChannels}
             userAgent={userAgent}
+            evStrip={<EvStrip events={events} evNew={evNew} big={evBig} onToggle={() => setEvBig((v) => !v)} />}
             // Oranla (sabit piksel değil): dönerken eski ölçü kalsa bile kamera alanı hiç sıfıra inmesin
             style={wide ? { flex: 2, paddingTop: ins.top, paddingRight: ins.right, paddingBottom: ins.bottom } : { flex: 1, paddingBottom: ins.bottom, paddingLeft: ins.left, paddingRight: ins.right }}
           />
@@ -439,22 +440,8 @@ export default function LiveScreen({ C, onClose, userAgent, unlocked = true, cha
               <Text style={[pill, { color: '#fff', backgroundColor: '#dc2626', fontWeight: '700' }]}>🔇 Mikrofon KAPALI — izleyiciler sesini duymuyor (açmak için dokun)</Text>
             </Pressable>
           )}
-          {/* 🔔 Etkinlikler (abone, hediye, bit, Kicks, bağış, kanal puanı…): ana ekrandakiyle aynı liste.
-              Sadece yayıncının ekranında görünür, yayına gitmez. Dokununca büyür / küçülür. */}
-          <Pressable onPress={() => setEvBig((v) => !v)} accessibilityLabel="Etkinlikler" style={{ alignSelf: 'flex-start', maxWidth: '100%', backgroundColor: evNew ? 'rgba(245,158,11,.92)' : 'rgba(0,0,0,.6)', borderRadius: 10, paddingHorizontal: 10, paddingVertical: 5, gap: 2 }}>
-            {events.length ? (
-              events.slice(0, evBig ? 10 : evNew ? 1 : 2).map((e, i) => (
-                <View key={(e.id || '') + i} style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                  {!!e.p && e.p !== 'streamlabs' ? <Logo k={e.p} size={14} /> : null}
-                  <Text style={{ color: evNew && i === 0 ? '#111' : '#fff', fontSize: 13, flexShrink: 1 }} numberOfLines={evBig ? 3 : 1}>
-                    {EV_ICON[e.type] || '•'} <Text style={{ fontWeight: '700' }}>{e.user}</Text> {evDescribe(e)}
-                  </Text>
-                </View>
-              ))
-            ) : (
-              <Text style={{ color: 'rgba(255,255,255,.75)', fontSize: 12 }}>🔔 Abone, bit, Kicks, bağış burada görünür</Text>
-            )}
-          </Pressable>
+          {/* 🔔 Etkinlikler: chat kapalıyken burada, chat açıkken chat'in üstünde */}
+          {!split && <EvStrip events={events} evNew={evNew} big={evBig} onToggle={() => setEvBig((v) => !v)} float />}
           {/* 🔋 Şarj / ısı uyarısı (uygulama bu durumda kare hızını kendiliğinden sabitler); dokununca hemen kapanır */}
           {powerShow && !!powerMsg && (
             <Pressable onPress={() => setPowerShow(false)}>
@@ -557,6 +544,20 @@ export default function LiveScreen({ C, onClose, userAgent, unlocked = true, cha
           <Pressable style={btn('rgba(0,0,0,.6)')} onPress={() => { setEditWeb(false); setEdit(editFirst()); }}>
             <Text style={txt}>✏️</Text>
           </Pressable>
+          {/* 🔊 Uyarı sesleri (donate bar / alert box): yayına gitsin mi? Sadece donate linki ekliyse görünür */}
+          {overlays.some((o) => o.type === 'web' && o.on) && (() => {
+            const webs = overlays.filter((o) => o.type === 'web' && o.on);
+            const soundOn = webs.some((o) => o.sound !== false);
+            return (
+              <Pressable
+                style={btn(soundOn ? 'rgba(0,0,0,.6)' : '#dc2626')}
+                onPress={() => setOverlays((list) => list.map((o) => (o.type === 'web' ? { ...o, sound: !soundOn } : o)))}
+                accessibilityLabel={soundOn ? 'Uyarı sesi açık' : 'Uyarı sesi kapalı'}
+              >
+                <Text style={txt}>{soundOn ? '🔔🔊' : '🔔🔇'}</Text>
+              </Pressable>
+            );
+          })()}
           <Pressable style={btn(camOv?.on ? '#0e8f8a' : 'rgba(0,0,0,.6)')} onPress={toggleCam}>
             <Text style={txt}>🤳</Text>
           </Pressable>
@@ -774,6 +775,40 @@ function MicWave({ sink, muted }) {
   );
 }
 
+// 🔔 Etkinlik şeridi (abone, hediye, bit, Kicks, bağış, kanal puanı…): ana ekrandakiyle aynı liste.
+// Sadece yayıncının ekranında görünür, yayına gitmez. Dokununca son 10 etkinlik açılır, tekrar dokununca kapanır.
+function EvStrip({ events, evNew, big, onToggle, float }) {
+  const list = events.slice(0, big ? 10 : 2);
+  return (
+    <Pressable
+      onPress={onToggle}
+      hitSlop={6}
+      accessibilityLabel="Etkinlikler"
+      style={[
+        { backgroundColor: evNew ? 'rgba(245,158,11,.92)' : float ? 'rgba(0,0,0,.6)' : '#17171b', paddingHorizontal: 10, paddingVertical: 6, gap: 3 },
+        float ? { alignSelf: 'flex-start', maxWidth: '100%', borderRadius: 10 } : { borderBottomWidth: 1, borderBottomColor: '#26262c' },
+      ]}
+    >
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+        <Text style={{ color: evNew ? '#111' : '#fbbf24', fontSize: 12, fontWeight: '700', flex: float ? 0 : 1 }}>🔔 Etkinlikler{events.length ? ` (${events.length})` : ''}</Text>
+        <Text style={{ color: evNew ? '#111' : '#9ca3af', fontSize: 12 }}>{big ? '▲ küçült' : '▼ son 10'}</Text>
+      </View>
+      {list.length ? (
+        list.map((e, i) => (
+          <View key={(e.id || '') + i} style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+            {!!e.p && e.p !== 'streamlabs' ? <Logo k={e.p} size={14} /> : null}
+            <Text style={{ color: evNew && i === 0 ? '#111' : '#fff', fontSize: 13, flexShrink: 1 }} numberOfLines={big ? 3 : 1}>
+              {EV_ICON[e.type] || '•'} <Text style={{ fontWeight: '700' }}>{e.user}</Text> {evDescribe(e)}
+            </Text>
+          </View>
+        ))
+      ) : (
+        <Text style={{ color: evNew ? '#111' : 'rgba(255,255,255,.6)', fontSize: 12 }}>Henüz etkinlik yok. Abone, bit, Kicks, bağış ve kanal puanı burada görünür.</Text>
+      )}
+    </Pressable>
+  );
+}
+
 // 💬 Yayın ekranındaki chat: görünmez Twitch / Kick chat sayfalarından mesajlar ve etkinlikler.
 // Sadece yayıncının ekranında görünür, yayına gitmez.
 const CHAT_MAX = 150;
@@ -781,7 +816,7 @@ const CHAT_MAX = 150;
 const BADGE = { broadcaster: '🎥', moderator: '🗡️', vip: '👑', subscriber: '⭐', founder: '🏅', og: 'OG', verified: '✔️', partner: '✔️', staff: '🛠️', sub_gifter: '🎁' };
 const HIDDEN_WV = { position: 'absolute', left: 0, top: 0, right: 0, bottom: 0, opacity: 0, flex: 0, zIndex: -1, pointerEvents: 'none' };
 const TINY_WV = { position: 'absolute', left: 0, top: 0, width: 1, height: 1, opacity: 0, flex: 0 };
-function ChatPanel({ plats, channels, userAgent, style, liveChat, store, onViewers }) {
+function ChatPanel({ plats, channels, userAgent, style, liveChat, store, onViewers, evStrip }) {
   // Mesajlar üstteki ekranda saklanır: panel kapanıp açılınca kaybolmaz
   const [list, setListState] = useState(() => store?.current.list || []);
   const setList = (fn) =>
@@ -925,6 +960,7 @@ function ChatPanel({ plats, channels, userAgent, style, liveChat, store, onViewe
           <Text style={{ color: '#fff', fontSize: 12 }}>A+</Text>
         </Pressable>
       </View>
+      {evStrip}
       {plats.includes('kick') && !!kickSt && (
         <Text style={{ color: '#9ca3af', fontSize: 11, paddingHorizontal: 10, paddingVertical: 3, backgroundColor: '#17171b' }} numberOfLines={2}>
           🟩 {kickSt}
