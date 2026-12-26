@@ -29,6 +29,8 @@ final class AlertAudio: NSObject, WKScriptMessageHandler {
   private weak var mixer: MediaMixer?
   /// Hangi donate bar'ın sesi açık (🔊 / 🔇)
   var soundOn: (String) -> Bool = { _ in true }
+  /// Sayfa video oynattı (videolu uyarılar yayına çizilemeyebilir: yayıncıya bir kez söylenir)
+  var onVideo: () -> Void = {}
 
   init(mixer: MediaMixer) {
     self.mixer = mixer
@@ -37,7 +39,9 @@ final class AlertAudio: NSObject, WKScriptMessageHandler {
 
   // ---- Sayfadan gelen mesajlar ----
   func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
-    guard let body = message.body as? [String: Any], let id = body["id"] as? String, soundOn(id) else { return }
+    guard let body = message.body as? [String: Any], let id = body["id"] as? String else { return }
+    if body["k"] as? String == "video" { onVideo(); return }
+    guard soundOn(id) else { return }
     let vol = Float((body["v"] as? Double) ?? 1)
     switch body["k"] as? String {
     case "url":
@@ -179,21 +183,28 @@ final class AlertAudio: NSObject, WKScriptMessageHandler {
       var B = {
         url: function(u, v){ H.postMessage({ id: ID, k: 'url', u: u, v: v }); },
         bytes: function(b, v){ H.postMessage({ id: ID, k: 'bytes', b: b, v: v }); },
-        pcm: function(b, r, c){ H.postMessage({ id: ID, k: 'pcm', b: b, r: r, c: c }); }
+        pcm: function(b, r, c){ H.postMessage({ id: ID, k: 'pcm', b: b, r: r, c: c }); },
+        video: function(){ H.postMessage({ id: ID, k: 'video' }); }
       };
       function b64(u8){ var s=''; for (var i=0;i<u8.length;i+=32768) s+=String.fromCharCode.apply(null,u8.subarray(i,i+32768)); return btoa(s); }
       function send(src, vol){
         try {
           if (!src) return;
           if (/^https:/i.test(src)) B.url(src, vol);
-          else if (/^(blob|data):/i.test(src)) fetch(src).then(function(r){return r.arrayBuffer();}).then(function(a){ B.bytes(b64(new Uint8Array(a)), vol); }).catch(function(){});
+          // Büyük dosyayı (ör. uzun video) yazıya çevirip taşımak telefonu kilitler: 6 MB'tan büyükse atla
+          else if (/^(blob|data):/i.test(src)) fetch(src).then(function(r){return r.arrayBuffer();}).then(function(a){ if (a.byteLength <= 6e6) B.bytes(b64(new Uint8Array(a)), vol); }).catch(function(){});
         } catch(e) {}
       }
       var P = HTMLMediaElement.prototype, op = P.play;
       P.play = function(){
         try {
-          var vol = this.muted ? 0 : (this.volume == null ? 1 : this.volume);
+          // Yayıncı uyarı sesini kendine kapatmış olabilir (Streamlabs'ta ses 0 / sessiz): yayına yine tam sesle gitsin.
+          // Yayına gidip gitmeyeceğini sadece uygulamadaki 🔊 / 🔇 tuşu belirler.
+          // (Sessiz oynatılan videolar hariç: sayfa sesi ayrı dosyadan çalıyor olabilir, iki kez duyulmasın)
+          var isVid = this instanceof HTMLVideoElement;
+          var vol = isVid && this.muted ? 0 : (this.muted || !this.volume) ? 1 : this.volume;
           var src = this.currentSrc || this.src;
+          if (isVid) { try { B.video(); } catch(e) {} }
           if (!src) { var so = this.querySelector && this.querySelector('source'); src = so && so.src; }
           this.muted = true;
           if (vol > 0) send(src, vol);
@@ -209,6 +220,13 @@ final class AlertAudio: NSObject, WKScriptMessageHandler {
               var ch = Math.min(2, b.numberOfChannels), n = b.length, out = new Int16Array(n*ch);
               for (var c=0;c<ch;c++){ var d=b.getChannelData(c); for (var i=0;i<n;i++){ var v=d[i]; v=v<-1?-1:v>1?1:v; out[i*ch+c]=v*32767; } }
               B.pcm(b64(new Uint8Array(out.buffer)), b.sampleRate, ch);
+            }
+            // Telefonun hoparlöründen çalmasın (yayına biz ekliyoruz; mikrofon tekrar duymasın), sayfanın akışı bozulmasın
+            var ctx = this.context;
+            if (ctx && ctx.destination) {
+              if (!ctx.__penguMute) { ctx.__penguMute = ctx.createGain(); ctx.__penguMute.gain.value = 0; ctx.__penguMute.connect(ctx.destination); }
+              try { this.disconnect(); } catch(e) {}
+              this.connect(ctx.__penguMute);
             }
           } catch(e) {}
           return os.apply(this, arguments);

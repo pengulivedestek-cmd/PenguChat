@@ -54,6 +54,13 @@ final class PenguLiveView: ExpoView {
       // Sayfadan gelen mesaj ana iş parçacığında gelir
       MainActor.assumeIsolated { self?.overlays[id]?.sound ?? false }
     }
+    a.onVideo = { [weak self] in
+      DispatchQueue.main.async {
+        guard let self, !self.videoNoticeShown else { return }
+        self.videoNoticeShown = true
+        self.notice("Bağış / uyarı sayfası video oynatıyor: videolu uyarılar yayında görünmeyebilir. Streamlabs'ta uyarı görselini GIF ya da PNG yap.")
+      }
+    }
     return a
   }()
   private let preview = MTHKView(frame: .zero)
@@ -139,6 +146,9 @@ final class PenguLiveView: ExpoView {
   private func emit(_ i: Int, _ state: String, _ message: String = "") {
     onStatus(["platform": names[i], "state": state, "message": message, "lowMode": lowMode])
   }
+
+  private var videoNoticeShown = false
+  private var slowNoticeShown = false
 
   private func notice(_ msg: String) {
     onNotice(["message": msg])
@@ -546,6 +556,9 @@ final class PenguLiveView: ExpoView {
     var image: ImageScreenObject?
     var cam: VideoTrackScreenObject?
     var web: WKWebView?
+    // Donate sayfasının fotoğrafı çekilirken yenisi istenmez (telefon yorulunca istekler üst üste binmesin)
+    var snapping = false
+    var skip = 0
     init(id: String, type: String, x: Double, y: Double, w: Double, src: String, shape: String, mirror: Bool) {
       self.id = id; self.type = type; self.x = x; self.y = y; self.w = w; self.src = src; self.shape = shape; self.mirror = mirror
     }
@@ -791,14 +804,33 @@ final class PenguLiveView: ExpoView {
     }
   }
 
-  // Donate sayfalarının görüntüsünü saniyede 2 kez yayına aktar
+  // Donate sayfalarının görüntüsünü saniyede 2 kez yayına aktar.
+  // Fotoğraf doğrudan yayındaki boyutta çekilir (büyük çekip küçültmek telefonu yorar). Önceki fotoğraf
+  // henüz bitmediyse yenisi istenmez; fotoğraf uzun sürüyorsa (abone uyarısı animasyonu gibi) daha seyrek çekilir.
   private func snapWeb() {
     for o in overlays.values {
       guard let wv = o.web, let obj = o.image, o.px.width > 1 else { continue }
+      if o.snapping { continue }
+      if o.skip > 0 { o.skip -= 1; continue }
       let size = o.px
       let cfg = WKSnapshotConfiguration()
       cfg.afterScreenUpdates = false
-      wv.takeSnapshot(with: cfg) { img, _ in
+      // snapshotWidth nokta cinsinden: ekran ölçeğine bölünür ki çıkan resim yayındaki piksel boyutunda olsun
+      cfg.snapshotWidth = NSNumber(value: Double(min(size.width / max(wv.window?.screen.scale ?? UIScreen.main.scale, 1), wv.bounds.width)))
+      o.snapping = true
+      let t0 = CACurrentMediaTime()
+      wv.takeSnapshot(with: cfg) { [weak self] img, _ in
+        o.snapping = false
+        let took = CACurrentMediaTime() - t0
+        if took > 0.25 {
+          o.skip = 2 // 1,5 sn'de bir
+          if let self, !self.slowNoticeShown {
+            self.slowNoticeShown = true
+            self.notice("Bağış / uyarı sayfası telefonu yoruyor: yayın takılmasın diye daha seyrek çiziliyor. Streamlabs'ta uyarıyı video yerine GIF yaparsan daha akıcı olur.")
+          }
+        } else if took > 0.12 {
+          o.skip = 1 // saniyede bir
+        }
         guard let cg = img?.cgImage, let small = Self.scaled(cg, size) else { return }
         Task { @ScreenActor in
           guard o.px == size else { return } // bu arada boyut değiştiyse eski görüntüyü koyma
