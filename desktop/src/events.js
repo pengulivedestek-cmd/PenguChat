@@ -4,7 +4,7 @@
 // - Bağışlar ve Twitch takipleri chat'te görünmez: istenirse Streamlabs "Socket API Token" ile alınır.
 //   Token sadece bu cihazda saklanır; bağlantı doğrudan Streamlabs'e yapılır.
 (function (root) {
-  const ICON = { sub: '⭐', gift: '🎁', giftbomb: '🎁', bits: '💎', kicks: '🟩', donation: '💰', follow: '❤️', raid: '🚀' };
+  const ICON = { sub: '⭐', gift: '🎁', giftbomb: '🎁', bits: '💎', kicks: '🟩', donation: '💰', follow: '❤️', raid: '🚀', reward: '🎯' };
 
   function tierText(t) {
     if (!t) return '';
@@ -29,6 +29,8 @@
         return `${e.amountText || e.amount} bağış yaptı`;
       case 'follow':
         return 'takip etti';
+      case 'reward':
+        return `${e.title ? `"${e.title}" ödülünü aldı` : 'kanal ödülü aldı'}${e.cost ? ` (${e.cost} puan)` : ''}${e.msg ? `: ${e.msg}` : ''}`;
       case 'raid':
         return e.p === 'kick' ? `host etti${e.count ? ` (${e.count} izleyici)` : ''}` : `baskın yaptı${e.count ? ` (${e.count} izleyici)` : ''}`;
       default:

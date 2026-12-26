@@ -873,6 +873,26 @@
     if (i < content.length) out.push({ t: content.slice(i) });
     return out.slice(0, 60);
   }
+  // Twitch'in bildirim mesajı iç içe JSON yazıları olabilir: içinde "reward-redeemed" olan nesneyi bul
+  function twitchReward(raw) {
+    const walk = (x, depth) => {
+      if (depth > 6 || x == null) return;
+      if (typeof x === 'string') {
+        if (x.includes('reward-redeemed') && /^\s*[{[]/.test(x)) { try { walk(JSON.parse(x), depth + 1); } catch {} }
+        return;
+      }
+      if (typeof x !== 'object') return;
+      const r = x.type === 'reward-redeemed' && x.data && x.data.redemption;
+      if (r) {
+        const u = r.user || {};
+        const rw = r.reward || {};
+        evPost({ p: 'twitch', id: 'tr:' + (r.id || Date.now()), type: 'reward', user: u.display_name || u.login || '', title: rw.title || '', cost: Number(rw.cost) || 0, msg: r.user_input || '' });
+        return;
+      }
+      for (const k in x) walk(x[k], depth + 1);
+    };
+    walk(raw, 0);
+  }
   function kickFrame(raw) {
     let f; try { f = JSON.parse(raw); } catch { return; }
     const name = String((f && f.event) || '');
@@ -907,7 +927,12 @@
       return;
     }
     const id = 'kk:' + name + ':' + (d.id || d.gift_transaction_id || d.created_at || '') + ':' + (d.username || d.gifter_username || (d.sender && d.sender.username) || '');
-    if (/GiftedSubscriptions/i.test(name)) {
+    if (/Reward/i.test(name)) {
+      // 🎯 Kick kanal ödülü (sadakat puanı ile alınan)
+      const u = d.username || (d.user && d.user.username) || (d.redeemer && d.redeemer.username) || '';
+      const title = d.reward_title || (d.reward && d.reward.title) || '';
+      if (u || title) evPost({ p: 'kick', id: 'kr:' + (d.id || d.redemption_id || '') + ':' + u + ':' + title + ':' + (d.id ? '' : Math.floor(Date.now() / 5000)), type: 'reward', user: u, title, cost: Number(d.reward_cost || (d.reward && d.reward.cost)) || 0, msg: d.user_input || '' });
+    } else if (/GiftedSubscriptions/i.test(name)) {
       const to = Array.isArray(d.gifted_usernames) ? d.gifted_usernames : [];
       evPost({ p: 'kick', id, type: to.length > 1 ? 'giftbomb' : 'gift', user: d.gifter_username || 'Anonim', count: to.length || 1, to: to.length === 1 ? to[0] : '' });
     } else if (/Subscription/i.test(name) && !/LuckyUsers/i.test(name)) {
@@ -925,7 +950,7 @@
   // Kick'in yeni sayfası bağlantıyı bizim göremediğimiz yerde açabiliyor; bu yol her durumda çalışır.
   // Sadece yayın ekranındaki chat açıkken (__penguChatOn) bağlanır, kapanınca bağlantı kapanır.
   if (!isTwitch && !window.__penguKickWsTimer) {
-    let ws = null, room = 0, loading = false, retry = 0, keyIdx = 0, ok = false;
+    let ws = null, room = 0, chan = 0, loading = false, retry = 0, keyIdx = 0, ok = false;
     const KEYS = ['32cbd69e4b950bf97679', 'eb1d5f283081a78b932c']; // tahmini anahtarlar (sayfadan bulunamazsa)
     const CLUSTERS = ['us2', 'mt1', 'us3', 'eu'];
     // Kick'in kendi sayfasının kullandığı chat sunucusu adresi: önce sayfanın açtığı bağlantılardan,
@@ -961,7 +986,8 @@
       st('Kick sunucusuna bağlanıyor… (oda ' + room + ', ' + (found ? 'adres ' + found.src + 'dan' : 'deneme ' + (k + 1) + '/' + n + (hosts ? ' · sayfa: ' + hosts : ' · sayfa bağlantısı görülmedi')) + ')');
       ws = new WebSocket(url);
       ws.onopen = () => {
-        ['chatrooms.' + room + '.v2', 'chatroom_' + room].forEach((ch) => ws.send(JSON.stringify({ event: 'pusher:subscribe', data: { auth: '', channel: ch } })));
+        // Abone / hediye / Kicks / takip / baskın etkinlikleri kanal odalarından da gelir
+        ['chatrooms.' + room + '.v2', 'chatroom_' + room].concat(chan ? ['channel.' + chan, 'channel_' + chan] : []).forEach((ch) => ws.send(JSON.stringify({ event: 'pusher:subscribe', data: { auth: '', channel: ch } })));
       };
       ws.onmessage = (e) => {
         const v = e.data;
@@ -970,7 +996,9 @@
         if (v.includes('subscription_succeeded')) st('Kick chat bağlı ✓');
         if (v.includes('pusher:error')) st('Kick hata: ' + v.slice(0, 120));
         if (v.includes('pusher:ping')) { try { ws.send('{"event":"pusher:pong","data":{}}'); } catch {} return; }
-        if (window.__penguChatOn && /ChatMessageEvent|MessageDeletedEvent|UserBannedEvent|ChatroomClearEvent/.test(v)) kickFrame(v);
+        // Kick'in yeni sayfası etkinlikleri artık bizim okuyabildiğimiz bağlantıdan almayabiliyor:
+        // abone / hediye / Kicks / takip / baskın da buradan okunur (aynısı iki yoldan gelirse bir kez gösterilir)
+        if (window.__penguChatOn && /ChatMessageEvent|MessageDeletedEvent|UserBannedEvent|ChatroomClearEvent|Subscription|Gift|Kicks|Follow|Host|Raid/.test(v)) kickFrame(v);
       };
       ws.onclose = (e) => { ws = null; if (!ok) keyIdx++; st('Kick bağlantısı kapandı (' + (e && e.code) + '), tekrar deneniyor'); }; // bağlanamadıysa diğer anahtarı dene
     };
@@ -1147,7 +1175,7 @@
       st('Kick kanalı aranıyor: ' + slug());
       fetch('/api/v2/channels/' + encodeURIComponent(slug()), { credentials: 'include', headers: { Accept: 'application/json' } })
         .then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
-        .then((j) => { room = (j && j.chatroom && j.chatroom.id) || 0; loading = false; if (room) open(); else st('Kick: chat odası bulunamadı'); })
+        .then((j) => { room = (j && j.chatroom && j.chatroom.id) || 0; chan = (j && j.id) || 0; loading = false; if (room) open(); else st('Kick: chat odası bulunamadı'); })
         .catch((e) => { loading = false; failUntil = Date.now() + 30000; st('Kick kanal bilgisi alınamadı: ' + ((e && e.message) || e)); });
     }, 1000);
   }
@@ -1168,6 +1196,19 @@
               const chat = !!window.__penguChatOn;
               if (isTwitch) { if (/irc-ws\.chat\.twitch\.tv/.test(ws.url) && (v.includes('USERNOTICE') || v.includes('bits=') || (chat && (v.includes('PRIVMSG') || v.includes('CLEARCHAT') || v.includes('CLEARMSG'))))) v.split('\r\n').forEach(twitchLine); }
               else if (/pusher/i.test(ws.url) && (chat || !v.includes('ChatMessageEvent'))) kickFrame(v);
+              // Kick'in yeni canlı bağlantısı (Aralık 2026'dan beri Pusher yerine): aynı olaylar, farklı paket
+              // {"push":{"channel":"…","pub":{"data":{"event":"App\\Events\\…","data":"{…}"}}}} (bir pakette birden çok satır olabilir)
+              else if (/realtime\.[a-z0-9-]+\.platform\.kick\.com/i.test(ws.url) && v.includes('"push"')) {
+                for (const line of v.split('\n')) {
+                  if (!line.includes('"push"') || (!chat && line.includes('ChatMessageEvent'))) continue;
+                  try {
+                    const pd = JSON.parse(line).push.pub.data;
+                    if (pd && pd.event) kickFrame(JSON.stringify(pd));
+                  } catch {}
+                }
+              }
+              // 🎯 Twitch kanal puanı ödülleri: Twitch'in canlı bildirim bağlantısından (hermes / pubsub)
+              if (isTwitch && v.includes('reward-redeemed')) twitchReward(v);
             }
           } catch {}
           return v;
