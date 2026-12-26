@@ -834,7 +834,6 @@ function ChatPanel({ plats, channels, userAgent, style, liveChat, store, onViewe
       return n;
     });
   const [size, setSize] = useState(15);
-  const [evOnly, setEvOnly] = useState(false);
   const [kickSt, setKickSt] = useState('Kick: sayfa açılıyor…'); // Kick bağlantı durumu (sorun olursa sebebi görünsün)
   const seen = useRef(store?.current.seen || new Set());
   // Aynı mesaj iki yoldan gelirse (Kick sunucusu + Kick sayfası) birini at: kişi + yazı 20 sn içinde aynıysa
@@ -930,7 +929,7 @@ function ChatPanel({ plats, channels, userAgent, style, liveChat, store, onViewe
     const t = setInterval(ask, 30000);
     return () => { clearTimeout(t0); clearInterval(t); };
   }, [ready, ownKey]); // eslint-disable-line react-hooks/exhaustive-deps
-  const shown = evOnly ? list.filter((m) => m.kind === 'ev') : list;
+  const shown = list;
   const cleanColor = (c) => (/^#[0-9a-f]{6}$/i.test(c || '') ? c : null);
   return (
     <View style={[{ backgroundColor: '#0e0e10' }, style]}>
@@ -958,9 +957,6 @@ function ChatPanel({ plats, channels, userAgent, style, liveChat, store, onViewe
         <Text style={{ color: '#aaa', fontSize: 12, flex: 1 }} numberOfLines={1}>
           {plats.map((p) => channels[p]).join(' · ')}
         </Text>
-        <Pressable onPress={() => setEvOnly(!evOnly)} hitSlop={6} style={{ paddingHorizontal: 8, height: 26, borderRadius: 6, justifyContent: 'center', backgroundColor: evOnly ? '#f59e0b' : '#26262c' }}>
-          <Text style={{ color: '#fff', fontSize: 12, fontWeight: '700' }}>Sadece etkinlik</Text>
-        </Pressable>
         <Pressable onPress={() => setSize((v) => Math.max(11, v - 1))} hitSlop={6} style={{ paddingHorizontal: 8, height: 26, borderRadius: 6, justifyContent: 'center', backgroundColor: '#26262c' }}>
           <Text style={{ color: '#fff', fontSize: 12 }}>A–</Text>
         </Pressable>
@@ -982,7 +978,7 @@ function ChatPanel({ plats, channels, userAgent, style, liveChat, store, onViewe
           data={shown}
           keyExtractor={(m) => m.id}
           contentContainerStyle={{ paddingHorizontal: 10, paddingVertical: 6 }}
-          ListEmptyComponent={<Text style={{ color: '#777', paddingVertical: 10 }}>{evOnly ? 'Henüz etkinlik yok' : 'Mesajlar burada görünecek…'}</Text>}
+          ListEmptyComponent={<Text style={{ color: '#777', paddingVertical: 10 }}>Mesajlar burada görünecek…</Text>}
           renderItem={({ item: m }) => (
             <View style={[{ flexDirection: 'row', gap: 6, paddingVertical: 3 }, m.kind === 'ev' && { backgroundColor: 'rgba(245,158,11,.22)', borderRadius: 6, paddingHorizontal: 6, marginVertical: 2 }]}>
               <Logo k={m.p} size={Math.round(size * 1.1)} style={{ marginTop: 2 }} />
