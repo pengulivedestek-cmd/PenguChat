@@ -886,7 +886,7 @@
       if (r) {
         const u = r.user || {};
         const rw = r.reward || {};
-        evPost({ p: 'twitch', id: 'tr:' + (r.id || Date.now()), type: 'reward', user: u.display_name || u.login || '', title: rw.title || '', cost: Number(rw.cost) || 0, msg: r.user_input || '' });
+        evPost({ p: 'twitch', id: 'tr:' + (r.id || Date.now()), type: 'reward', user: u.display_name || u.login || '', title: rw.title || '', cost: Number(rw.cost) || 0, msg: r.user_input || '', color: rw.background_color || '' });
         return;
       }
       for (const k in x) walk(x[k], depth + 1);
@@ -931,7 +931,7 @@
       // 🎯 Kick kanal ödülü (sadakat puanı ile alınan)
       const u = d.username || (d.user && d.user.username) || (d.redeemer && d.redeemer.username) || '';
       const title = d.reward_title || (d.reward && d.reward.title) || '';
-      if (u || title) evPost({ p: 'kick', id: 'kr:' + (d.id || d.redemption_id || '') + ':' + u + ':' + title + ':' + (d.id ? '' : Math.floor(Date.now() / 5000)), type: 'reward', user: u, title, cost: Number(d.reward_cost || (d.reward && d.reward.cost)) || 0, msg: d.user_input || '' });
+      if (u || title) evPost({ p: 'kick', id: 'kr:' + (d.id || d.redemption_id || '') + ':' + u + ':' + title + ':' + (d.id ? '' : Math.floor(Date.now() / 5000)), type: 'reward', user: u, title, cost: Number(d.reward_cost || (d.reward && d.reward.cost)) || 0, msg: d.user_input || '', color: d.reward_background_color || (d.reward && d.reward.background_color) || '' });
     } else if (/GiftedSubscriptions/i.test(name)) {
       const to = Array.isArray(d.gifted_usernames) ? d.gifted_usernames : [];
       evPost({ p: 'kick', id, type: to.length > 1 ? 'giftbomb' : 'gift', user: d.gifter_username || 'Anonim', count: to.length || 1, to: to.length === 1 ? to[0] : '' });

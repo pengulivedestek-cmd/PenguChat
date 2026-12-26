@@ -40,7 +40,7 @@ const RESTREAM_INGEST = 'rtmp://live.restream.io/live';
 // Tek çıkışlı yollar: Restream (Twitch / Kick'e kendisi dağıtır) ya da özel RTMP (PC'deki OBS, kendi sunucun…)
 const VIA = { restream: 'Restream', custom: '🖥️ Özel RTMP' };
 // Gerçek platform logoları
-const LOGO = { twitch: require('../assets/logo-twitch.png'), kick: require('../assets/logo-kick.png'), restream: require('../assets/logo-restream.png') };
+const LOGO = { twitch: require('../assets/logo-twitch.png'), kick: require('../assets/logo-kick.png'), restream: require('../assets/logo-restream.png'), streamlabs: require('../assets/logo-streamlabs.png') };
 const Logo = ({ k, size = 16, style }) => <Image source={LOGO[k]} style={[{ width: size, height: size, borderRadius: size / 4 }, style]} />;
 const QUALITY = { low: 'Düşük (480p)', mid: 'Orta (720p)', high: 'Yüksek (1080p)' };
 const LABEL = { twitch: 'Twitch', kick: 'Kick' };
@@ -876,7 +876,7 @@ function EvButton({ events, evNew, open, onToggle, float }) {
     >
       {evNew ? (
         <>
-          {!!evNew.p && evNew.p !== 'streamlabs' ? <Logo k={evNew.p} size={14} /> : null}
+          {LOGO[evNew.p] ? <Logo k={evNew.p} size={14} /> : null}
           <Text style={{ color: '#111', fontSize: 12, fontWeight: '700', flexShrink: 1 }} numberOfLines={1}>
             {EV_ICON[evNew.type] || '🔔'} {evNew.user} {evDescribe(evNew)}
           </Text>
@@ -887,14 +887,18 @@ function EvButton({ events, evNew, open, onToggle, float }) {
     </Pressable>
   );
 }
+// Etkinlik satırının rengi: ödülün kendi rengi varsa o (Twitch / Kick'te ödüle verilen renk), yoksa platformun rengi
+const EV_EDGE = { twitch: '#9146ff', kick: '#53fc18', streamlabs: '#f59e0b' };
+const EV_TINT = { twitch: 'rgba(145,70,255,.28)', kick: 'rgba(83,252,24,.2)', streamlabs: 'rgba(245,158,11,.25)' };
+const evBg = (e) => (/^#[0-9a-f]{6}$/i.test(e.color || '') ? e.color + '55' : EV_TINT[e.p] || 'rgba(245,158,11,.22)');
 const SL_TEXT = { connecting: 'Streamlabs bağlanıyor…', ok: '● Streamlabs bağlı', retry: 'Streamlabs tekrar bağlanıyor…', bad: '⚠️ Streamlabs token hatalı', off: '' };
 function EvList({ events, float, slState, onToken }) {
   return (
     <View style={[{ backgroundColor: float ? 'rgba(0,0,0,.8)' : '#17171b', paddingHorizontal: 10, paddingVertical: 6, gap: 4 }, float ? { borderRadius: 10, alignSelf: 'flex-start', maxWidth: '100%' } : { borderBottomWidth: 1, borderBottomColor: '#26262c' }]}>
       {events.length ? (
         events.slice(0, 10).map((e, i) => (
-          <View key={(e.id || '') + i} style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-            {!!e.p && e.p !== 'streamlabs' ? <Logo k={e.p} size={14} /> : null}
+          <View key={(e.id || '') + i} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: evBg(e), borderLeftWidth: 4, borderLeftColor: EV_EDGE[e.p] || '#f59e0b', borderRadius: 6, paddingHorizontal: 6, paddingVertical: 3 }}>
+            {LOGO[e.p] ? <Logo k={e.p} size={14} /> : null}
             <Text style={{ color: '#fff', fontSize: 13, flexShrink: 1 }} numberOfLines={3}>
               {EV_ICON[e.type] || '•'} <Text style={{ fontWeight: '700' }}>{e.user}</Text> {evDescribe(e)}
             </Text>
@@ -982,7 +986,7 @@ function ChatPanel({ plats, channels, userAgent, style, liveChat, store, onViewe
         if (from && v && v.n !== -1) onViewers?.(from, v.n);
       } else if (data.startsWith('__PENGU_EVENT__')) {
         const e = JSON.parse(data.slice(15));
-        if (e && e.id) add({ id: 'ev:' + e.id, p: e.p, kind: 'ev', user: e.user || '', text: `${EV_ICON[e.type] || '•'} ${evDescribe(e)}` });
+        if (e && e.id) add({ id: 'ev:' + e.id, p: e.p, kind: 'ev', color: e.color || '', user: e.user || '', text: `${EV_ICON[e.type] || '•'} ${evDescribe(e)}` });
       }
     } catch {}
   };
@@ -1079,7 +1083,7 @@ function ChatPanel({ plats, channels, userAgent, style, liveChat, store, onViewe
           contentContainerStyle={{ paddingHorizontal: 10, paddingVertical: 6 }}
           ListEmptyComponent={<Text style={{ color: '#777', paddingVertical: 10 }}>Mesajlar burada görünecek…</Text>}
           renderItem={({ item: m }) => (
-            <View style={[{ flexDirection: 'row', gap: 6, paddingVertical: 3 }, m.kind === 'ev' && { backgroundColor: 'rgba(245,158,11,.22)', borderRadius: 6, paddingHorizontal: 6, marginVertical: 2 }]}>
+            <View style={[{ flexDirection: 'row', gap: 6, paddingVertical: 3 }, m.kind === 'ev' && { backgroundColor: evBg(m), borderLeftWidth: 4, borderLeftColor: EV_EDGE[m.p] || '#f59e0b', borderRadius: 6, paddingHorizontal: 6, marginVertical: 2 }]}>
               <Logo k={m.p} size={Math.round(size * 1.1)} style={{ marginTop: 2 }} />
               <Text style={{ color: '#efeff1', fontSize: size, flex: 1, lineHeight: Math.round(size * 1.35) }}>
                 {m.kind === 'msg' ? (
