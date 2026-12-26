@@ -355,6 +355,13 @@ function PenguChat() {
   const [checking, setChecking] = useState(false);
   const checkUpdateNow = async () => {
     if (FROM_STORE) return openStore();
+    // APK dağıtımı bitti: Android'de güncellemeler artık sadece Google Play'den gelir
+    if (Platform.OS === 'android') {
+      return Alert.alert('Güncelleme', "PenguLive artık Google Play'de. Yeni sürümler Play Store'dan gelir.\n\nBu sürümü silip Play Store'dan kurabilirsin (girişlerini tekrar yapman gerekebilir).", [
+        { text: 'Vazgeç', style: 'cancel' },
+        { text: "Play Store'u aç", onPress: openStore },
+      ]);
+    }
     if (checking) return;
     setChecking(true);
     let v = null;

@@ -1,6 +1,6 @@
 name: PenguChat - Release
 
-# main'e her gönderimde Windows + Android derlenir ve herkese açık Releases sayfasına
+# main'e her gönderimde Windows derlenir (Android artık sadece Google Play: play-aab.yml) ve herkese açık Releases sayfasına
 # (giriş gerektirmeden) yüklenir. Uygulamalar yeni sürümü buradan bulur.
 on:
   push:
@@ -8,7 +8,6 @@ on:
       - main
     paths:
       - "desktop/**"
-      - "mobile/**"
       - ".github/workflows/release.yml"
   workflow_dispatch:
 
@@ -58,51 +57,8 @@ jobs:
           name: windows
           path: desktop/out/*
 
-  android:
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: mobile
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: 17
-      - name: npm ci --no-audit --no-fund
-        shell: bash
-        # İnternetten indirme yapan adım: GitHub'ın indirme sunucusu bazen 504/503 veriyor, 4 kez dene
-        run: |
-          for i in 1 2 3 4; do npm ci --no-audit --no-fund && exit 0; echo "Deneme $i başarısız, 30 sn sonra tekrar"; sleep 30; done; exit 1
-      - name: Set version
-        run: |
-          node -e "
-            const fs = require('fs');
-            const p = 'app.json';
-            const j = JSON.parse(fs.readFileSync(p, 'utf8'));
-            j.expo.version = process.env.VERSION;
-            // Eski depodaki sürüm kodlarından (100+) büyük olmalı, yoksa Android üstüne kurmaz
-            j.expo.android.versionCode = 1000 + Number(process.env.GITHUB_RUN_NUMBER);
-            fs.writeFileSync(p, JSON.stringify(j, null, 2));
-            console.log(j.expo.version, j.expo.android.versionCode);
-          "
-      - run: npx expo prebuild --platform android --no-install
-      - name: ./gradlew assembleRelease
-        working-directory: mobile/android
-        # İnternetten indirme yapan adım: GitHub'ın indirme sunucusu bazen 504/503 veriyor, 4 kez dene
-        run: |
-          for i in 1 2 3 4; do ./gradlew assembleRelease --no-daemon && exit 0; echo "Deneme $i başarısız, 30 sn sonra tekrar"; sleep 30; done; exit 1
-      - run: mkdir -p out && cp android/app/build/outputs/apk/release/app-release.apk out/PenguChat.apk
-      - uses: actions/upload-artifact@v4
-        with:
-          name: android
-          path: mobile/out/*.apk
-
   release:
-    needs: [windows, android]
+    needs: [windows]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
@@ -121,10 +77,9 @@ jobs:
             | | İndir |
             |---|---|
             | 🪟 **Windows** | [PenguChat-Setup.exe](https://github.com/${{ github.repository }}/releases/latest/download/PenguChat-Setup.exe) |
-            | 🤖 **Android** | [PenguChat.apk](https://github.com/${{ github.repository }}/releases/latest/download/PenguChat.apk) |
+            | 🤖 **Android** | Google Play |
 
             **Windows:** "Windows kişisel bilgisayarınızı korudu" uyarısı çıkarsa **Ek bilgi → Yine de çalıştır** de (uygulama imzasız olduğu için normal).
-            **Android:** APK'yı açınca telefon "bilinmeyen kaynaklar" izni isterse izin ver.
 
             **Kullanım:** Üstteki çubuğa Twitch veya Kick yayın linkini yapıştır. Chat'lerin içindeki **Giriş yap** ile hesabına bir kez gir.
             Twitch'te Google ile giriş çalışmaz, kullanıcı adı ve şifre kullan. Kurduktan sonra güncellemeler uygulamanın içinden gelir.

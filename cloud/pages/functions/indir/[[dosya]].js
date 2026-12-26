@@ -6,7 +6,7 @@ const IPA = 'https://github.com/pengulivedestek-cmd/PenguChat/releases/download/
 const FILES = {
   'PenguChat-Setup.exe': 'application/vnd.microsoft.portable-executable',
   'PenguChat-Setup.exe.blockmap': 'application/octet-stream',
-  'PenguChat.apk': 'application/vnd.android.package-archive',
+  // PenguChat.apk: APK dağıtımı bitti, Android sadece Google Play'den
   'latest.yml': 'text/yaml; charset=utf-8',
   'PenguLive.ipa': 'application/octet-stream',
 };
