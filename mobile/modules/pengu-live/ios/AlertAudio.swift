@@ -31,6 +31,8 @@ final class AlertAudio: NSObject, WKScriptMessageHandler {
   var soundOn: (String) -> Bool = { _ in true }
   /// Sayfa video oynattı (videolu uyarılar yayına çizilemeyebilir: yayıncıya bir kez söylenir)
   var onVideo: () -> Void = {}
+  /// Sayfada bir şey değişti (uyarı göründü / animasyon başladı): bir süre daha sık fotoğraf çekilir
+  var onActive: () -> Void = {}
 
   init(mixer: MediaMixer) {
     self.mixer = mixer
@@ -41,6 +43,7 @@ final class AlertAudio: NSObject, WKScriptMessageHandler {
   func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
     guard let body = message.body as? [String: Any], let id = body["id"] as? String else { return }
     if body["k"] as? String == "video" { onVideo(); return }
+    if body["k"] as? String == "active" { onActive(); return }
     guard soundOn(id) else { return }
     let vol = Float((body["v"] as? Double) ?? 1)
     switch body["k"] as? String {
@@ -184,7 +187,8 @@ final class AlertAudio: NSObject, WKScriptMessageHandler {
         url: function(u, v){ H.postMessage({ id: ID, k: 'url', u: u, v: v }); },
         bytes: function(b, v){ H.postMessage({ id: ID, k: 'bytes', b: b, v: v }); },
         pcm: function(b, r, c){ H.postMessage({ id: ID, k: 'pcm', b: b, r: r, c: c }); },
-        video: function(){ H.postMessage({ id: ID, k: 'video' }); }
+        video: function(){ H.postMessage({ id: ID, k: 'video' }); },
+        active: function(){ H.postMessage({ id: ID, k: 'active' }); }
       };
       function b64(u8){ var s=''; for (var i=0;i<u8.length;i+=32768) s+=String.fromCharCode.apply(null,u8.subarray(i,i+32768)); return btoa(s); }
       function send(src, vol){
@@ -195,8 +199,15 @@ final class AlertAudio: NSObject, WKScriptMessageHandler {
           else if (/^(blob|data):/i.test(src)) fetch(src).then(function(r){return r.arrayBuffer();}).then(function(a){ if (a.byteLength <= 6e6) B.bytes(b64(new Uint8Array(a)), vol); }).catch(function(){});
         } catch(e) {}
       }
+      // Sayfada değişiklik olunca (uyarı göründü, yazı değişti) haber ver: uygulama o sırada daha sık çizer
+      var lastA = 0;
+      function act(){ var n = Date.now(); if (n - lastA > 400) { lastA = n; try { B.active(); } catch(e) {} } }
+      try { new MutationObserver(act).observe(document, { childList: true, subtree: true, attributes: true, characterData: true }); } catch(e) {}
+      document.addEventListener('animationstart', act, true);
+      document.addEventListener('transitionstart', act, true);
       var P = HTMLMediaElement.prototype, op = P.play;
       P.play = function(){
+        act();
         try {
           // Yayıncı uyarı sesini kendine kapatmış olabilir (Streamlabs'ta ses 0 / sessiz): yayına yine tam sesle gitsin.
           // Yayına gidip gitmeyeceğini sadece uygulamadaki 🔊 / 🔇 tuşu belirler.

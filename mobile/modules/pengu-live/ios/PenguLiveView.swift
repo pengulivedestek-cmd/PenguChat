@@ -54,6 +54,9 @@ final class PenguLiveView: ExpoView {
       // Sayfadan gelen mesaj ana iş parçacığında gelir
       MainActor.assumeIsolated { self?.overlays[id]?.sound ?? false }
     }
+    a.onActive = { [weak self] in
+      DispatchQueue.main.async { self?.webActiveUntil = CACurrentMediaTime() + 10 }
+    }
     a.onVideo = { [weak self] in
       DispatchQueue.main.async {
         guard let self, !self.videoNoticeShown else { return }
@@ -148,6 +151,7 @@ final class PenguLiveView: ExpoView {
   }
 
   private var videoNoticeShown = false
+  private var webActiveUntil: CFTimeInterval = 0
   private var slowNoticeShown = false
 
   private func notice(_ msg: String) {
@@ -558,7 +562,8 @@ final class PenguLiveView: ExpoView {
     var web: WKWebView?
     // Donate sayfasının fotoğrafı çekilirken yenisi istenmez (telefon yorulunca istekler üst üste binmesin)
     var snapping = false
-    var skip = 0
+    var lastSnap: CFTimeInterval = 0
+    var lastTook: CFTimeInterval = 0
     init(id: String, type: String, x: Double, y: Double, w: Double, src: String, shape: String, mirror: Bool) {
       self.id = id; self.type = type; self.x = x; self.y = y; self.w = w; self.src = src; self.shape = shape; self.mirror = mirror
     }
@@ -606,7 +611,7 @@ final class PenguLiveView: ExpoView {
     let hasWeb = overlays.values.contains { $0.web != nil }
     webTimer?.invalidate(); webTimer = nil
     if hasWeb {
-      webTimer = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { [weak self] _ in
+      webTimer = Timer.scheduledTimer(withTimeInterval: 1.0 / 15, repeats: true) { [weak self] _ in
         Task { @MainActor in self?.snapWeb() }
       }
     }
@@ -811,7 +816,11 @@ final class PenguLiveView: ExpoView {
     for o in overlays.values {
       guard let wv = o.web, let obj = o.image, o.px.width > 1 else { continue }
       if o.snapping { continue }
-      if o.skip > 0 { o.skip -= 1; continue }
+      // Uyarı oynarken saniyede ~15, sakinken saniyede 2 fotoğraf; fotoğraf uzun sürüyorsa araya en az 3 katı kadar boşluk
+      let now = CACurrentMediaTime()
+      let gap = max(now < webActiveUntil ? 1.0 / 15 : 0.5, o.lastTook * 3)
+      if now - o.lastSnap < gap { continue }
+      o.lastSnap = now
       let size = o.px
       let cfg = WKSnapshotConfiguration()
       cfg.afterScreenUpdates = false
@@ -822,14 +831,12 @@ final class PenguLiveView: ExpoView {
       wv.takeSnapshot(with: cfg) { [weak self] img, _ in
         o.snapping = false
         let took = CACurrentMediaTime() - t0
+        o.lastTook = took
         if took > 0.25 {
-          o.skip = 2 // 1,5 sn'de bir
           if let self, !self.slowNoticeShown {
             self.slowNoticeShown = true
             self.notice("Bağış / uyarı sayfası telefonu yoruyor: yayın takılmasın diye daha seyrek çiziliyor. Streamlabs'ta uyarıyı video yerine GIF yaparsan daha akıcı olur.")
           }
-        } else if took > 0.12 {
-          o.skip = 1 // saniyede bir
         }
         guard let cg = img?.cgImage, let small = Self.scaled(cg, size) else { return }
         Task { @ScreenActor in

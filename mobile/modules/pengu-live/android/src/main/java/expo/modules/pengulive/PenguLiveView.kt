@@ -569,6 +569,14 @@ class PenguLiveView(context: Context, appContext: AppContext) : ExpoView(context
     @JavascriptInterface fun url(u: String, vol: Float) { if (on()) AlertAudio.playUrl(u, vol) }
     @JavascriptInterface fun bytes(b64: String, vol: Float) { if (on()) AlertAudio.playBytes(b64, vol) }
     @JavascriptInterface fun pcm(b64: String, rate: Int, ch: Int) { if (on()) AlertAudio.playPcm(b64, rate, ch, 1f) }
+    // Sayfada bir şey değişti (uyarı göründü / animasyon başladı): bir süre daha sık çiz ki animasyon akıcı olsun
+    @JavascriptInterface fun active() {
+      main.post {
+        val wasIdle = android.os.SystemClock.uptimeMillis() > webActiveUntil
+        webActiveUntil = android.os.SystemClock.uptimeMillis() + 10_000
+        if (wasIdle && overlays.values.any { it.web != null }) { main.removeCallbacks(webTick); main.post(webTick) }
+      }
+    }
     // Sayfa video oynattı: bu yöntemle videolar yayına çizilemiyor, yayıncıya bir kez söyle
     @JavascriptInterface fun video() {
       main.post {
@@ -611,6 +619,7 @@ class PenguLiveView(context: Context, appContext: AppContext) : ExpoView(context
   // önizleme ve yayın takılır. Bu yüzden çizim süresi ölçülür; yavaşsa sayfa yarım çözünürlükte ve daha seyrek
   // çizilir, telefon rahatlayınca eski haline döner.
   private var webDelay = 500L
+  private var webActiveUntil = 0L
   private var slowNoticeShown = false
   private val webTick = object : Runnable {
     override fun run() {
@@ -641,11 +650,10 @@ class PenguLiveView(context: Context, appContext: AppContext) : ExpoView(context
           else if (l.scale < 1f && took < 20 && ++l.slow >= 6) { l.slow = 0; l.scale = 1f; l.frames.fill(null) }
         }
       }
-      webDelay = when {
-        worst > 120 -> 1500L
-        worst > 60 -> 1000L
-        else -> 500L
-      }
+      // Uyarı oynarken saniyede ~15 kez, sakinken saniyede 2 kez çiz. Ama çizim ana iş parçacığının en fazla
+      // dörtte birini kaplasın (çizim 30 ms sürüyorsa en az 120 ms bekle): telefon ne kadar güçlüyse o kadar akıcı.
+      val active = android.os.SystemClock.uptimeMillis() < webActiveUntil
+      webDelay = maxOf(if (active) 66L else 500L, worst * 4)
       if (worst > 120 && !slowNoticeShown) {
         slowNoticeShown = true
         onNotice(mapOf("message" to "Bağış / uyarı sayfası telefonu yoruyor: yayın takılmasın diye daha seyrek çiziliyor. Streamlabs'ta uyarıyı video yerine GIF yaparsan daha akıcı olur."))
@@ -714,8 +722,15 @@ class PenguLiveView(context: Context, appContext: AppContext) : ExpoView(context
             else if (/^(blob|data):/i.test(src)) fetch(src).then(function(r){return r.arrayBuffer();}).then(function(a){ if (a.byteLength <= 6e6) B.bytes(b64(new Uint8Array(a)), vol); }).catch(function(){});
           } catch(e) {}
         }
+        // Sayfada değişiklik olunca (uyarı göründü, yazı değişti) haber ver: uygulama o sırada daha sık çizer
+        var lastA = 0;
+        function act(){ var n = Date.now(); if (n - lastA > 400) { lastA = n; try { B.active && B.active(); } catch(e) {} } }
+        try { new MutationObserver(act).observe(document, { childList: true, subtree: true, attributes: true, characterData: true }); } catch(e) {}
+        document.addEventListener('animationstart', act, true);
+        document.addEventListener('transitionstart', act, true);
         var P = HTMLMediaElement.prototype, op = P.play;
         P.play = function(){
+          act();
           try {
             // Yayıncı uyarı sesini kendine kapatmış olabilir (Streamlabs'ta ses 0 / sessiz): yayına yine tam sesle gitsin.
             // Yayına gidip gitmeyeceğini sadece uygulamadaki 🔊 / 🔇 tuşu belirler.
