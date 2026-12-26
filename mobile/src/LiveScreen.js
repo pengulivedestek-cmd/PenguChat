@@ -56,7 +56,7 @@ const mbps = (b) => (b > 0 ? (b / 1e6).toFixed(1) + ' Mbps' : '—');
 // Kick "Stream URL" + "Stream Key" → tek adres
 const joinUrl = (url, key) => (url && key ? url.replace(/\/+$/, '') + '/' + key : '');
 
-export default function LiveScreen({ C, onClose, userAgent, unlocked = true, chatChannels = {}, liveChat, viewers = {}, events = [], evNew = null }) {
+export default function LiveScreen({ C, onClose, userAgent, unlocked = true, chatChannels = {}, liveChat, viewers = {}, events = [], evNew = null, slToken = '', slState = 'off', onSaveToken }) {
   const ref = useRef(null);
   // iPhone: yayın ekranı tam ekran açılır; üstteki saat / çentik ve alttaki çizgiyle çakışmasın
   const safe = useSafeAreaInsets();
@@ -115,6 +115,8 @@ export default function LiveScreen({ C, onClose, userAgent, unlocked = true, cha
   // 💬 Ekran yarı görüntü yarı chat (sadece yayıncının ekranında; yayına gitmez)
   const [chatOn, setChatOn] = useState(false);
   const [evBig, setEvBig] = useState(false); // 🔔 etkinlikler: dokununca son 10 etkinlik
+  const [slOpen, setSlOpen] = useState(false); // 💰 Streamlabs token penceresi
+  const [slTok, setSlTok] = useState('');
   // 🔔 Chat kapalıyken etkinlik tuşu ekranda serbest: parmakla sürüklenir, yeri hatırlanır (ekranın % kaçında)
   const [evPos, setEvPos] = useState(null);
   const evPosRef = useRef(null);
@@ -419,7 +421,7 @@ export default function LiveScreen({ C, onClose, userAgent, unlocked = true, cha
             channels={chatChannels}
             userAgent={userAgent}
             evButton={<EvButton events={events} evNew={evNew} open={evBig} onToggle={() => setEvBig((v) => !v)} />}
-            evList={evBig ? <EvList events={events} /> : null}
+            evList={evBig ? <EvList events={events} slState={slState} onToken={() => { setSlTok(slToken); setSlOpen(true); }} /> : null}
             // Oranla (sabit piksel değil): dönerken eski ölçü kalsa bile kamera alanı hiç sıfıra inmesin
             style={wide ? { flex: 2, paddingTop: ins.top, paddingRight: ins.right, paddingBottom: ins.bottom } : { flex: 1, paddingBottom: ins.bottom, paddingLeft: ins.left, paddingRight: ins.right }}
           />
@@ -492,6 +494,39 @@ export default function LiveScreen({ C, onClose, userAgent, unlocked = true, cha
         </View>
         )}
 
+        {/* 💰 Streamlabs token: bağışlar ve Twitch takipleri etkinliklere gelsin (ana ekrandaki ayarla aynı) */}
+        {slOpen && (
+          <Modal transparent animationType="fade" onRequestClose={() => setSlOpen(false)} supportedOrientations={['portrait', 'landscape']}>
+            <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,.6)', justifyContent: 'center', alignItems: 'center', padding: 14 }}>
+              <ScrollView style={{ width: '100%', maxWidth: 520, flexGrow: 0 }} contentContainerStyle={{ backgroundColor: '#1b1b20', borderRadius: 12, padding: 14, gap: 8 }} keyboardShouldPersistTaps="handled">
+                <Text style={{ color: '#fff', fontSize: 16, fontWeight: '700' }}>💰 Bağışlar ve Twitch takipleri (Streamlabs)</Text>
+                <Text style={{ color: '#bbb', fontSize: 13 }}>Abone, hediye, bit, Kicks ve kanal puanı chat'ten kendiliğinden gelir. Bağışlar ve Twitch takipleri chat'te görünmediği için Streamlabs'ten alınır.</Text>
+                <Text style={{ color: '#bbb', fontSize: 13 }}>1) Aşağıdaki tuşla Streamlabs'i aç{'\n'}2) API Tokens bölümünde "Your Socket API Token"ı kopyala{'\n'}3) Buraya yapıştırıp Kaydet'e bas</Text>
+                <Pressable onPress={() => Linking.openURL('https://streamlabs.com/dashboard#/settings/api-settings')} style={{ alignSelf: 'flex-start', paddingHorizontal: 12, height: 34, borderRadius: 8, backgroundColor: '#26262c', justifyContent: 'center' }}>
+                  <Text style={{ color: '#fff', fontWeight: '600' }}>🔗 Streamlabs API ayarlarını aç</Text>
+                </Pressable>
+                <Text style={{ color: '#f59e0b', fontSize: 12 }}>Token sadece bu telefonda saklanır. Kimseyle paylaşma, yayında ekranda gösterme.</Text>
+                <TextInput value={slTok} onChangeText={setSlTok} placeholder="Socket API Token" placeholderTextColor="#777" secureTextEntry autoCapitalize="none" autoCorrect={false}
+                  style={{ height: 42, borderRadius: 8, borderWidth: 1, borderColor: '#3a3a42', backgroundColor: '#0e0e10', color: '#fff', paddingHorizontal: 10 }} />
+                {!!SL_TEXT[slState] && <Text style={{ color: slState === 'ok' ? '#22c55e' : slState === 'bad' ? '#ef4444' : '#aaa', fontSize: 12 }}>{SL_TEXT[slState]}</Text>}
+                <View style={{ flexDirection: 'row', gap: 8, justifyContent: 'flex-end', flexWrap: 'wrap' }}>
+                  {!!slToken && (
+                    <Pressable onPress={() => { onSaveToken?.(''); setSlTok(''); setSlOpen(false); showToast('Streamlabs bağlantısı kaldırıldı'); }} style={{ paddingHorizontal: 12, height: 38, borderRadius: 8, borderWidth: 1, borderColor: '#3a3a42', justifyContent: 'center' }}>
+                      <Text style={{ color: '#fff', fontWeight: '600' }}>Bağlantıyı kaldır</Text>
+                    </Pressable>
+                  )}
+                  <Pressable onPress={() => setSlOpen(false)} style={{ paddingHorizontal: 12, height: 38, borderRadius: 8, borderWidth: 1, borderColor: '#3a3a42', justifyContent: 'center' }}>
+                    <Text style={{ color: '#fff', fontWeight: '600' }}>Vazgeç</Text>
+                  </Pressable>
+                  <Pressable onPress={() => { const t = slTok.trim(); onSaveToken?.(t); setSlOpen(false); if (t) showToast('💰 Streamlabs bağlanıyor…'); }} style={{ paddingHorizontal: 16, height: 38, borderRadius: 8, backgroundColor: '#9146ff', justifyContent: 'center' }}>
+                    <Text style={{ color: '#fff', fontWeight: '700' }}>Kaydet</Text>
+                  </Pressable>
+                </View>
+              </ScrollView>
+            </View>
+          </Modal>
+        )}
+
         {/* 🔔 Etkinlikler (chat kapalıyken): sürüklenebilir tuş; chat açıkken chat'in başlığında */}
         {!split && !layoutMode && (
           <View
@@ -499,7 +534,7 @@ export default function LiveScreen({ C, onClose, userAgent, unlocked = true, cha
             style={{ position: 'absolute', left: `${(evPos || { x: 2 }).x}%`, top: `${(evPos || { y: 14 }).y}%`, maxWidth: '70%', gap: 4 }}
           >
             <EvButton events={events} evNew={evNew} open={evBig} onToggle={() => setEvBig((v) => !v)} float />
-            {evBig && <EvList events={events} float />}
+            {evBig && <EvList events={events} float slState={slState} onToken={() => { setSlTok(slToken); setSlOpen(true); }} />}
           </View>
         )}
 
@@ -852,7 +887,8 @@ function EvButton({ events, evNew, open, onToggle, float }) {
     </Pressable>
   );
 }
-function EvList({ events, float }) {
+const SL_TEXT = { connecting: 'Streamlabs bağlanıyor…', ok: '● Streamlabs bağlı', retry: 'Streamlabs tekrar bağlanıyor…', bad: '⚠️ Streamlabs token hatalı', off: '' };
+function EvList({ events, float, slState, onToken }) {
   return (
     <View style={[{ backgroundColor: float ? 'rgba(0,0,0,.8)' : '#17171b', paddingHorizontal: 10, paddingVertical: 6, gap: 4 }, float ? { borderRadius: 10, alignSelf: 'flex-start', maxWidth: '100%' } : { borderBottomWidth: 1, borderBottomColor: '#26262c' }]}>
       {events.length ? (
@@ -866,6 +902,14 @@ function EvList({ events, float }) {
         ))
       ) : (
         <Text style={{ color: 'rgba(255,255,255,.6)', fontSize: 12 }}>Henüz etkinlik yok. Abone, bit, Kicks, bağış ve kanal puanı burada görünür.</Text>
+      )}
+      {/* 💰 Bağışlar ve Twitch takipleri chat'te görünmez: Streamlabs token ile gelir */}
+      {!!onToken && (
+        <Pressable onPress={onToken} hitSlop={6} style={{ marginTop: 2, paddingVertical: 4, paddingHorizontal: 8, borderRadius: 6, alignSelf: 'flex-start', backgroundColor: slState === 'ok' ? 'rgba(22,163,74,.25)' : slState === 'bad' ? 'rgba(220,38,38,.35)' : 'rgba(145,70,255,.45)' }}>
+          <Text style={{ color: '#fff', fontSize: 12, fontWeight: '700' }}>
+            {slState && slState !== 'off' ? `${SL_TEXT[slState] || ''} · ⚙ Ayarla` : '💰 Bağışlar için Streamlabs bağla ›'}
+          </Text>
+        </Pressable>
       )}
     </View>
   );
