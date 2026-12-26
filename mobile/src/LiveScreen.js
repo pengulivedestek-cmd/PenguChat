@@ -387,7 +387,8 @@ export default function LiveScreen({ C, onClose, userAgent, unlocked = true, cha
             plats={chatPlats}
             channels={chatChannels}
             userAgent={userAgent}
-            evStrip={<EvStrip events={events} evNew={evNew} big={evBig} onToggle={() => setEvBig((v) => !v)} />}
+            evButton={<EvButton events={events} evNew={evNew} open={evBig} onToggle={() => setEvBig((v) => !v)} />}
+            evList={evBig ? <EvList events={events} /> : null}
             // Oranla (sabit piksel değil): dönerken eski ölçü kalsa bile kamera alanı hiç sıfıra inmesin
             style={wide ? { flex: 2, paddingTop: ins.top, paddingRight: ins.right, paddingBottom: ins.bottom } : { flex: 1, paddingBottom: ins.bottom, paddingLeft: ins.left, paddingRight: ins.right }}
           />
@@ -441,7 +442,8 @@ export default function LiveScreen({ C, onClose, userAgent, unlocked = true, cha
             </Pressable>
           )}
           {/* 🔔 Etkinlikler: chat kapalıyken burada, chat açıkken chat'in üstünde */}
-          {!split && <EvStrip events={events} evNew={evNew} big={evBig} onToggle={() => setEvBig((v) => !v)} float />}
+          {!split && <EvButton events={events} evNew={evNew} open={evBig} onToggle={() => setEvBig((v) => !v)} float />}
+          {!split && evBig && <EvList events={events} float />}
           {/* 🔋 Şarj / ısı uyarısı (uygulama bu durumda kare hızını kendiliğinden sabitler); dokununca hemen kapanır */}
           {powerShow && !!powerMsg && (
             <Pressable onPress={() => setPowerShow(false)}>
@@ -783,37 +785,50 @@ function MicWave({ sink, muted }) {
   );
 }
 
-// 🔔 Etkinlik şeridi (abone, hediye, bit, Kicks, bağış, kanal puanı…): ana ekrandakiyle aynı liste.
-// Sadece yayıncının ekranında görünür, yayına gitmez. Dokununca son 10 etkinlik açılır, tekrar dokununca kapanır.
-function EvStrip({ events, evNew, big, onToggle, float }) {
-  const list = events.slice(0, big ? 10 : 2);
+// 🔔 Etkinlikler (abone, hediye, bit, Kicks, bağış, kanal puanı…): ana ekrandakiyle aynı liste.
+// Sadece yayıncının ekranında görünür, yayına gitmez. Yer kaplamasın diye küçük bir tuş: yeni etkinlik gelince
+// turuncu yanar ve birkaç saniye ne olduğunu yazar; dokununca son 10 etkinlik açılır, tekrar dokununca kapanır.
+function EvButton({ events, evNew, open, onToggle, float }) {
   return (
     <Pressable
       onPress={onToggle}
       hitSlop={6}
       accessibilityLabel="Etkinlikler"
       style={[
-        { backgroundColor: evNew ? 'rgba(245,158,11,.92)' : float ? 'rgba(0,0,0,.6)' : '#17171b', paddingHorizontal: 10, paddingVertical: 6, gap: 3 },
-        float ? { alignSelf: 'flex-start', maxWidth: '100%', borderRadius: 10 } : { borderBottomWidth: 1, borderBottomColor: '#26262c' },
+        { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 8, height: float ? 32 : 26, borderRadius: float ? 16 : 6, flexShrink: 1 },
+        { backgroundColor: evNew ? '#f59e0b' : open ? '#9146ff' : float ? 'rgba(0,0,0,.6)' : '#26262c' },
+        float ? { alignSelf: 'flex-start', maxWidth: '100%' } : { maxWidth: '60%' },
       ]}
     >
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-        <Text style={{ color: evNew ? '#111' : '#fbbf24', fontSize: 12, fontWeight: '700', flex: float ? 0 : 1 }}>🔔 Etkinlikler{events.length ? ` (${events.length})` : ''}</Text>
-        <Text style={{ color: evNew ? '#111' : '#9ca3af', fontSize: 12 }}>{big ? '▲ küçült' : '▼ son 10'}</Text>
-      </View>
-      {list.length ? (
-        list.map((e, i) => (
+      {evNew ? (
+        <>
+          {!!evNew.p && evNew.p !== 'streamlabs' ? <Logo k={evNew.p} size={14} /> : null}
+          <Text style={{ color: '#111', fontSize: 12, fontWeight: '700', flexShrink: 1 }} numberOfLines={1}>
+            {EV_ICON[evNew.type] || '🔔'} {evNew.user} {evDescribe(evNew)}
+          </Text>
+        </>
+      ) : (
+        <Text style={{ color: '#fff', fontSize: 12, fontWeight: '700' }}>🔔 Etkinlikler{events.length ? ` (${events.length})` : ''} {open ? '▲' : '▼'}</Text>
+      )}
+    </Pressable>
+  );
+}
+function EvList({ events, float }) {
+  return (
+    <View style={[{ backgroundColor: float ? 'rgba(0,0,0,.8)' : '#17171b', paddingHorizontal: 10, paddingVertical: 6, gap: 4 }, float ? { borderRadius: 10, alignSelf: 'flex-start', maxWidth: '100%' } : { borderBottomWidth: 1, borderBottomColor: '#26262c' }]}>
+      {events.length ? (
+        events.slice(0, 10).map((e, i) => (
           <View key={(e.id || '') + i} style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
             {!!e.p && e.p !== 'streamlabs' ? <Logo k={e.p} size={14} /> : null}
-            <Text style={{ color: evNew && i === 0 ? '#111' : '#fff', fontSize: 13, flexShrink: 1 }} numberOfLines={big ? 3 : 1}>
+            <Text style={{ color: '#fff', fontSize: 13, flexShrink: 1 }} numberOfLines={3}>
               {EV_ICON[e.type] || '•'} <Text style={{ fontWeight: '700' }}>{e.user}</Text> {evDescribe(e)}
             </Text>
           </View>
         ))
       ) : (
-        <Text style={{ color: evNew ? '#111' : 'rgba(255,255,255,.6)', fontSize: 12 }}>Henüz etkinlik yok. Abone, bit, Kicks, bağış ve kanal puanı burada görünür.</Text>
+        <Text style={{ color: 'rgba(255,255,255,.6)', fontSize: 12 }}>Henüz etkinlik yok. Abone, bit, Kicks, bağış ve kanal puanı burada görünür.</Text>
       )}
-    </Pressable>
+    </View>
   );
 }
 
@@ -824,7 +839,7 @@ const CHAT_MAX = 150;
 const BADGE = { broadcaster: '🎥', moderator: '🗡️', vip: '👑', subscriber: '⭐', founder: '🏅', og: 'OG', verified: '✔️', partner: '✔️', staff: '🛠️', sub_gifter: '🎁' };
 const HIDDEN_WV = { position: 'absolute', left: 0, top: 0, right: 0, bottom: 0, opacity: 0, flex: 0, zIndex: -1, pointerEvents: 'none' };
 const TINY_WV = { position: 'absolute', left: 0, top: 0, width: 1, height: 1, opacity: 0, flex: 0 };
-function ChatPanel({ plats, channels, userAgent, style, liveChat, store, onViewers, evStrip }) {
+function ChatPanel({ plats, channels, userAgent, style, liveChat, store, onViewers, evButton, evList }) {
   // Mesajlar üstteki ekranda saklanır: panel kapanıp açılınca kaybolmaz
   const [list, setListState] = useState(() => store?.current.list || []);
   const setList = (fn) =>
@@ -957,6 +972,7 @@ function ChatPanel({ plats, channels, userAgent, style, liveChat, store, onViewe
         <Text style={{ color: '#aaa', fontSize: 12, flex: 1 }} numberOfLines={1}>
           {plats.map((p) => channels[p]).join(' · ')}
         </Text>
+        {evButton}
         <Pressable onPress={() => setSize((v) => Math.max(11, v - 1))} hitSlop={6} style={{ paddingHorizontal: 8, height: 26, borderRadius: 6, justifyContent: 'center', backgroundColor: '#26262c' }}>
           <Text style={{ color: '#fff', fontSize: 12 }}>A–</Text>
         </Pressable>
@@ -964,7 +980,7 @@ function ChatPanel({ plats, channels, userAgent, style, liveChat, store, onViewe
           <Text style={{ color: '#fff', fontSize: 12 }}>A+</Text>
         </Pressable>
       </View>
-      {evStrip}
+      {evList}
       {plats.includes('kick') && !!kickSt && (
         <Text style={{ color: '#9ca3af', fontSize: 11, paddingHorizontal: 10, paddingVertical: 3, backgroundColor: '#17171b' }} numberOfLines={2}>
           🟩 {kickSt}
