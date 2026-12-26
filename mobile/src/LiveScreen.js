@@ -55,7 +55,7 @@ const mbps = (b) => (b > 0 ? (b / 1e6).toFixed(1) + ' Mbps' : '—');
 // Kick "Stream URL" + "Stream Key" → tek adres
 const joinUrl = (url, key) => (url && key ? url.replace(/\/+$/, '') + '/' + key : '');
 
-export default function LiveScreen({ C, onClose, userAgent, unlocked = true, chatChannels = {}, liveChat, viewers = {} }) {
+export default function LiveScreen({ C, onClose, userAgent, unlocked = true, chatChannels = {}, liveChat, viewers = {}, events = [], evNew = null }) {
   const ref = useRef(null);
   // iPhone: yayın ekranı tam ekran açılır; üstteki saat / çentik ve alttaki çizgiyle çakışmasın
   const safe = useSafeAreaInsets();
@@ -113,6 +113,7 @@ export default function LiveScreen({ C, onClose, userAgent, unlocked = true, cha
   const [box, setBox] = useState({ w: 0, h: 0 });
   // 💬 Ekran yarı görüntü yarı chat (sadece yayıncının ekranında; yayına gitmez)
   const [chatOn, setChatOn] = useState(false);
+  const [evBig, setEvBig] = useState(false); // 🔔 etkinlik şeridi: dokununca son 10 etkinlik
   useEffect(() => {
     AsyncStorage.getItem(CHAT_STORE).then((v) => v === '1' && setChatOn(true)).catch(() => {});
   }, []);
@@ -438,6 +439,22 @@ export default function LiveScreen({ C, onClose, userAgent, unlocked = true, cha
               <Text style={[pill, { color: '#fff', backgroundColor: '#dc2626', fontWeight: '700' }]}>🔇 Mikrofon KAPALI — izleyiciler sesini duymuyor (açmak için dokun)</Text>
             </Pressable>
           )}
+          {/* 🔔 Etkinlikler (abone, hediye, bit, Kicks, bağış, kanal puanı…): ana ekrandakiyle aynı liste.
+              Sadece yayıncının ekranında görünür, yayına gitmez. Dokununca büyür / küçülür. */}
+          <Pressable onPress={() => setEvBig((v) => !v)} accessibilityLabel="Etkinlikler" style={{ alignSelf: 'flex-start', maxWidth: '100%', backgroundColor: evNew ? 'rgba(245,158,11,.92)' : 'rgba(0,0,0,.6)', borderRadius: 10, paddingHorizontal: 10, paddingVertical: 5, gap: 2 }}>
+            {events.length ? (
+              events.slice(0, evBig ? 10 : evNew ? 1 : 2).map((e, i) => (
+                <View key={(e.id || '') + i} style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                  {!!e.p && e.p !== 'streamlabs' ? <Logo k={e.p} size={14} /> : null}
+                  <Text style={{ color: evNew && i === 0 ? '#111' : '#fff', fontSize: 13, flexShrink: 1 }} numberOfLines={evBig ? 3 : 1}>
+                    {EV_ICON[e.type] || '•'} <Text style={{ fontWeight: '700' }}>{e.user}</Text> {evDescribe(e)}
+                  </Text>
+                </View>
+              ))
+            ) : (
+              <Text style={{ color: 'rgba(255,255,255,.75)', fontSize: 12 }}>🔔 Abone, bit, Kicks, bağış burada görünür</Text>
+            )}
+          </Pressable>
           {/* 🔋 Şarj / ısı uyarısı (uygulama bu durumda kare hızını kendiliğinden sabitler); dokununca hemen kapanır */}
           {powerShow && !!powerMsg && (
             <Pressable onPress={() => setPowerShow(false)}>
