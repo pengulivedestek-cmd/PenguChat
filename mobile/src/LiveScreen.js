@@ -515,7 +515,7 @@ export default function LiveScreen({ C, onClose, userAgent, unlocked = true, cha
         {/* 🎤 Mikrofon açıldı / kapandı: ortada kısa yazı */}
         {!!micToast && (
           <View pointerEvents="none" style={{ position: 'absolute', top: 0, bottom: chatH, left: 0, right: chatW, alignItems: 'center', justifyContent: 'center' }}>
-            <Text style={{ color: '#fff', fontSize: 22, fontWeight: '800', backgroundColor: micToast.bg, paddingHorizontal: 18, paddingVertical: 10, borderRadius: 14, overflow: 'hidden' }}>
+            <Text style={{ color: '#fff', fontSize: 22, fontWeight: '800', textAlign: 'center', backgroundColor: micToast.bg, paddingHorizontal: 18, paddingVertical: 10, borderRadius: 14, overflow: 'hidden' }}>
               {micToast.t}
             </Text>
           </View>
@@ -551,10 +551,18 @@ export default function LiveScreen({ C, onClose, userAgent, unlocked = true, cha
             return (
               <Pressable
                 style={btn(soundOn ? 'rgba(0,0,0,.6)' : '#dc2626')}
-                onPress={() => setOverlays((list) => list.map((o) => (o.type === 'web' ? { ...o, sound: !soundOn } : o)))}
-                accessibilityLabel={soundOn ? 'Uyarı sesi açık' : 'Uyarı sesi kapalı'}
+                onPress={() => {
+                  setOverlays((list) => list.map((o) => (o.type === 'web' ? { ...o, sound: !soundOn } : o)));
+                  // Yayıncı ne yaptığını görsün: ortada 2,5 sn yazı
+                  setMicToast(soundOn
+                    ? { t: '🔇 Alert sesi kapatıldı\nUyarı sesleri yayına gitmeyecek', bg: 'rgba(220,38,38,.92)' }
+                    : { t: '🔊 Alert sesi açıldı\nUyarı sesleri yayına gidecek', bg: 'rgba(22,163,74,.92)' });
+                  clearTimeout(micTimer.current);
+                  micTimer.current = setTimeout(() => setMicToast(null), 2500);
+                }}
+                accessibilityLabel={soundOn ? 'Alert sesi açık' : 'Alert sesi kapalı'}
               >
-                <Text style={txt}>{soundOn ? '🔔🔊' : '🔔🔇'}</Text>
+                <Text style={txt}>{soundOn ? '🔊 Alert ses açık' : '🔇 Alert ses kapalı'}</Text>
               </Pressable>
             );
           })()}
