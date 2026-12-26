@@ -23,6 +23,7 @@ const SO = HAS_LIVE ? require('expo-screen-orientation') : null;
 
 const KEY_STORE = 'penguchat:liveKeys';
 const CHAT_STORE = 'penguchat:liveChat';
+const EV_POS_STORE = 'penguchat:liveEvPos'; // 🔔 etkinlik tuşunun yeri (chat kapalıyken)
 const SET_STORE = 'penguchat:liveSettings';
 const OV_STORE = 'penguchat:liveOverlays';
 // Yer ve boyut: görüntünün yüzdesi (x, y = sol üst köşe, w = genişlik)
@@ -113,7 +114,37 @@ export default function LiveScreen({ C, onClose, userAgent, unlocked = true, cha
   const [box, setBox] = useState({ w: 0, h: 0 });
   // 💬 Ekran yarı görüntü yarı chat (sadece yayıncının ekranında; yayına gitmez)
   const [chatOn, setChatOn] = useState(false);
-  const [evBig, setEvBig] = useState(false); // 🔔 etkinlik şeridi: dokununca son 10 etkinlik
+  const [evBig, setEvBig] = useState(false); // 🔔 etkinlikler: dokununca son 10 etkinlik
+  // 🔔 Chat kapalıyken etkinlik tuşu ekranda serbest: parmakla sürüklenir, yeri hatırlanır (ekranın % kaçında)
+  const [evPos, setEvPos] = useState(null);
+  const evPosRef = useRef(null);
+  evPosRef.current = evPos;
+  const evDrag = useRef({ x: 0, y: 0 });
+  const boxRef = useRef({ w: 1, h: 1 });
+  boxRef.current = { w: Math.max(1, box.w), h: Math.max(1, box.h) };
+  useEffect(() => {
+    AsyncStorage.getItem(EV_POS_STORE).then((v) => { try { const p = JSON.parse(v || 'null'); if (p && p.x >= 0 && p.y >= 0) setEvPos(p); } catch {} }).catch(() => {});
+  }, []);
+  const evPan = useRef(
+    PanResponder.create({
+      // Dokunmak tuşu açar / kapatır; parmak biraz kayınca sürükleme başlar
+      onMoveShouldSetPanResponder: (_, g) => Math.abs(g.dx) > 6 || Math.abs(g.dy) > 6,
+      onPanResponderGrant: () => {
+        const p = evPosRef.current || { x: 2, y: 14 };
+        evDrag.current = p;
+      },
+      onPanResponderMove: (_, g) => {
+        const b = boxRef.current;
+        const x = Math.min(85, Math.max(0, evDrag.current.x + (g.dx / b.w) * 100));
+        const y = Math.min(85, Math.max(0, evDrag.current.y + (g.dy / b.h) * 100));
+        setEvPos({ x, y });
+      },
+      onPanResponderRelease: () => {
+        const p = evPosRef.current;
+        if (p) AsyncStorage.setItem(EV_POS_STORE, JSON.stringify(p)).catch(() => {});
+      },
+    }),
+  ).current;
   useEffect(() => {
     AsyncStorage.getItem(CHAT_STORE).then((v) => v === '1' && setChatOn(true)).catch(() => {});
   }, []);
@@ -441,9 +472,6 @@ export default function LiveScreen({ C, onClose, userAgent, unlocked = true, cha
               <Text style={[pill, { color: '#fff', backgroundColor: '#dc2626', fontWeight: '700' }]}>🔇 Mikrofon KAPALI — izleyiciler sesini duymuyor (açmak için dokun)</Text>
             </Pressable>
           )}
-          {/* 🔔 Etkinlikler: chat kapalıyken burada, chat açıkken chat'in üstünde */}
-          {!split && <EvButton events={events} evNew={evNew} open={evBig} onToggle={() => setEvBig((v) => !v)} float />}
-          {!split && evBig && <EvList events={events} float />}
           {/* 🔋 Şarj / ısı uyarısı (uygulama bu durumda kare hızını kendiliğinden sabitler); dokununca hemen kapanır */}
           {powerShow && !!powerMsg && (
             <Pressable onPress={() => setPowerShow(false)}>
@@ -462,6 +490,17 @@ export default function LiveScreen({ C, onClose, userAgent, unlocked = true, cha
             </Pressable>
           )}
         </View>
+        )}
+
+        {/* 🔔 Etkinlikler (chat kapalıyken): sürüklenebilir tuş; chat açıkken chat'in başlığında */}
+        {!split && !layoutMode && (
+          <View
+            {...evPan.panHandlers}
+            style={{ position: 'absolute', left: `${(evPos || { x: 2 }).x}%`, top: `${(evPos || { y: 14 }).y}%`, maxWidth: '70%', gap: 4 }}
+          >
+            <EvButton events={events} evNew={evNew} open={evBig} onToggle={() => setEvBig((v) => !v)} float />
+            {evBig && <EvList events={events} float />}
+          </View>
         )}
 
         {/* 🖼️ Ekran öğeleri paneli: seçili öğe alttaysa panel üste geçer (öğeyi kapatmasın) */}
