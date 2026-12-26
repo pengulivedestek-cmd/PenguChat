@@ -403,6 +403,9 @@ class PenguLiveView(context: Context, appContext: AppContext) : ExpoView(context
     // Donate sayfası için iki resim sırayla kullanılır (her yarım saniyede yeni resim oluşturmamak için)
     val frames = arrayOfNulls<Bitmap>(2)
     var frameIdx = 0
+    // Telefonu yoruyorsa (ör. abone uyarısı animasyonu) sayfa daha küçük çözünürlükte ve daha seyrek çizilir
+    var scale = 1f
+    var slow = 0
   }
 
   /**
@@ -566,7 +569,16 @@ class PenguLiveView(context: Context, appContext: AppContext) : ExpoView(context
     @JavascriptInterface fun url(u: String, vol: Float) { if (on()) AlertAudio.playUrl(u, vol) }
     @JavascriptInterface fun bytes(b64: String, vol: Float) { if (on()) AlertAudio.playBytes(b64, vol) }
     @JavascriptInterface fun pcm(b64: String, rate: Int, ch: Int) { if (on()) AlertAudio.playPcm(b64, rate, ch, 1f) }
+    // Sayfa video oynattı: bu yöntemle videolar yayına çizilemiyor, yayıncıya bir kez söyle
+    @JavascriptInterface fun video() {
+      main.post {
+        if (videoNoticeShown) return@post
+        videoNoticeShown = true
+        onNotice(mapOf("message" to "Bağış / uyarı sayfası video oynatıyor: videolu uyarılar yayında görünmeyebilir. Streamlabs'ta uyarı görselini GIF ya da PNG yap."))
+      }
+    }
   }
+  private var videoNoticeShown = false
 
   private fun hookAudio(wv: WebView) = wv.evaluateJavascript(AUDIO_HOOK, null)
 
@@ -594,26 +606,51 @@ class PenguLiveView(context: Context, appContext: AppContext) : ExpoView(context
     return wv
   }
 
-  // Donate sayfalarının görüntüsünü saniyede 2 kez yayına aktar
+  // Donate sayfalarının görüntüsünü saniyede 2 kez yayına aktar.
+  // Sayfayı çizmek ana iş parçacığında yapılır: uzun sürerse (abone uyarısı animasyonu gibi) dokunmatik ekran,
+  // önizleme ve yayın takılır. Bu yüzden çizim süresi ölçülür; yavaşsa sayfa yarım çözünürlükte ve daha seyrek
+  // çizilir, telefon rahatlayınca eski haline döner.
+  private var webDelay = 500L
+  private var slowNoticeShown = false
   private val webTick = object : Runnable {
     override fun run() {
+      var worst = 0L
       for (l in overlays.values) {
         val wv = l.web ?: continue
         if (wv.width <= 0 || wv.height <= 0) continue
         runCatching {
+          val t0 = android.os.SystemClock.uptimeMillis()
+          val bw = (wv.width * l.scale).toInt().coerceAtLeast(1)
+          val bh = (wv.height * l.scale).toInt().coerceAtLeast(1)
           l.frameIdx = 1 - l.frameIdx
           var bmp = l.frames[l.frameIdx]
-          if (bmp == null || bmp.width != wv.width || bmp.height != wv.height) {
-            bmp = Bitmap.createBitmap(wv.width, wv.height, Bitmap.Config.ARGB_8888)
+          if (bmp == null || bmp.width != bw || bmp.height != bh) {
+            bmp = Bitmap.createBitmap(bw, bh, Bitmap.Config.ARGB_8888)
             l.frames[l.frameIdx] = bmp
           }
           bmp!!.eraseColor(Color.TRANSPARENT)
-          wv.draw(Canvas(bmp))
+          val c = Canvas(bmp)
+          if (l.scale != 1f) c.scale(l.scale, l.scale)
+          wv.draw(c)
           l.bmp = bmp
           (l.filter as? ImageObjectFilterRender)?.setImage(bmp)
+          val took = android.os.SystemClock.uptimeMillis() - t0
+          worst = maxOf(worst, took)
+          // 60 ms'den uzun süren çizim: yarım çözünürlüğe geç; 3 kez üst üste hızlıysa tam çözünürlüğe dön
+          if (took > 60) { l.slow = 0; if (l.scale > 0.5f) { l.scale = 0.5f; l.frames.fill(null) } }
+          else if (l.scale < 1f && took < 20 && ++l.slow >= 6) { l.slow = 0; l.scale = 1f; l.frames.fill(null) }
         }
       }
-      main.postDelayed(this, 500)
+      webDelay = when {
+        worst > 120 -> 1500L
+        worst > 60 -> 1000L
+        else -> 500L
+      }
+      if (worst > 120 && !slowNoticeShown) {
+        slowNoticeShown = true
+        onNotice(mapOf("message" to "Bağış / uyarı sayfası telefonu yoruyor: yayın takılmasın diye daha seyrek çiziliyor. Streamlabs'ta uyarıyı video yerine GIF yaparsan daha akıcı olur."))
+      }
+      main.postDelayed(this, webDelay)
     }
   }
 
@@ -673,7 +710,8 @@ class PenguLiveView(context: Context, appContext: AppContext) : ExpoView(context
           try {
             if (!src) return;
             if (/^https:/i.test(src)) B.url(src, vol);
-            else if (/^(blob|data):/i.test(src)) fetch(src).then(function(r){return r.arrayBuffer();}).then(function(a){ B.bytes(b64(new Uint8Array(a)), vol); }).catch(function(){});
+            // Büyük dosyayı (ör. uzun video) yazıya çevirip taşımak telefonu kilitler: 6 MB'tan büyükse atla
+            else if (/^(blob|data):/i.test(src)) fetch(src).then(function(r){return r.arrayBuffer();}).then(function(a){ if (a.byteLength <= 6e6) B.bytes(b64(new Uint8Array(a)), vol); }).catch(function(){});
           } catch(e) {}
         }
         var P = HTMLMediaElement.prototype, op = P.play;
@@ -681,6 +719,7 @@ class PenguLiveView(context: Context, appContext: AppContext) : ExpoView(context
           try {
             var vol = this.muted ? 0 : (this.volume == null ? 1 : this.volume);
             var src = this.currentSrc || this.src;
+            if (this instanceof HTMLVideoElement && B.video) { try { B.video(); } catch(e) {} }
             if (!src) { var so = this.querySelector && this.querySelector('source'); src = so && so.src; }
             this.muted = true;
             if (vol > 0) send(src, vol);
