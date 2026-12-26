@@ -717,9 +717,13 @@ class PenguLiveView(context: Context, appContext: AppContext) : ExpoView(context
         var P = HTMLMediaElement.prototype, op = P.play;
         P.play = function(){
           try {
-            var vol = this.muted ? 0 : (this.volume == null ? 1 : this.volume);
+            // Yayıncı uyarı sesini kendine kapatmış olabilir (Streamlabs'ta ses 0 / sessiz): yayına yine tam sesle gitsin.
+            // Yayına gidip gitmeyeceğini sadece uygulamadaki 🔊 / 🔇 tuşu belirler.
+            // (Sessiz oynatılan videolar hariç: sayfa sesi ayrı dosyadan çalıyor olabilir, iki kez duyulmasın)
+            var isVid = this instanceof HTMLVideoElement;
+            var vol = isVid && this.muted ? 0 : (this.muted || !this.volume) ? 1 : this.volume;
             var src = this.currentSrc || this.src;
-            if (this instanceof HTMLVideoElement && B.video) { try { B.video(); } catch(e) {} }
+            if (isVid && B.video) { try { B.video(); } catch(e) {} }
             if (!src) { var so = this.querySelector && this.querySelector('source'); src = so && so.src; }
             this.muted = true;
             if (vol > 0) send(src, vol);
@@ -735,6 +739,13 @@ class PenguLiveView(context: Context, appContext: AppContext) : ExpoView(context
                 var ch = Math.min(2, b.numberOfChannels), n = b.length, out = new Int16Array(n*ch);
                 for (var c=0;c<ch;c++){ var d=b.getChannelData(c); for (var i=0;i<n;i++){ var v=d[i]; v=v<-1?-1:v>1?1:v; out[i*ch+c]=v*32767; } }
                 B.pcm(b64(new Uint8Array(out.buffer)), b.sampleRate, ch);
+              }
+              // Telefonun hoparlöründen çalmasın (yayına biz ekliyoruz; mikrofon tekrar duymasın), sayfanın akışı bozulmasın
+              var ctx = this.context;
+              if (ctx && ctx.destination) {
+                if (!ctx.__penguMute) { ctx.__penguMute = ctx.createGain(); ctx.__penguMute.gain.value = 0; ctx.__penguMute.connect(ctx.destination); }
+                try { this.disconnect(); } catch(e) {}
+                this.connect(ctx.__penguMute);
               }
             } catch(e) {}
             return os.apply(this, arguments);
