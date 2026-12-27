@@ -222,7 +222,7 @@ export default function LiveScreen({ C, onClose, userAgent, unlocked = true, cha
   // Düzenlerken seçili sıralı resim görünsün (yerini ayarlayabilmek için), yoksa sıradaki
   const cycleShow = cycleIds.length < 2 ? null : layoutMode && cycleIds.includes(sel) ? sel : cycleIds[cycleIdx % cycleIds.length];
   // ✨ Sıradaki logo gelirken geçiş animasyonu: yok / kayma / büyüme / zıplama (0,6 sn)
-  const [cycleAnim, setCycleAnim] = useState('slide');
+  const [cycleAnim, setCycleAnim] = useState('zoom');
   const [animT, setAnimT] = useState(1); // 0 → 1: animasyonun ilerlemesi
   useEffect(() => {
     AsyncStorage.getItem(CYCLE_ANIM_STORE).then((v) => { if (CYCLE_ANIMS[v]) setCycleAnim(v); }).catch(() => {});
@@ -244,8 +244,9 @@ export default function LiveScreen({ C, onClose, userAgent, unlocked = true, cha
     const out = 1 - Math.pow(1 - t, 3); // yumuşak duruş
     const w = o.w || 18;
     if (cycleAnim === 'slide') {
-      // Ekranın uzak kenarından kayarak gelir
-      const from = o.x > 50 - w / 2 ? 0 : 100 - w;
+      // Yakın kenarından kısa bir kaymayla yerine oturur (ekranı boydan boya geçmez)
+      const d = Math.min(12, Math.max(4, w * 0.6));
+      const from = o.x + w / 2 <= 50 ? o.x + d : o.x - d;
       return { ...o, x: from + (o.x - from) * out };
     }
     // Büyüme / zıplama: ortasından büyüyerek gelir (zıplamada biraz taşıp geri oturur)
