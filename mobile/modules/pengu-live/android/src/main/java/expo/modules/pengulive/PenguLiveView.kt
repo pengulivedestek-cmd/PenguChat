@@ -522,6 +522,9 @@ class PenguLiveView(context: Context, appContext: AppContext) : ExpoView(context
       if (l == null) {
         l = createOverlay(o) ?: continue
         overlays[o.id] = l
+        // Önce yerini ayarla, sonra görüntüye ekle: yoksa yeni öğe bir an yanlış yerde (tam ekran / köşede) görünüyor
+        l.ov = o
+        place(l)
         runCatching { stream.getGlInterface().addFilter(l.filter) }
       }
       l.ov = o

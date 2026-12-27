@@ -815,6 +815,10 @@ final class PenguLiveView: ExpoView {
       if height < sh { y = 1 } else if width < sw { x = 1 }
     }
     let size = CGSize(width: width, height: height)
+    let margin = UIEdgeInsets(top: CGFloat(y), left: CGFloat(x), bottom: 0, right: 0)
+    // Önce yerini ve boyutunu ayarla, sonra resmi koy: tersi olursa yeni resim bir an varsayılan yerde
+    // (çizici ters çevirdiği için sol altta) görünüp sonra yerine zıplıyordu
+    await layoutObject(o.image, o.cam, size, margin)
     if o.px != size {
       o.px = size
       if !o.gifFrames.isEmpty {
@@ -830,7 +834,6 @@ final class PenguLiveView: ExpoView {
       } else if let orig = o.original { await setImage(o.image, Self.scaled(orig, size)) }
       else if o.web != nil { await setImage(o.image, Self.blank) } // donate bar: bir sonraki görüntüde yeni boyutta gelir
     }
-    await layoutObject(o.image, o.cam, size, UIEdgeInsets(top: CGFloat(y), left: CGFloat(x), bottom: 0, right: 0))
   }
 
   @ScreenActor
