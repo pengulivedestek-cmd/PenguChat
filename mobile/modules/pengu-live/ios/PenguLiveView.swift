@@ -818,8 +818,15 @@ final class PenguLiveView: ExpoView {
     if o.px != size {
       o.px = size
       if !o.gifFrames.isEmpty {
-        o.gifScaled = o.gifFrames.compactMap { Self.scaled($0, size) }
-        await setImage(o.image, o.gifScaled.first)
+        // Önce o anki kare hemen; bütün kareler arka planda küçültülür (boyut hızlı değişirken, ör. geçiş
+        // animasyonunda, telefon takılmasın). Bu arada boyut yine değiştiyse eski sonuç kullanılmaz.
+        let frames = o.gifFrames
+        o.gifScaled = []
+        await setImage(o.image, Self.scaled(frames[min(o.gifIdx, frames.count - 1)], size))
+        Task.detached(priority: .userInitiated) {
+          let all = frames.compactMap { Self.scaled($0, size) }
+          await MainActor.run { if o.px == size { o.gifScaled = all; o.gifIdx = 0 } }
+        }
       } else if let orig = o.original { await setImage(o.image, Self.scaled(orig, size)) }
       else if o.web != nil { await setImage(o.image, Self.blank) } // donate bar: bir sonraki görüntüde yeni boyutta gelir
     }

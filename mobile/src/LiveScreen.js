@@ -24,6 +24,8 @@ const SO = HAS_LIVE ? require('expo-screen-orientation') : null;
 const KEY_STORE = 'penguchat:liveKeys';
 const CHAT_STORE = 'penguchat:liveChat';
 const CYCLE_STORE = 'penguchat:liveCycleSec'; // 🔁 sıralı logoların değişme süresi
+const CYCLE_ANIM_STORE = 'penguchat:liveCycleAnim'; // ✨ sıralı logoların geçiş animasyonu
+const CYCLE_ANIMS = { none: 'Geçiş yok', slide: 'Kayarak gel', zoom: 'Büyüyerek gel', bounce: 'Zıplayarak gel' };
 const EV_POS_STORE = 'penguchat:liveEvPos'; // 🔔 etkinlik tuşunun yeri (chat kapalıyken)
 const SET_STORE = 'penguchat:liveSettings';
 const OV_STORE = 'penguchat:liveOverlays';
@@ -219,10 +221,44 @@ export default function LiveScreen({ C, onClose, userAgent, unlocked = true, cha
   }, [cycleKey, cycleSec]); // eslint-disable-line react-hooks/exhaustive-deps
   // Düzenlerken seçili sıralı resim görünsün (yerini ayarlayabilmek için), yoksa sıradaki
   const cycleShow = cycleIds.length < 2 ? null : layoutMode && cycleIds.includes(sel) ? sel : cycleIds[cycleIdx % cycleIds.length];
+  // ✨ Sıradaki logo gelirken geçiş animasyonu: yok / kayma / büyüme / zıplama (0,6 sn)
+  const [cycleAnim, setCycleAnim] = useState('slide');
+  const [animT, setAnimT] = useState(1); // 0 → 1: animasyonun ilerlemesi
+  useEffect(() => {
+    AsyncStorage.getItem(CYCLE_ANIM_STORE).then((v) => { if (CYCLE_ANIMS[v]) setCycleAnim(v); }).catch(() => {});
+  }, []);
+  useEffect(() => {
+    if (!cycleShow || cycleAnim === 'none' || layoutMode) { setAnimT(1); return; }
+    const t0 = Date.now();
+    setAnimT(0);
+    const iv = setInterval(() => {
+      const t = Math.min(1, (Date.now() - t0) / 600);
+      setAnimT(t);
+      if (t >= 1) clearInterval(iv);
+    }, 50);
+    return () => clearInterval(iv);
+  }, [cycleShow, cycleAnim, layoutMode]);
+  const animOv = (o) => {
+    if (animT >= 1 || o.id !== cycleShow) return o;
+    const t = animT;
+    const out = 1 - Math.pow(1 - t, 3); // yumuşak duruş
+    const w = o.w || 18;
+    if (cycleAnim === 'slide') {
+      // Ekranın uzak kenarından kayarak gelir
+      const from = o.x > 50 - w / 2 ? 0 : 100 - w;
+      return { ...o, x: from + (o.x - from) * out };
+    }
+    // Büyüme / zıplama: ortasından büyüyerek gelir (zıplamada biraz taşıp geri oturur)
+    const k = cycleAnim === 'bounce' ? 1 + 2.7 * Math.pow(t - 1, 3) + 1.7 * Math.pow(t - 1, 2) : out;
+    const nw = Math.max(2, w * Math.max(0.05, k));
+    const hPct = (h) => h * (ovAspect(o) || 1) * (box.w && box.h ? box.w / box.h : 1);
+    return { ...o, w: nw, x: o.x + (w - nw) / 2, y: o.y + (hPct(w) - hPct(nw)) / 2 };
+  };
   const ovJson = useMemo(() => JSON.stringify(overlays
     .map((o) => (unlocked ? o : o.type === 'logo' ? { ...o, on: true } : { ...o, on: false })) // Pro değilse sadece logo
     .map((o) => (cycleShow && o.cycle && o.type === 'image' && o.id !== cycleShow ? { ...o, on: false } : o))
-    .map(({ id, type, on, x, y, w, src, shape, sound, rot, mirror }) => ({ id, type, on, x, y, w, src: src || '', shape: shape || 'bar', sound: sound !== false, rot: rot || 0, mirror: !!mirror }))), [overlays, unlocked, cycleShow]);
+    .map(animOv)
+    .map(({ id, type, on, x, y, w, src, shape, sound, rot, mirror }) => ({ id, type, on, x, y, w, src: src || '', shape: shape || 'bar', sound: sound !== false, rot: rot || 0, mirror: !!mirror }))), [overlays, unlocked, cycleShow, animT, cycleAnim]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Önizlemede görüntünün kapladığı alan (yan tutunca 16:9, dik tutunca 9:16; kalanı siyah)
   const portrait = box.h > box.w;
@@ -617,6 +653,20 @@ export default function LiveScreen({ C, onClose, userAgent, unlocked = true, cha
                         }}
                       >
                         <Text style={stxt}>⏱️ {cycleSec} sn'de bir</Text>
+                      </Pressable>
+                    )}
+                    {selOv.type === 'image' && selOv.cycle && (
+                      <Pressable
+                        style={sbtn('rgba(255,255,255,.15)')}
+                        onPress={() => {
+                          const keys = Object.keys(CYCLE_ANIMS);
+                          const n = keys[(keys.indexOf(cycleAnim) + 1) % keys.length];
+                          setCycleAnim(n);
+                          AsyncStorage.setItem(CYCLE_ANIM_STORE, n).catch(() => {});
+                          showToast('✨ Geçiş: ' + CYCLE_ANIMS[n]);
+                        }}
+                      >
+                        <Text style={stxt}>✨ {CYCLE_ANIMS[cycleAnim]}</Text>
                       </Pressable>
                     )}
                     {selOv.type !== 'logo' && selOv.type !== 'cam' && (
