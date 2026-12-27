@@ -1164,10 +1164,20 @@
       const on = !!window.__penguChatOn;
       if (!on) { onSince = 0; if (ws) { try { ws.close(); } catch {} ws = null; } if (domObs) { domObs.disconnect(); domObs = null; } return; }
       if (!onSince) onSince = Date.now();
+      // Kick'in yeni canlı bağlantısından mesaj geliyorsa (sayfanın kendi bağlantısı) eski Pusher yolunu hiç
+      // deneme: o yol artık çalışmıyor ve sürekli "bağlantı kapandı, tekrar deneniyor" yazıyordu
+      if (window.__penguKickRT) {
+        if (ws) { try { ws.onclose = null; ws.close(); } catch {} ws = null; }
+        if (domObs) { domObs.disconnect(); domObs = null; domOn = false; }
+        if (!window.__penguKickRTSaid) { window.__penguKickRTSaid = 1; st('Kick chat bağlı ✓', true); }
+        return;
+      }
       // Sunucu bağlantısı sonradan çalışırsa sayfadan okumayı bırak (mesajlar çift görünmesin)
       if (domObs && (window.__penguKickGot || 0) > domSince) { domObs.disconnect(); domObs = null; domOn = false; st('Kick chat bağlı ✓', true); }
       if (!domObs && !window.__penguKickGot && Date.now() - onSince > 1000) startDom(); // sayfadan okumayı hemen başlat (sunucu sonradan bağlanırsa ona geçilir)
       if (ws) return;
+      // Sayfanın yeni bağlantısı birkaç saniye içinde görünür: o arada eski yolu deneyip hata yazma
+      if (Date.now() - onSince < 8000) return;
       if (room) { if (++retry % 3 === 1) open(); return; } // koparsa birkaç saniyede bir yeniden bağlan
       if (loading || Date.now() < failUntil) return;
       if (!slug()) { st('Kick: kanal adı bulunamadı (' + location.pathname + ')'); return; }
@@ -1198,7 +1208,7 @@
               else if (/pusher/i.test(ws.url) && (chat || !v.includes('ChatMessageEvent'))) kickFrame(v);
               // Kick'in yeni canlı bağlantısı (Aralık 2026'dan beri Pusher yerine): aynı olaylar, farklı paket
               // {"push":{"channel":"…","pub":{"data":{"event":"App\\Events\\…","data":"{…}"}}}} (bir pakette birden çok satır olabilir)
-              else if (/realtime\.[a-z0-9-]+\.platform\.kick\.com/i.test(ws.url) && v.includes('"push"')) {
+              else if (/realtime\.[a-z0-9-]+\.platform\.kick\.com/i.test(ws.url) && (window.__penguKickRT = Date.now()) && v.includes('"push"')) {
                 for (const line of v.split('\n')) {
                   if (!line.includes('"push"') || (!chat && line.includes('ChatMessageEvent'))) continue;
                   try {
