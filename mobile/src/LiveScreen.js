@@ -1038,6 +1038,9 @@ function ChatPanel({ C, plats, channels, userAgent, style, liveChat, store, onVi
   // Aynı mesaj iki yoldan gelirse (Kick sunucusu + Kick sayfası) birini at: kişi + yazı 20 sn içinde aynıysa
   const recent = useRef(new Map());
   const add = (m) => {
+    // Restream'in öbür platformdan aktardığı mesajlar ("@Restream: [Twitch: ali] selam") gösterilmez:
+    // o mesajlar zaten kendi platformundan geliyor, iki kez görünmesin
+    if (m.kind === 'msg' && /^@?restream(bot)?$/i.test(String(m.user || '').trim())) return;
     if (seen.current.has(m.id)) return;
     seen.current.add(m.id);
     if (m.kind === 'msg') {
