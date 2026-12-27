@@ -681,13 +681,17 @@ class PenguLiveView(context: Context, appContext: AppContext) : ExpoView(context
   private val webTick = object : Runnable {
     override fun run() {
       var worst = 0L
+      val active = android.os.SystemClock.uptimeMillis() < webActiveUntil
       for (l in overlays.values) {
         val wv = l.web ?: continue
         if (wv.width <= 0 || wv.height <= 0) continue
         runCatching {
           val t0 = android.os.SystemClock.uptimeMillis()
-          val bw = (wv.width * l.scale).toInt().coerceAtLeast(1)
-          val bh = (wv.height * l.scale).toInt().coerceAtLeast(1)
+          // Uyarı oynarken yarım çözünürlükte çiz: sayfayı çizmek 4 kat hızlanır, animasyon akıcı olur
+          // (uyarı yayında zaten ekranın bir kısmını kaplıyor, fark edilmez)
+          val sc = if (active) minOf(l.scale, 0.5f) else l.scale
+          val bw = (wv.width * sc).toInt().coerceAtLeast(1)
+          val bh = (wv.height * sc).toInt().coerceAtLeast(1)
           l.frameIdx = 1 - l.frameIdx
           var bmp = l.frames[l.frameIdx]
           if (bmp == null || bmp.width != bw || bmp.height != bh) {
@@ -696,21 +700,24 @@ class PenguLiveView(context: Context, appContext: AppContext) : ExpoView(context
           }
           bmp!!.eraseColor(Color.TRANSPARENT)
           val c = Canvas(bmp)
-          if (l.scale != 1f) c.scale(l.scale, l.scale)
+          if (sc != 1f) c.scale(sc, sc)
           wv.draw(c)
           l.bmp = bmp
           (l.filter as? ImageObjectFilterRender)?.setImage(bmp)
           val took = android.os.SystemClock.uptimeMillis() - t0
           worst = maxOf(worst, took)
           // 60 ms'den uzun süren çizim: yarım çözünürlüğe geç; 3 kez üst üste hızlıysa tam çözünürlüğe dön
-          if (took > 60) { l.slow = 0; if (l.scale > 0.5f) { l.scale = 0.5f; l.frames.fill(null) } }
-          else if (l.scale < 1f && took < 20 && ++l.slow >= 6) { l.slow = 0; l.scale = 1f; l.frames.fill(null) }
+          if (!active) {
+            if (took > 60) { l.slow = 0; if (l.scale > 0.5f) { l.scale = 0.5f; l.frames.fill(null) } }
+            else if (l.scale < 1f && took < 20 && ++l.slow >= 6) { l.slow = 0; l.scale = 1f; l.frames.fill(null) }
+          }
         }
       }
       // Uyarı oynarken saniyede ~15 kez, sakinken saniyede 2 kez çiz. Ama çizim ana iş parçacığının en fazla
       // dörtte birini kaplasın (çizim 30 ms sürüyorsa en az 120 ms bekle): telefon ne kadar güçlüyse o kadar akıcı.
-      val active = android.os.SystemClock.uptimeMillis() < webActiveUntil
-      webDelay = maxOf(if (active) 66L else 500L, worst * 4)
+      // Uyarı oynarken saniyede ~20 kez (çizim ana iş parçacığının en fazla üçte birini kaplasın),
+      // sakinken saniyede 2 kez
+      webDelay = if (active) maxOf(50L, worst * 3) else maxOf(500L, worst * 4)
       if (worst > 120 && !slowNoticeShown) {
         slowNoticeShown = true
         onNotice(mapOf("message" to "Bağış / uyarı sayfası telefonu yoruyor: yayın takılmasın diye daha seyrek çiziliyor. Streamlabs'ta uyarıyı video yerine GIF yaparsan daha akıcı olur."))
