@@ -403,7 +403,7 @@ export default function LiveScreen({ C, onClose, userAgent, unlocked = true, cha
 
   return (
     <Modal animationType="slide" onRequestClose={close} supportedOrientations={['portrait', 'landscape', 'landscape-left', 'landscape-right']}>
-      <View style={{ flex: 1, backgroundColor: '#000' }} onLayout={(e) => setBox({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
+      <View style={{ flex: 1, backgroundColor: C.bg }} onLayout={(e) => setBox({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
         <View style={{ flex: 1, flexDirection: wide ? 'row' : 'column' }}>
         <View style={{ flex: split && wide ? 3 : 1, minHeight: 80, minWidth: 80 }}>
         {PenguLiveView ? (
@@ -432,14 +432,15 @@ export default function LiveScreen({ C, onClose, userAgent, unlocked = true, cha
         </View>
         {split && (
           <ChatPanel
+            C={C}
             store={chatStore}
             onViewers={(p, n) => setOwnViewers((v) => (v[p] === n ? v : { ...v, [p]: n }))}
             liveChat={liveChat}
             plats={chatPlats}
             channels={chatChannels}
             userAgent={userAgent}
-            evButton={<EvButton events={events} evNew={evNew} open={evBig} onToggle={() => setEvBig((v) => !v)} />}
-            evList={evBig ? <EvList events={events} slState={slState} onToken={() => { setSlTok(slToken); setSlOpen(true); }} /> : null}
+            evButton={<EvButton C={C} events={events} evNew={evNew} open={evBig} onToggle={() => setEvBig((v) => !v)} />}
+            evList={evBig ? <EvList C={C} events={events} slState={slState} onToken={() => { setSlTok(slToken); setSlOpen(true); }} /> : null}
             // Oranla (sabit piksel değil): dönerken eski ölçü kalsa bile kamera alanı hiç sıfıra inmesin
             style={wide ? { flex: 2, paddingTop: ins.top, paddingRight: ins.right, paddingBottom: ins.bottom } : { flex: 1, paddingBottom: ins.bottom, paddingLeft: ins.left, paddingRight: ins.right }}
           />
@@ -551,8 +552,8 @@ export default function LiveScreen({ C, onClose, userAgent, unlocked = true, cha
             {...evPan.panHandlers}
             style={{ position: 'absolute', left: `${(evPos || { x: 2 }).x}%`, top: `${(evPos || { y: 14 }).y}%`, maxWidth: '70%', gap: 4 }}
           >
-            <EvButton events={events} evNew={evNew} open={evBig} onToggle={() => setEvBig((v) => !v)} float />
-            {evBig && <EvList events={events} float slState={slState} onToken={() => { setSlTok(slToken); setSlOpen(true); }} />}
+            <EvButton C={C} events={events} evNew={evNew} open={evBig} onToggle={() => setEvBig((v) => !v)} float />
+            {evBig && <EvList C={C} events={events} float slState={slState} onToken={() => { setSlTok(slToken); setSlOpen(true); }} />}
           </View>
         )}
 
@@ -907,7 +908,7 @@ function MicWave({ sink, muted }) {
 // 🔔 Etkinlikler (abone, hediye, bit, Kicks, bağış, kanal puanı…): ana ekrandakiyle aynı liste.
 // Sadece yayıncının ekranında görünür, yayına gitmez. Yer kaplamasın diye küçük bir tuş: yeni etkinlik gelince
 // turuncu yanar ve birkaç saniye ne olduğunu yazar; dokununca son 10 etkinlik açılır, tekrar dokununca kapanır.
-function EvButton({ events, evNew, open, onToggle, float }) {
+function EvButton({ C, events, evNew, open, onToggle, float }) {
   return (
     <Pressable
       onPress={onToggle}
@@ -915,7 +916,7 @@ function EvButton({ events, evNew, open, onToggle, float }) {
       accessibilityLabel="Etkinlikler"
       style={[
         { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 8, height: float ? 32 : 26, borderRadius: float ? 16 : 6, flexShrink: 1 },
-        { backgroundColor: evNew ? '#f59e0b' : open ? '#9146ff' : float ? 'rgba(0,0,0,.6)' : '#26262c' },
+        { backgroundColor: evNew ? '#f59e0b' : open ? '#9146ff' : float ? 'rgba(0,0,0,.6)' : C.input },
         float ? { alignSelf: 'flex-start', maxWidth: '100%' } : { maxWidth: '60%' },
       ]}
     >
@@ -927,7 +928,7 @@ function EvButton({ events, evNew, open, onToggle, float }) {
           </Text>
         </>
       ) : (
-        <Text style={{ color: '#fff', fontSize: 12, fontWeight: '700' }}>🔔 Etkinlikler{events.length ? ` (${events.length})` : ''} {open ? '▲' : '▼'}</Text>
+        <Text style={{ color: open || float ? '#fff' : C.text, fontSize: 12, fontWeight: '700' }}>🔔 Etkinlikler{events.length ? ` (${events.length})` : ''} {open ? '▲' : '▼'}</Text>
       )}
     </Pressable>
   );
@@ -937,20 +938,20 @@ const EV_EDGE = { twitch: '#9146ff', kick: '#53fc18', streamlabs: '#f59e0b' };
 const EV_TINT = { twitch: 'rgba(145,70,255,.28)', kick: 'rgba(83,252,24,.2)', streamlabs: 'rgba(245,158,11,.25)' };
 const evBg = (e) => (/^#[0-9a-f]{6}$/i.test(e.color || '') ? e.color + '55' : EV_TINT[e.p] || 'rgba(245,158,11,.22)');
 const SL_TEXT = { connecting: 'Streamlabs bağlanıyor…', ok: '● Streamlabs bağlı', retry: 'Streamlabs tekrar bağlanıyor…', bad: '⚠️ Streamlabs token hatalı', off: '' };
-function EvList({ events, float, slState, onToken }) {
+function EvList({ C, events, float, slState, onToken }) {
   return (
-    <View style={[{ backgroundColor: float ? 'rgba(0,0,0,.8)' : '#17171b', paddingHorizontal: 10, paddingVertical: 6, gap: 4 }, float ? { borderRadius: 10, alignSelf: 'flex-start', maxWidth: '100%' } : { borderBottomWidth: 1, borderBottomColor: '#26262c' }]}>
+    <View style={[{ backgroundColor: float ? 'rgba(0,0,0,.8)' : C.panel2, paddingHorizontal: 10, paddingVertical: 6, gap: 4 }, float ? { borderRadius: 10, alignSelf: 'flex-start', maxWidth: '100%' } : { borderBottomWidth: 1, borderBottomColor: C.border }]}>
       {events.length ? (
         events.slice(0, 10).map((e, i) => (
           <View key={(e.id || '') + i} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: evBg(e), borderLeftWidth: 4, borderLeftColor: EV_EDGE[e.p] || '#f59e0b', borderRadius: 6, paddingHorizontal: 6, paddingVertical: 3 }}>
             {LOGO[e.p] ? <Logo k={e.p} size={14} /> : null}
-            <Text style={{ color: '#fff', fontSize: 13, flexShrink: 1 }} numberOfLines={3}>
+            <Text style={{ color: float ? '#fff' : C.text, fontSize: 13, flexShrink: 1 }} numberOfLines={3}>
               {EV_ICON[e.type] || '•'} <Text style={{ fontWeight: '700' }}>{e.user}</Text> {evDescribe(e)}
             </Text>
           </View>
         ))
       ) : (
-        <Text style={{ color: 'rgba(255,255,255,.6)', fontSize: 12 }}>Henüz etkinlik yok. Abone, bit, Kicks, bağış ve kanal puanı burada görünür.</Text>
+        <Text style={{ color: float ? 'rgba(255,255,255,.6)' : C.muted, fontSize: 12 }}>Henüz etkinlik yok. Abone, bit, Kicks, bağış ve kanal puanı burada görünür.</Text>
       )}
       {/* 💰 Bağışlar ve Twitch takipleri chat'te görünmez: Streamlabs token ile gelir */}
       {!!onToken && (
@@ -971,7 +972,7 @@ const CHAT_MAX = 150;
 const BADGE = { broadcaster: '🎥', moderator: '🗡️', vip: '👑', subscriber: '⭐', founder: '🏅', og: 'OG', verified: '✔️', partner: '✔️', staff: '🛠️', sub_gifter: '🎁' };
 const HIDDEN_WV = { position: 'absolute', left: 0, top: 0, right: 0, bottom: 0, opacity: 0, flex: 0, zIndex: -1, pointerEvents: 'none' };
 const TINY_WV = { position: 'absolute', left: 0, top: 0, width: 1, height: 1, opacity: 0, flex: 0 };
-function ChatPanel({ plats, channels, userAgent, style, liveChat, store, onViewers, evButton, evList }) {
+function ChatPanel({ C, plats, channels, userAgent, style, liveChat, store, onViewers, evButton, evList }) {
   // Mesajlar üstteki ekranda saklanır: panel kapanıp açılınca kaybolmaz
   const [list, setListState] = useState(() => store?.current.list || []);
   const setList = (fn) =>
@@ -1079,7 +1080,7 @@ function ChatPanel({ plats, channels, userAgent, style, liveChat, store, onViewe
   const shown = list;
   const cleanColor = (c) => (/^#[0-9a-f]{6}$/i.test(c || '') ? c : null);
   return (
-    <View style={[{ backgroundColor: '#0e0e10' }, style]}>
+    <View style={[{ backgroundColor: C.panel }, style]}>
       {ready && own.map((p) => (
         <WebView
           key={p + channels[p]}
@@ -1098,39 +1099,39 @@ function ChatPanel({ plats, channels, userAgent, style, liveChat, store, onViewe
           onShouldStartLoadWithRequest={(req) => req.isTopFrame === false || isInternalUrl(req.url)}
         />
       ))}
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, paddingVertical: 6, borderBottomWidth: 1, borderBottomColor: '#26262c' }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, paddingVertical: 6, borderBottomWidth: 1, borderBottomColor: C.border }}>
         <Text style={{ color: '#fff', fontWeight: '700' }}>💬</Text>
         {plats.map((p) => <Logo key={p} k={p} />)}
-        <Text style={{ color: '#aaa', fontSize: 12, flex: 1 }} numberOfLines={1}>
+        <Text style={{ color: C.muted, fontSize: 12, flex: 1 }} numberOfLines={1}>
           {plats.map((p) => channels[p]).join(' · ')}
         </Text>
         {evButton}
-        <Pressable onPress={() => setSize((v) => Math.max(11, v - 1))} hitSlop={6} style={{ paddingHorizontal: 8, height: 26, borderRadius: 6, justifyContent: 'center', backgroundColor: '#26262c' }}>
-          <Text style={{ color: '#fff', fontSize: 12 }}>A–</Text>
+        <Pressable onPress={() => setSize((v) => Math.max(11, v - 1))} hitSlop={6} style={{ paddingHorizontal: 8, height: 26, borderRadius: 6, justifyContent: 'center', backgroundColor: C.input }}>
+          <Text style={{ color: C.text, fontSize: 12 }}>A–</Text>
         </Pressable>
-        <Pressable onPress={() => setSize((v) => Math.min(22, v + 1))} hitSlop={6} style={{ paddingHorizontal: 8, height: 26, borderRadius: 6, justifyContent: 'center', backgroundColor: '#26262c' }}>
-          <Text style={{ color: '#fff', fontSize: 12 }}>A+</Text>
+        <Pressable onPress={() => setSize((v) => Math.min(22, v + 1))} hitSlop={6} style={{ paddingHorizontal: 8, height: 26, borderRadius: 6, justifyContent: 'center', backgroundColor: C.input }}>
+          <Text style={{ color: C.text, fontSize: 12 }}>A+</Text>
         </Pressable>
       </View>
       {evList}
       {plats.includes('kick') && !!kickSt && (
-        <Text style={{ color: '#9ca3af', fontSize: 11, paddingHorizontal: 10, paddingVertical: 3, backgroundColor: '#17171b' }} numberOfLines={2}>
+        <Text style={{ color: C.muted, fontSize: 11, paddingHorizontal: 10, paddingVertical: 3, backgroundColor: C.panel2 }} numberOfLines={2}>
           🟩 {kickSt}
         </Text>
       )}
       {!plats.length ? (
-        <Text style={{ color: '#aaa', padding: 14 }}>Chat için önce Twitch / Kick hesabına giriş yap ya da chat ekranında kanalını aç.</Text>
+        <Text style={{ color: C.muted, padding: 14 }}>Chat için önce Twitch / Kick hesabına giriş yap ya da chat ekranında kanalını aç.</Text>
       ) : (
         <FlatList
           inverted
           data={shown}
           keyExtractor={(m) => m.id}
           contentContainerStyle={{ paddingHorizontal: 10, paddingVertical: 6 }}
-          ListEmptyComponent={<Text style={{ color: '#777', paddingVertical: 10 }}>Mesajlar burada görünecek…</Text>}
+          ListEmptyComponent={<Text style={{ color: C.muted, paddingVertical: 10 }}>Mesajlar burada görünecek…</Text>}
           renderItem={({ item: m }) => (
             <View style={[{ flexDirection: 'row', gap: 6, paddingVertical: 3 }, m.kind === 'ev' && { backgroundColor: evBg(m), borderLeftWidth: 4, borderLeftColor: EV_EDGE[m.p] || '#f59e0b', borderRadius: 6, paddingHorizontal: 6, marginVertical: 2 }]}>
               <Logo k={m.p} size={Math.round(size * 1.1)} style={{ marginTop: 2 }} />
-              <Text style={{ color: '#efeff1', fontSize: size, flex: 1, lineHeight: Math.round(size * 1.35) }}>
+              <Text style={{ color: C.text, fontSize: size, flex: 1, lineHeight: Math.round(size * 1.35) }}>
                 {m.kind === 'msg' ? (
                   <>
                     {(m.b || []).map((b, i) => {
