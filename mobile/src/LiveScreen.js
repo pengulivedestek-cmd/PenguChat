@@ -23,6 +23,7 @@ const SO = HAS_LIVE ? require('expo-screen-orientation') : null;
 
 const KEY_STORE = 'penguchat:liveKeys';
 const CHAT_STORE = 'penguchat:liveChat';
+const CYCLE_STORE = 'penguchat:liveCycleSec'; // 🔁 sıralı logoların değişme süresi
 const EV_POS_STORE = 'penguchat:liveEvPos'; // 🔔 etkinlik tuşunun yeri (chat kapalıyken)
 const SET_STORE = 'penguchat:liveSettings';
 const OV_STORE = 'penguchat:liveOverlays';
@@ -203,9 +204,25 @@ export default function LiveScreen({ C, onClose, userAgent, unlocked = true, cha
     const t = setTimeout(() => AsyncStorage.setItem(OV_STORE, JSON.stringify(overlays)).catch(() => {}), 500);
     return () => clearTimeout(t);
   }, [overlays, ovLoaded]);
+  // 🔁 Sırayla gösterilen resimler (ör. 2 sponsor logosu): aynı anda biri görünür, belli aralıkla sıradaki gelir
+  const [cycleIdx, setCycleIdx] = useState(0);
+  const [cycleSec, setCycleSec] = useState(10);
+  useEffect(() => {
+    AsyncStorage.getItem(CYCLE_STORE).then((v) => { const n = Number(v); if ([5, 10, 20, 30, 60].includes(n)) setCycleSec(n); }).catch(() => {});
+  }, []);
+  const cycleIds = overlays.filter((o) => o.type === 'image' && o.cycle && o.on).map((o) => o.id);
+  const cycleKey = cycleIds.join(',');
+  useEffect(() => {
+    if (cycleIds.length < 2) return;
+    const t = setInterval(() => setCycleIdx((i) => i + 1), cycleSec * 1000);
+    return () => clearInterval(t);
+  }, [cycleKey, cycleSec]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Düzenlerken seçili sıralı resim görünsün (yerini ayarlayabilmek için), yoksa sıradaki
+  const cycleShow = cycleIds.length < 2 ? null : layoutMode && cycleIds.includes(sel) ? sel : cycleIds[cycleIdx % cycleIds.length];
   const ovJson = useMemo(() => JSON.stringify(overlays
     .map((o) => (unlocked ? o : o.type === 'logo' ? { ...o, on: true } : { ...o, on: false })) // Pro değilse sadece logo
-    .map(({ id, type, on, x, y, w, src, shape, sound, rot, mirror }) => ({ id, type, on, x, y, w, src: src || '', shape: shape || 'bar', sound: sound !== false, rot: rot || 0, mirror: !!mirror }))), [overlays, unlocked]);
+    .map((o) => (cycleShow && o.cycle && o.type === 'image' && o.id !== cycleShow ? { ...o, on: false } : o))
+    .map(({ id, type, on, x, y, w, src, shape, sound, rot, mirror }) => ({ id, type, on, x, y, w, src: src || '', shape: shape || 'bar', sound: sound !== false, rot: rot || 0, mirror: !!mirror }))), [overlays, unlocked, cycleShow]);
 
   // Önizlemede görüntünün kapladığı alan (yan tutunca 16:9, dik tutunca 9:16; kalanı siyah)
   const portrait = box.h > box.w;
@@ -572,6 +589,33 @@ export default function LiveScreen({ C, onClose, userAgent, unlocked = true, cha
                     {selOv.type === 'web' && (
                       <Pressable style={sbtn(selOv.sound === false ? 'rgba(220,38,38,.85)' : 'rgba(255,255,255,.15)')} onPress={() => updOv(selOv.id, { sound: selOv.sound === false })}>
                         <Text style={stxt}>{selOv.sound === false ? '🔇 Ses kapalı' : '🔊 Ses açık'}</Text>
+                      </Pressable>
+                    )}
+                    {selOv.type === 'image' && (
+                      <Pressable
+                        style={sbtn(selOv.cycle ? '#0e8f8a' : 'rgba(255,255,255,.15)')}
+                        onPress={() => {
+                          if (selOv.cycle) { updOv(selOv.id, { cycle: false }); showToast('🔁 Sıradan çıkarıldı: hep görünür'); return; }
+                          // Sıradaki ilk resmin yerine ve boyutuna koy: logolar aynı yerde dönüşümlü görünsün
+                          const first = overlays.find((o) => o.type === 'image' && o.cycle && o.id !== selOv.id);
+                          updOv(selOv.id, first ? { cycle: true, x: first.x, y: first.y, w: first.w } : { cycle: true });
+                          showToast(first ? '🔁 Sıraya eklendi: logolar aynı yerde dönüşümlü görünecek' : '🔁 Sıraya eklendi: bir resim daha ekle, sırayla görünsünler');
+                        }}
+                      >
+                        <Text style={stxt}>{selOv.cycle ? '🔁 Sırayla: açık' : '🔁 Sırayla göster'}</Text>
+                      </Pressable>
+                    )}
+                    {selOv.type === 'image' && selOv.cycle && (
+                      <Pressable
+                        style={sbtn('rgba(255,255,255,.15)')}
+                        onPress={() => {
+                          const all = [5, 10, 20, 30, 60];
+                          const n = all[(all.indexOf(cycleSec) + 1) % all.length];
+                          setCycleSec(n);
+                          AsyncStorage.setItem(CYCLE_STORE, String(n)).catch(() => {});
+                        }}
+                      >
+                        <Text style={stxt}>⏱️ {cycleSec} sn'de bir</Text>
                       </Pressable>
                     )}
                     {selOv.type !== 'logo' && selOv.type !== 'cam' && (
