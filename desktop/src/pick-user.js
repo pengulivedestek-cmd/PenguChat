@@ -893,6 +893,14 @@
     };
     walk(raw, 0);
   }
+  let kickRewardBuf = null;
+  function flushKickReward() {
+    const b = kickRewardBuf;
+    kickRewardBuf = null;
+    if (!b) return;
+    const r = b.r;
+    evPost({ p: 'kick', id: 'kr:' + (r.id || r.user + ':' + r.title + ':' + Math.floor(Date.now() / 5000)), type: 'reward', user: r.user, title: r.title, cost: r.cost, msg: r.msg, color: r.color });
+  }
   function kickFrame(raw) {
     let f; try { f = JSON.parse(raw); } catch { return; }
     const name = String((f && f.event) || '');
@@ -931,7 +939,18 @@
       // 🎯 Kick kanal ödülü (sadakat puanı ile alınan)
       const u = d.username || (d.user && d.user.username) || (d.redeemer && d.redeemer.username) || '';
       const title = d.reward_title || (d.reward && d.reward.title) || '';
-      if (u || title) evPost({ p: 'kick', id: 'kr:' + (d.id || d.redemption_id || '') + ':' + u + ':' + title + ':' + (d.id ? '' : Math.floor(Date.now() / 5000)), type: 'reward', user: u, title, cost: Number(d.reward_cost || (d.reward && d.reward.cost)) || 0, msg: d.user_input || '', color: d.reward_background_color || (d.reward && d.reward.background_color) || '' });
+      // Kick aynı ödülü iki ayrı olay olarak gönderiyor (biri ödülün adıyla, biri adsız): yarım saniye içinde
+      // gelenler tek bildirimde birleştirilir, eksik bilgiler (ad, puan, mesaj, renk) birbirinden tamamlanır
+      if (u || title) {
+        const r = { user: u, title, cost: Number(d.reward_cost || (d.reward && d.reward.cost)) || 0, msg: d.user_input || '', color: d.reward_background_color || (d.reward && d.reward.background_color) || '', id: d.id || d.redemption_id || '' };
+        const b = kickRewardBuf;
+        if (b && (!b.r.user || !r.user || b.r.user.toLowerCase() === r.user.toLowerCase())) {
+          for (const k in r) if (!b.r[k] && r[k]) b.r[k] = r[k];
+        } else {
+          if (b) { clearTimeout(b.t); flushKickReward(); }
+          kickRewardBuf = { r, t: setTimeout(flushKickReward, 700) };
+        }
+      }
     } else if (/GiftedSubscriptions/i.test(name)) {
       const to = Array.isArray(d.gifted_usernames) ? d.gifted_usernames : [];
       evPost({ p: 'kick', id, type: to.length > 1 ? 'giftbomb' : 'gift', user: d.gifter_username || 'Anonim', count: to.length || 1, to: to.length === 1 ? to[0] : '' });
