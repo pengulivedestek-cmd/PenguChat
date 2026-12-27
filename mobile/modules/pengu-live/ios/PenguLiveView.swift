@@ -585,7 +585,23 @@ final class PenguLiveView: ExpoView {
     Task { await applyOverlays() }
   }
 
+  // Ekran öğeleri aynı anda iki kez işlenmesin: geçiş animasyonu saniyede 20 güncelleme gönderiyor ve
+  // işlem arada bekliyor (await). Üst üste binince aynı resim iki kez oluşturulup biri ekranda sahipsiz
+  // kalıyordu (iki resim birden / yanlış yerde resim). Şimdi biri bitmeden diğeri başlamaz; arada gelen
+  // değişiklikler bitince en son haliyle bir kez daha uygulanır.
+  private var applying = false
+  private var applyAgain = false
   private func applyOverlays() async {
+    if applying { applyAgain = true; return }
+    applying = true
+    repeat {
+      applyAgain = false
+      await applyOverlaysNow()
+    } while applyAgain
+    applying = false
+  }
+
+  private func applyOverlaysNow() async {
     guard let data = overlayJson.data(using: .utf8),
           let arr = try? JSONSerialization.jsonObject(with: data) as? [[String: Any]] else { return }
     let list = arr.filter { ($0["on"] as? Bool) ?? true }
@@ -840,8 +856,8 @@ final class PenguLiveView: ExpoView {
     }
     let size = CGSize(width: width, height: height)
     let margin = UIEdgeInsets(top: CGFloat(y), left: CGFloat(x), bottom: 0, right: 0)
-    // Önce yerini ve boyutunu ayarla, sonra resmi koy: tersi olursa yeni resim bir an varsayılan yerde
-    // (çizici ters çevirdiği için sol altta) görünüp sonra yerine zıplıyordu
+    // Yerini ve boyutunu resimden önce de sonra da ayarla: önce ayarlanmazsa yeni resim bir an varsayılan
+    // yerde (çizici ters çevirdiği için sol altta) görünüyor; sonra ayarlanmazsa resim gelince yeri bozuluyor
     await layoutObject(o.image, o.cam, size, margin)
     if o.px != size {
       o.px = size
@@ -857,6 +873,7 @@ final class PenguLiveView: ExpoView {
         }
       } else if let orig = o.original { await setImage(o.image, Self.scaled(orig, size)) }
       else if o.web != nil { await setImage(o.image, Self.blank) } // donate bar: bir sonraki görüntüde yeni boyutta gelir
+      await layoutObject(o.image, o.cam, size, margin)
     }
   }
 
