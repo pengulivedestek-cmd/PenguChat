@@ -589,15 +589,21 @@ class PenguLiveView(context: Context, appContext: AppContext) : ExpoView(context
         val mv = l.movie ?: continue
         any = true
         runCatching {
+          // Büyük GIF en fazla 480 piksele küçültülerek çizilir (saniyede 20 kez çizildiği için telefonu yormasın)
+          val k = minOf(1f, 480f / maxOf(mv.width(), mv.height()))
+          val bw = maxOf(1, (mv.width() * k).toInt())
+          val bh = maxOf(1, (mv.height() * k).toInt())
           l.frameIdx = 1 - l.frameIdx
           var bmp = l.frames[l.frameIdx]
-          if (bmp == null || bmp.width != mv.width() || bmp.height != mv.height()) {
-            bmp = Bitmap.createBitmap(mv.width(), mv.height(), Bitmap.Config.ARGB_8888)
+          if (bmp == null || bmp.width != bw || bmp.height != bh) {
+            bmp = Bitmap.createBitmap(bw, bh, Bitmap.Config.ARGB_8888)
             l.frames[l.frameIdx] = bmp
           }
           bmp!!.eraseColor(Color.TRANSPARENT)
           mv.setTime(((android.os.SystemClock.uptimeMillis() - l.movieStart) % mv.duration()).toInt())
-          mv.draw(Canvas(bmp), 0f, 0f)
+          val c = Canvas(bmp)
+          if (k < 1f) c.scale(k, k)
+          mv.draw(c, 0f, 0f)
           l.bmp = bmp
           (l.filter as? ImageObjectFilterRender)?.setImage(bmp)
         }

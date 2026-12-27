@@ -689,24 +689,48 @@ final class PenguLiveView: ExpoView {
   }
 
   // GIF dosyası: birden çok karesi varsa kareleri (en fazla 150, büyükse küçültülmüş) ve her karenin süresi
-  nonisolated static func loadGif(_ path: String) -> ([CGImage], [Double])? {
+  // GIF'ler bellekte en fazla ~32 MB yer kaplasın (büyük / uzun GIF telefonu çökertmesin): kareler en fazla
+  // 400 piksele küçültülür, gerekirse araya kare atlanır (atlanan karelerin süresi kalana eklenir).
+  // Sırayla gösterilen logolarda her değişimde dosyayı baştan açmamak için son 3 GIF hafızada tutulur.
+  @MainActor private static var gifCache: [String: ([CGImage], [Double])] = [:]
+  @MainActor private static var gifCacheOrder: [String] = []
+  @MainActor static func loadGif(_ path: String) -> ([CGImage], [Double])? {
+    if let c = gifCache[path] { return c }
+    guard let r = decodeGif(path) else { return nil }
+    gifCache[path] = r
+    gifCacheOrder.removeAll { $0 == path }
+    gifCacheOrder.append(path)
+    while gifCacheOrder.count > 3 { gifCache.removeValue(forKey: gifCacheOrder.removeFirst()) }
+    return r
+  }
+  nonisolated static func decodeGif(_ path: String) -> ([CGImage], [Double])? {
     guard let src = CGImageSourceCreateWithURL(URL(fileURLWithPath: path) as CFURL, nil) else { return nil }
     let n = CGImageSourceGetCount(src)
     guard n > 1 else { return nil }
-    var frames: [CGImage] = []
-    var delays: [Double] = []
-    let opts: [CFString: Any] = [kCGImageSourceCreateThumbnailFromImageAlways: true, kCGImageSourceThumbnailMaxPixelSize: 640, kCGImageSourceCreateThumbnailWithTransform: true]
-    for i in 0..<min(n, 150) {
-      guard let img = CGImageSourceCreateThumbnailAtIndex(src, i, opts as CFDictionary) else { continue }
+    let opts: [CFString: Any] = [kCGImageSourceCreateThumbnailFromImageAlways: true, kCGImageSourceThumbnailMaxPixelSize: 400, kCGImageSourceCreateThumbnailWithTransform: true]
+    guard let first = CGImageSourceCreateThumbnailAtIndex(src, 0, opts as CFDictionary) else { return nil }
+    let frameBytes = max(1, first.width * first.height * 4)
+    let maxFrames = max(2, min(150, 32_000_000 / frameBytes))
+    let step = max(1, Int((Double(n) / Double(maxFrames)).rounded(.up)))
+    func delay(_ i: Int) -> Double {
       var d = 0.1
       if let props = CGImageSourceCopyPropertiesAtIndex(src, i, nil) as? [CFString: Any], let g = props[kCGImagePropertyGIFDictionary] as? [CFString: Any] {
         d = (g[kCGImagePropertyGIFUnclampedDelayTime] as? Double) ?? (g[kCGImagePropertyGIFDelayTime] as? Double) ?? 0.1
       }
+      return d < 0.02 ? 0.1 : d
+    }
+    var frames: [CGImage] = []
+    var delays: [Double] = []
+    var i = 0
+    while i < n && frames.count < maxFrames {
+      guard let img = i == 0 ? first : CGImageSourceCreateThumbnailAtIndex(src, i, opts as CFDictionary) else { i += step; continue }
       frames.append(img)
-      delays.append(d < 0.02 ? 0.1 : d)
+      delays.append((i..<min(n, i + step)).reduce(0.0) { $0 + delay($1) })
+      i += step
     }
     return frames.count > 1 ? (frames, delays) : nil
   }
+
 
   // Hareketli resimlerin sıradaki karesini yayına koy
   private func stepGifs() {
