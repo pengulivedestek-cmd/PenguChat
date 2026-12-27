@@ -1,6 +1,7 @@
 import AVFoundation
 import ExpoModulesCore
 import HaishinKit
+import ImageIO
 import RTMPHaishinKit
 import UIKit
 import WebKit
@@ -562,6 +563,12 @@ final class PenguLiveView: ExpoView {
     var web: WKWebView?
     // Donate sayfasının fotoğrafı çekilirken yenisi istenmez (telefon yorulunca istekler üst üste binmesin)
     var snapping = false
+    // Hareketli resim (GIF sponsor logosu vb.): kareler, süreleri ve yayın boyutuna küçültülmüş halleri
+    var gifFrames: [CGImage] = []
+    var gifDelays: [Double] = []
+    var gifScaled: [CGImage] = []
+    var gifIdx = 0
+    var gifNext: CFTimeInterval = 0
     var lastSnap: CFTimeInterval = 0
     var lastTook: CFTimeInterval = 0
     init(id: String, type: String, x: Double, y: Double, w: Double, src: String, shape: String, mirror: Bool) {
@@ -609,10 +616,14 @@ final class PenguLiveView: ExpoView {
     }
     if camChanged { await attachCameras() }
     let hasWeb = overlays.values.contains { $0.web != nil }
+    let hasGif = overlays.values.contains { !$0.gifFrames.isEmpty }
     webTimer?.invalidate(); webTimer = nil
-    if hasWeb {
-      webTimer = Timer.scheduledTimer(withTimeInterval: 1.0 / 15, repeats: true) { [weak self] _ in
-        Task { @MainActor in self?.snapWeb() }
+    if hasWeb || hasGif {
+      webTimer = Timer.scheduledTimer(withTimeInterval: 1.0 / 30, repeats: true) { [weak self] _ in
+        Task { @MainActor in
+          if hasWeb { self?.snapWeb() }
+          if hasGif { self?.stepGifs() }
+        }
       }
     }
   }
@@ -629,6 +640,15 @@ final class PenguLiveView: ExpoView {
       o.image = await makeImageObject(nil)
       return o.image != nil
     case "image":
+      // GIF ise hareketli çiz (OBS'teki gibi sürekli oynar)
+      if let gif = Self.loadGif(o.src) {
+        let (frames, delays) = gif
+        o.gifFrames = frames; o.gifDelays = delays; o.gifIdx = 0; o.gifScaled = []
+        o.aspect = Double(frames[0].height) / Double(frames[0].width)
+        o.original = frames[0]
+        o.image = await makeImageObject(nil)
+        return o.image != nil
+      }
       guard let ui = UIImage(contentsOfFile: o.src), let img = downscale(ui) else { return false }
       o.aspect = Double(img.height) / Double(img.width)
       o.original = img
@@ -665,6 +685,38 @@ final class PenguLiveView: ExpoView {
       return true
     default:
       return false
+    }
+  }
+
+  // GIF dosyası: birden çok karesi varsa kareleri (en fazla 150, büyükse küçültülmüş) ve her karenin süresi
+  nonisolated static func loadGif(_ path: String) -> ([CGImage], [Double])? {
+    guard let src = CGImageSourceCreateWithURL(URL(fileURLWithPath: path) as CFURL, nil) else { return nil }
+    let n = CGImageSourceGetCount(src)
+    guard n > 1 else { return nil }
+    var frames: [CGImage] = []
+    var delays: [Double] = []
+    let opts: [CFString: Any] = [kCGImageSourceCreateThumbnailFromImageAlways: true, kCGImageSourceThumbnailMaxPixelSize: 640, kCGImageSourceCreateThumbnailWithTransform: true]
+    for i in 0..<min(n, 150) {
+      guard let img = CGImageSourceCreateThumbnailAtIndex(src, i, opts as CFDictionary) else { continue }
+      var d = 0.1
+      if let props = CGImageSourceCopyPropertiesAtIndex(src, i, nil) as? [CFString: Any], let g = props[kCGImagePropertyGIFDictionary] as? [CFString: Any] {
+        d = (g[kCGImagePropertyGIFUnclampedDelayTime] as? Double) ?? (g[kCGImagePropertyGIFDelayTime] as? Double) ?? 0.1
+      }
+      frames.append(img)
+      delays.append(d < 0.02 ? 0.1 : d)
+    }
+    return frames.count > 1 ? (frames, delays) : nil
+  }
+
+  // Hareketli resimlerin sıradaki karesini yayına koy
+  private func stepGifs() {
+    let now = CACurrentMediaTime()
+    for o in overlays.values where o.gifScaled.count > 1 && now >= o.gifNext {
+      o.gifIdx = (o.gifIdx + 1) % o.gifScaled.count
+      o.gifNext = now + (o.gifIdx < o.gifDelays.count ? o.gifDelays[o.gifIdx] : 0.1)
+      let img = o.gifScaled[o.gifIdx]
+      let obj = o.image
+      Task { @ScreenActor in obj?.cgImage = img }
     }
   }
 
@@ -765,7 +817,10 @@ final class PenguLiveView: ExpoView {
     let size = CGSize(width: width, height: height)
     if o.px != size {
       o.px = size
-      if let orig = o.original { await setImage(o.image, Self.scaled(orig, size)) }
+      if !o.gifFrames.isEmpty {
+        o.gifScaled = o.gifFrames.compactMap { Self.scaled($0, size) }
+        await setImage(o.image, o.gifScaled.first)
+      } else if let orig = o.original { await setImage(o.image, Self.scaled(orig, size)) }
       else if o.web != nil { await setImage(o.image, Self.blank) } // donate bar: bir sonraki görüntüde yeni boyutta gelir
     }
     await layoutObject(o.image, o.cam, size, UIEdgeInsets(top: CGFloat(y), left: CGFloat(x), bottom: 0, right: 0))

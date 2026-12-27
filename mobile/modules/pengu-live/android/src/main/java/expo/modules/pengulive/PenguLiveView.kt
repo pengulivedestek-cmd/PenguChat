@@ -406,6 +406,9 @@ class PenguLiveView(context: Context, appContext: AppContext) : ExpoView(context
     // Telefonu yoruyorsa (ör. abone uyarısı animasyonu) sayfa daha küçük çözünürlükte ve daha seyrek çizilir
     var scale = 1f
     var slow = 0
+    // Hareketli resim (GIF sponsor logosu vb.): kareleri sırayla yayına çizilir
+    var movie: android.graphics.Movie? = null
+    var movieStart = 0L
   }
 
   /**
@@ -526,6 +529,8 @@ class PenguLiveView(context: Context, appContext: AppContext) : ExpoView(context
     }
     main.removeCallbacks(webTick)
     if (overlays.values.any { it.web != null }) main.postDelayed(webTick, 500)
+    main.removeCallbacks(gifTick)
+    if (overlays.values.any { it.movie != null }) main.postDelayed(gifTick, 50)
   }
 
   private fun createOverlay(o: Ov): Live? {
@@ -542,6 +547,13 @@ class PenguLiveView(context: Context, appContext: AppContext) : ExpoView(context
         Live(o, filter, bmp.height.toFloat() / bmp.width, bmp, null)
       }
       "image" -> {
+        // GIF ise hareketli çiz (OBS'teki gibi sürekli oynar)
+        loadMovie(o.src)?.let { mv ->
+          val first = Bitmap.createBitmap(mv.width(), mv.height(), Bitmap.Config.ARGB_8888)
+          mv.setTime(0); mv.draw(Canvas(first), 0f, 0f)
+          filter.setImage(first)
+          return Live(o, filter, mv.height().toFloat() / mv.width(), first, null).also { it.movie = mv; it.movieStart = android.os.SystemClock.uptimeMillis() }
+        }
         val bmp = loadImage(o.src) ?: return null
         filter.setImage(bmp)
         Live(o, filter, bmp.height.toFloat() / bmp.width, bmp, null)
@@ -552,6 +564,42 @@ class PenguLiveView(context: Context, appContext: AppContext) : ExpoView(context
         Live(o, filter, ph.toFloat() / pw, null, makeWeb(o.id, o.src, pw, ph))
       }
       else -> null
+    }
+  }
+
+  // Dosya GIF mi (ilk baytlar "GIF8") ve birden çok karesi var mı? Varsa hareketli olarak aç
+  @Suppress("DEPRECATION")
+  private fun loadMovie(path: String): android.graphics.Movie? = runCatching {
+    val head = ByteArray(4)
+    java.io.FileInputStream(path).use { it.read(head) }
+    if (String(head, Charsets.US_ASCII) != "GIF8") return null
+    val mv = android.graphics.Movie.decodeFile(path) ?: return null
+    if (mv.duration() <= 0 || mv.width() <= 0 || mv.height() <= 0 || mv.width() > 1600 || mv.height() > 1600) null else mv
+  }.getOrNull()
+
+  // Hareketli resimleri saniyede ~20 kez yayına çiz (küçük logo: telefonu yormaz)
+  @Suppress("DEPRECATION")
+  private val gifTick = object : Runnable {
+    override fun run() {
+      var any = false
+      for (l in overlays.values) {
+        val mv = l.movie ?: continue
+        any = true
+        runCatching {
+          l.frameIdx = 1 - l.frameIdx
+          var bmp = l.frames[l.frameIdx]
+          if (bmp == null || bmp.width != mv.width() || bmp.height != mv.height()) {
+            bmp = Bitmap.createBitmap(mv.width(), mv.height(), Bitmap.Config.ARGB_8888)
+            l.frames[l.frameIdx] = bmp
+          }
+          bmp!!.eraseColor(Color.TRANSPARENT)
+          mv.setTime(((android.os.SystemClock.uptimeMillis() - l.movieStart) % mv.duration()).toInt())
+          mv.draw(Canvas(bmp), 0f, 0f)
+          l.bmp = bmp
+          (l.filter as? ImageObjectFilterRender)?.setImage(bmp)
+        }
+      }
+      if (any) main.postDelayed(this, 50)
     }
   }
 

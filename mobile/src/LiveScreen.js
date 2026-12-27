@@ -239,7 +239,8 @@ export default function LiveScreen({ C, onClose, userAgent, unlocked = true, cha
     if (!unlocked) return proAlert();
     try {
       const ImagePicker = require('expo-image-picker');
-      const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 1 });
+      // GIF'ler hareketli kalsın: iPhone'da dosya olduğu gibi alınır (JPEG'e çevrilmez)
+      const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 1, allowsEditing: false, preferredAssetRepresentationMode: ImagePicker.UIImagePickerPreferredAssetRepresentationMode?.Current ?? 'current' });
       if (r.canceled || !r.assets?.[0]) return;
       const a = r.assets[0];
       const src = live ? await live.importImage(a.uri) : a.uri;
