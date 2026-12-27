@@ -205,6 +205,37 @@ final class AlertAudio: NSObject, WKScriptMessageHandler {
       try { new MutationObserver(act).observe(document, { childList: true, subtree: true, attributes: true, characterData: true }); } catch(e) {}
       document.addEventListener('animationstart', act, true);
       document.addEventListener('transitionstart', act, true);
+      // Video uyarılar: sayfa fotoğrafında (takeSnapshot) oynayan video çıkmıyor. Her video karesi videonun hemen
+      // üstündeki bir tuvale çizilir, fotoğrafta tuval görünür (açık kaynak Moblin uygulamasındaki yöntem).
+      function mirror(v){
+        if (v.__penguM || !v.parentNode) return; v.__penguM = 1;
+        var c = document.createElement('canvas'), g = c.getContext('2d');
+        c.style.position = 'absolute'; c.style.pointerEvents = 'none'; c.style.display = 'none';
+        v.parentNode.insertBefore(c, v.nextSibling);
+        function fit(){
+          c.style.left = v.offsetLeft + 'px'; c.style.top = v.offsetTop + 'px';
+          c.style.width = v.offsetWidth + 'px'; c.style.height = v.offsetHeight + 'px';
+          var cs = getComputedStyle(v); c.style.zIndex = cs.zIndex; c.style.objectFit = cs.objectFit; c.style.opacity = cs.opacity;
+        }
+        function hide(){ c.style.display = 'none'; try { g.clearRect(0, 0, c.width, c.height); } catch(e) {} }
+        function draw(){
+          if (!v.isConnected) { c.remove(); return; }
+          if (!v.paused && !v.ended && v.videoWidth) {
+            if (c.width !== v.videoWidth || c.height !== v.videoHeight) { c.width = v.videoWidth; c.height = v.videoHeight; }
+            fit(); c.style.display = getComputedStyle(v).visibility === 'hidden' ? 'none' : 'block';
+            g.clearRect(0, 0, c.width, c.height); g.drawImage(v, 0, 0, c.width, c.height);
+            act();
+          }
+          next();
+        }
+        function next(){ if (v.paused || v.ended) return; if (v.requestVideoFrameCallback) v.requestVideoFrameCallback(draw); else requestAnimationFrame(draw); }
+        v.addEventListener('play', function(){ next(); });
+        v.addEventListener('pause', hide); v.addEventListener('ended', hide); v.addEventListener('emptied', hide);
+        if (!v.paused) next();
+      }
+      function scan(){ var vs = document.getElementsByTagName('video'); for (var i = 0; i < vs.length; i++) mirror(vs[i]); }
+      try { new MutationObserver(scan).observe(document, { childList: true, subtree: true }); } catch(e) {}
+      setInterval(scan, 1000);
       var P = HTMLMediaElement.prototype, op = P.play;
       P.play = function(){
         act();

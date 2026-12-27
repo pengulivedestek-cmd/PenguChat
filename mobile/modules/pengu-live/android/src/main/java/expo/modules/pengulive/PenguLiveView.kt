@@ -398,7 +398,7 @@ class PenguLiveView(context: Context, appContext: AppContext) : ExpoView(context
   }
 
   // ---- Ekran öğeleri (logo, resim, donate bar) ----
-  private class Ov(val id: String, val type: String, val x: Float, val y: Float, val w: Float, val src: String, val shape: String, val sound: Boolean, val rot: Int, val mirror: Boolean)
+  private class Ov(val id: String, val type: String, val x: Float, val y: Float, val w: Float, val src: String, val shape: String, val sound: Boolean, val rot: Int, val mirror: Boolean, val render: String = "gpu")
   private class Live(var ov: Ov, val filter: BaseObjectFilterRender, var aspect: Float, var bmp: Bitmap?, val web: WebView?) {
     // Donate sayfası için iki resim sırayla kullanılır (her yarım saniyede yeni resim oluşturmamak için)
     val frames = arrayOfNulls<Bitmap>(2)
@@ -409,6 +409,9 @@ class PenguLiveView(context: Context, appContext: AppContext) : ExpoView(context
     // Hareketli resim (GIF sponsor logosu vb.): kareleri sırayla yayına çizilir
     var movie: android.graphics.Movie? = null
     var movieStart = 0L
+    // Bağış / uyarı sayfası ekran kartıyla çiziliyor mu (yeni yöntem)? Çizim hatası sayacı (üst üste 5 hata: eski yönteme dön)
+    var gpu = false
+    var gpuFails = 0
   }
 
   /**
@@ -429,6 +432,17 @@ class PenguLiveView(context: Context, appContext: AppContext) : ExpoView(context
   }
 
   /** İkinci kameranın kutusu: yeri / boyutu / dönüşü / aynası hatırlanır. */
+  // Bağış / uyarı sayfası için yüzey: sayfa bu yüzeye ekran kartıyla çizilir, kütüphane de onu görüntüye bindirir
+  // (şeffaf yerler şeffaf kalır). Yer / boyut hatırlanır (motor yeniden başlayınca kaybolmasın).
+  private class WebSurfFilter(cb: SurfaceFilterRender.SurfaceReadyCallback) : SurfaceFilterRender(cb) {
+    private var sx = 0f; private var sy = 0f; private var px = 0f; private var py = 0f
+    fun place(w: Float, h: Float, x: Float, y: Float) { sx = w; sy = h; px = x; py = y; setScale(w, h); setPosition(x, y) }
+    override fun release() {
+      super.release()
+      if (sy > 0f) { setScale(sx, sy); setPosition(px, py) }
+    }
+  }
+
   private class CamFilter(cb: SurfaceFilterRender.SurfaceReadyCallback) : SurfaceFilterRender(cb) {
     private var sx = 0f; private var sy = 0f; private var px = 0f; private var py = 0f; private var rot = 0
     fun place(w: Float, h: Float, x: Float, y: Float, deg: Int, mirror: Boolean) {
@@ -511,14 +525,14 @@ class PenguLiveView(context: Context, appContext: AppContext) : ExpoView(context
       (0 until a.length()).map { a.getJSONObject(it) }.filter { it.optBoolean("on", true) }.map {
         Ov(it.optString("id"), it.optString("type"), it.optDouble("x", 0.0).toFloat(), it.optDouble("y", 0.0).toFloat(),
           it.optDouble("w", 15.0).toFloat(), it.optString("src"), it.optString("shape", "bar"), it.optBoolean("sound", true),
-          it.optInt("rot", 0), it.optBoolean("mirror", false))
+          it.optInt("rot", 0), it.optBoolean("mirror", false), it.optString("render", "gpu"))
       }
     }.getOrDefault(emptyList())
     val ids = list.map { it.id }.toSet()
     overlays.keys.filter { it !in ids }.forEach { removeOverlay(it) }
     for (o in list) {
       var l = overlays[o.id]
-      if (l != null && (l.ov.type != o.type || l.ov.src != o.src || l.ov.shape != o.shape)) { removeOverlay(o.id); l = null }
+      if (l != null && (l.ov.type != o.type || l.ov.src != o.src || l.ov.shape != o.shape || (l.ov.type == "web" && l.ov.render != o.render))) { removeOverlay(o.id); l = null }
       if (l == null) {
         l = createOverlay(o) ?: continue
         overlays[o.id] = l
@@ -531,7 +545,10 @@ class PenguLiveView(context: Context, appContext: AppContext) : ExpoView(context
       place(l)
     }
     main.removeCallbacks(webTick)
-    if (overlays.values.any { it.web != null }) main.postDelayed(webTick, 500)
+    if (overlays.values.any { it.web != null && !it.gpu }) main.postDelayed(webTick, 500)
+    main.removeCallbacks(gpuTick)
+    if (overlays.values.any { it.gpu }) main.postDelayed(gpuTick, 33)
+    lastOverlayJson = json
     main.removeCallbacks(gifTick)
     if (overlays.values.any { it.movie != null }) main.postDelayed(gifTick, 50)
   }
@@ -564,7 +581,13 @@ class PenguLiveView(context: Context, appContext: AppContext) : ExpoView(context
       "web" -> {
         if (!o.src.startsWith("https://")) return null
         val (pw, ph) = if (o.shape == "box") 800 to 600 else 1200 to 300
-        Live(o, filter, ph.toFloat() / pw, null, makeWeb(o.id, o.src, pw, ph))
+        // Yeni yöntem (Android 10+): sayfa ekran kartıyla, ayrı bir yüzeye çizilir; animasyon ve video akıcı olur,
+        // şeffaf yerler şeffaf kalır. Kullanıcı "Eski" seçtiyse ya da bu telefonda hata verdiyse eski yöntem.
+        if (o.render != "old" && o.id !in gpuBroken && android.os.Build.VERSION.SDK_INT >= 29) {
+          val wf = WebSurfFilter { st -> runCatching { st.setDefaultBufferSize(pw, ph) } }
+          return Live(o, wf, ph.toFloat() / pw, null, makeWeb(o.id, o.src, pw, ph, true)).also { it.gpu = true }
+        }
+        Live(o, filter, ph.toFloat() / pw, null, makeWeb(o.id, o.src, pw, ph, false))
       }
       else -> null
     }
@@ -648,10 +671,11 @@ class PenguLiveView(context: Context, appContext: AppContext) : ExpoView(context
   private fun hookAudio(wv: WebView) = wv.evaluateJavascript(AUDIO_HOOK, null)
 
   @SuppressLint("SetJavaScriptEnabled")
-  private fun makeWeb(id: String, url: String, pw: Int, ph: Int): WebView {
+  private fun makeWeb(id: String, url: String, pw: Int, ph: Int, gpu: Boolean): WebView {
     AlertAudio.tmpDir = context.cacheDir
     val wv = WebView(context)
-    wv.setLayerType(View.LAYER_TYPE_SOFTWARE, null)
+    // Eski yöntem yazılımla çizer (yavaş, video çizemez); yeni yöntemde ekran kartı kullanılır
+    if (!gpu) wv.setLayerType(View.LAYER_TYPE_SOFTWARE, null)
     wv.setBackgroundColor(Color.TRANSPARENT)
     wv.settings.javaScriptEnabled = true
     wv.settings.domStorageEnabled = true
@@ -678,6 +702,48 @@ class PenguLiveView(context: Context, appContext: AppContext) : ExpoView(context
   // Sayfayı çizmek ana iş parçacığında yapılır: uzun sürerse (abone uyarısı animasyonu gibi) dokunmatik ekran,
   // önizleme ve yayın takılır. Bu yüzden çizim süresi ölçülür; yavaşsa sayfa yarım çözünürlükte ve daha seyrek
   // çizilir, telefon rahatlayınca eski haline döner.
+  // ---- Yeni yöntem: sayfayı ekran kartıyla yüzeye çiz ----
+  // Sayfa bir "donanım tuvaline" çizilir (çizim komutları kaydedilir, asıl çizimi ekran kartı yapar): ana iş
+  // parçacığı yorulmaz, saniyede 30 kare çizilebilir. Bir telefonda üst üste hata verirse o öğe eski yönteme döner.
+  private val gpuBroken = HashSet<String>()
+  private var lastOverlayJson = "[]"
+  private val gpuTick = object : Runnable {
+    override fun run() {
+      var any = false
+      var broke: String? = null
+      for (l in overlays.values) {
+        if (!l.gpu) continue
+        any = true
+        val wv = l.web ?: continue
+        val sf = (l.filter as? SurfaceFilterRender)?.surface ?: continue
+        if (!sf.isValid || wv.width <= 0 || wv.height <= 0) continue
+        try {
+          val c = sf.lockHardwareCanvas()
+          try {
+            c.drawColor(Color.TRANSPARENT, android.graphics.PorterDuff.Mode.CLEAR)
+            wv.draw(c)
+          } finally {
+            sf.unlockCanvasAndPost(c)
+          }
+          l.gpuFails = 0
+        } catch (e: Throwable) {
+          if (++l.gpuFails >= 5) broke = l.ov.id
+        }
+      }
+      if (broke != null) {
+        // Bu telefonda yeni yöntem çalışmadı: o öğeyi eski yöntemle yeniden kur
+        gpuBroken.add(broke)
+        removeOverlay(broke)
+        setOverlays(lastOverlayJson)
+        onNotice(mapOf("message" to "Uyarı sayfası bu telefonda yeni yöntemle çizilemedi, eski yönteme geçildi."))
+        return
+      }
+      // Uyarı oynarken saniyede 30, sakinken saniyede 10 kare
+      val active = android.os.SystemClock.uptimeMillis() < webActiveUntil
+      if (any) main.postDelayed(this, if (active) 33L else 100L)
+    }
+  }
+
   private var webDelay = 500L
   private var webActiveUntil = 0L
   private var slowNoticeShown = false
@@ -687,6 +753,7 @@ class PenguLiveView(context: Context, appContext: AppContext) : ExpoView(context
       val active = android.os.SystemClock.uptimeMillis() < webActiveUntil
       for (l in overlays.values) {
         val wv = l.web ?: continue
+        if (l.gpu) continue // yeni yöntem: gpuTick çiziyor
         if (wv.width <= 0 || wv.height <= 0) continue
         runCatching {
           val t0 = android.os.SystemClock.uptimeMillis()
@@ -739,6 +806,7 @@ class PenguLiveView(context: Context, appContext: AppContext) : ExpoView(context
     val y = l.ov.y.coerceIn(0f, 100f - h)
     when (val f = l.filter) {
       is OvFilter -> f.place(w, h, x, y)
+      is WebSurfFilter -> f.place(w, h, x, y)
       is CamFilter -> f.place(w, h, x, y, camDeg(l.ov), l.ov.mirror)
     }
   }

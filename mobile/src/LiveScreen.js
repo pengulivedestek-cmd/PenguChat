@@ -259,7 +259,7 @@ export default function LiveScreen({ C, onClose, userAgent, unlocked = true, cha
     .map((o) => (unlocked ? o : o.type === 'logo' ? { ...o, on: true } : { ...o, on: false })) // Pro değilse sadece logo
     .map((o) => (cycleShow && o.cycle && o.type === 'image' && o.id !== cycleShow ? { ...o, on: false } : o))
     .map(animOv)
-    .map(({ id, type, on, x, y, w, src, shape, sound, rot, mirror }) => ({ id, type, on, x, y, w, src: src || '', shape: shape || 'bar', sound: sound !== false, rot: rot || 0, mirror: !!mirror }))), [overlays, unlocked, cycleShow, animT, cycleAnim]); // eslint-disable-line react-hooks/exhaustive-deps
+    .map(({ id, type, on, x, y, w, src, shape, sound, rot, mirror, render }) => ({ id, type, on, x, y, w, src: src || '', shape: shape || 'bar', sound: sound !== false, rot: rot || 0, mirror: !!mirror, render: render === 'old' ? 'old' : 'gpu' }))), [overlays, unlocked, cycleShow, animT, cycleAnim]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Önizlemede görüntünün kapladığı alan (yan tutunca 16:9, dik tutunca 9:16; kalanı siyah)
   const portrait = box.h > box.w;
@@ -627,6 +627,19 @@ export default function LiveScreen({ C, onClose, userAgent, unlocked = true, cha
                     {selOv.type === 'web' && (
                       <Pressable style={sbtn(selOv.sound === false ? 'rgba(220,38,38,.85)' : 'rgba(255,255,255,.15)')} onPress={() => updOv(selOv.id, { sound: selOv.sound === false })}>
                         <Text style={stxt}>{selOv.sound === false ? '🔇 Ses kapalı' : '🔊 Ses açık'}</Text>
+                      </Pressable>
+                    )}
+                    {/* Android: uyarı sayfasının çizim yöntemi. Yeni (ekran kartı) akıcı; bir telefonda sorun çıkarsa Eski'ye alınabilir */}
+                    {selOv.type === 'web' && Platform.OS === 'android' && (
+                      <Pressable
+                        style={sbtn(selOv.render === 'old' ? '#92400e' : 'rgba(255,255,255,.15)')}
+                        onPress={() => {
+                          const old = selOv.render !== 'old';
+                          updOv(selOv.id, { render: old ? 'old' : 'gpu' });
+                          showToast(old ? '🐢 Eski çizim: daha yavaş ama her telefonda çalışır' : '⚡ Yeni çizim: ekran kartıyla, akıcı');
+                        }}
+                      >
+                        <Text style={stxt}>{selOv.render === 'old' ? '🐢 Çizim: Eski' : '⚡ Çizim: Yeni'}</Text>
                       </Pressable>
                     )}
                     {selOv.type === 'image' && (

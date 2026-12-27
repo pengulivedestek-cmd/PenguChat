@@ -58,13 +58,8 @@ final class PenguLiveView: ExpoView {
     a.onActive = { [weak self] in
       DispatchQueue.main.async { self?.webActiveUntil = CACurrentMediaTime() + 10 }
     }
-    a.onVideo = { [weak self] in
-      DispatchQueue.main.async {
-        guard let self, !self.videoNoticeShown else { return }
-        self.videoNoticeShown = true
-        self.notice("Bağış / uyarı sayfası video oynatıyor: videolu uyarılar yayında görünmeyebilir. Streamlabs'ta uyarı görselini GIF ya da PNG yap.")
-      }
-    }
+    // Video uyarılar artık sayfada tuvale kopyalanıp yayına çiziliyor: yayıncıya uyarı göstermeye gerek yok
+    a.onVideo = {}
     return a
   }()
   private let preview = MTHKView(frame: .zero)
@@ -922,9 +917,9 @@ final class PenguLiveView: ExpoView {
     for o in overlays.values {
       guard let wv = o.web, let obj = o.image, o.px.width > 1 else { continue }
       if o.snapping { continue }
-      // Uyarı oynarken saniyede ~15, sakinken saniyede 2 fotoğraf; fotoğraf uzun sürüyorsa araya en az 3 katı kadar boşluk
+      // Uyarı oynarken saniyede ~30, sakinken saniyede 2 fotoğraf; fotoğraf uzun sürüyorsa araya en az 2 katı kadar boşluk
       let now = CACurrentMediaTime()
-      let gap = max(now < webActiveUntil ? 1.0 / 15 : 0.5, o.lastTook * 3)
+      let gap = max(now < webActiveUntil ? 1.0 / 30 : 0.5, o.lastTook * 2)
       if now - o.lastSnap < gap { continue }
       o.lastSnap = now
       let size = o.px
