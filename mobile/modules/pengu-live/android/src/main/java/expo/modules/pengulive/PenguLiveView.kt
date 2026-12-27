@@ -664,7 +664,10 @@ class PenguLiveView(context: Context, appContext: AppContext) : ExpoView(context
     }
     wv.isFocusable = false
     wv.isClickable = false
-    wv.alpha = 0f // ekranda görünmez; sadece yayına çizilir
+    // Ekranda neredeyse görünmez (%1); sadece yayına çizilir. Tam 0 olunca Android sayfayı hiç çizmiyor,
+    // sayfanın animasyon zamanlayıcıları (requestAnimationFrame) da duruyordu: uyarı geç başlıyor (ses önce
+    // geliyor) ve kesik oynuyordu. iPhone'da da aynı şekilde %1.
+    wv.alpha = 0.01f
     wv.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
     root.addView(wv, FrameLayout.LayoutParams(pw, ph))
     wv.loadUrl(url)
