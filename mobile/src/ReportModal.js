@@ -818,7 +818,7 @@ const SECTIONS = [
   ['reports', '📥 Sorunlar', 'Gelen sorunlar: sıraya al, çöz, reddet'],
   ['log', '📜 Log', 'Sorunlarla ilgili her şey saatiyle'],
   ['mod', '🛡️ Mod log', 'Uygulamadan atılan timeout / ban, geri alma'],
-  ['pro', '⭐ Pro', 'Pro ver, süre ekle, kaldır; herkese açık anahtarı'],
+  // ⭐ Pro bölümü telefonda gizli: mağaza kuralları yüzünden telefonda her şey ücretsiz (ileride mağaza ödemesiyle geri gelebilir)
   ['roles', '👥 Yetkiler', 'Kime hangi bölümün açık olacağı'],
   ['ann', '📢 Duyuru', 'Herkesin ekranının üstünde duyuru'],
   ['maint', '🛠️ Bakım', 'Uygulamayı senin dışında herkese kapat'],
