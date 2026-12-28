@@ -161,6 +161,7 @@ function PenguChat() {
   const [themeOpen, setThemeOpen] = useState(false);
   const [privacyOpen, setPrivacyOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [tourOpen, setTourOpen] = useState(false); // 📖 Ayarlar'dan açılan öğretici (kanal sormadan)
   // 🔔 Etkinlikler (abone, hediye abone, bit, Kicks, bağış, takip, baskın)
   const evStore = useRef(EV.makeStore(150)).current;
   const [events, setEvents] = useState([]);
@@ -757,6 +758,19 @@ function PenguChat() {
   const horizontal = landscape; // yatay telefon = yan yana, dikey = alt alta
 
   if (!ready || !uaReady) return <View style={styles.root}>{uaProbe}</View>;
+  // 👋 İlk açılış: kanal girilmemişse boş sohbet ekranı yerine öğretici + kanal sorma ekranı
+  if ((!s.twitch && !s.kick && !s.welcomed) || tourOpen)
+    return (
+      <Welcome
+        tourOnly={tourOpen}
+        onClose={() => setTourOpen(false)}
+        onDone={(tw, kk) => {
+          const parts = [tw && 'twitch.tv/' + tw, kk && 'kick.com/' + kk].filter(Boolean);
+          update({ welcomed: true });
+          if (parts.length) applyText(parts.join(' '));
+        }}
+      />
+    );
 
   const tabs = s.layout === 'tabs';
   const collapsed = !!s.topCollapsed;
@@ -850,6 +864,7 @@ function PenguChat() {
           onClose={() => setSettingsOpen(false)}
           items={[
             { label: '🎨 Renk', sub: 'Uygulamanın rengini değiştir', onPress: () => setThemeOpen(true) },
+            { label: '📖 Nasıl kullanılır?', sub: 'Uygulamayı tanıtan kısa rehber', onPress: () => setTourOpen(true) },
             { label: '🔒 Gizlilik', sub: 'Hangi verilerin neden toplandığı', onPress: () => setPrivacyOpen(true) },
             { label: '🚩 Şikayet et / engelle', sub: 'Kötü mesaj yazan kişiyi bildir ya da engelle', onPress: () => Alert.alert('🚩 Şikayet et / engelle', "Chat'te mesaj yazan kişinin adına dokun. Açılan Twitch / Kick kartında:\n\n• Şikayet Et (Report): kişiyi platforma bildirir\n• Engelle (Block): o kişinin mesajlarını artık görmezsin\n\nModeratörsen mod araçlarıyla mesajı silebilir, kişiyi susturabilir ya da banlayabilirsin.\n\nUygulamayla ilgili bir sorunu 🐞 Sorun bildir ile bize iletebilirsin.") },
             !IOS_FREE && { label: proLabel, sub: pro.pro || pro.open ? 'Bütün özellikler açık' : 'Twitch + Kick aynı anda yayın, logo, dual cam… Pro\'da', onPress: () => Alert.alert('⭐ PenguLive Pro', pro.pro ? proLabel.replace('⭐ Pro: ', 'Pro hesabın: ') : pro.open ? 'Test döneminde bütün özellikler herkese ücretsiz açık.' : PRO_TEXT) },
@@ -1043,6 +1058,87 @@ function PenguChat() {
       {/* 🏷️ Yayın başlığı / kategori (en üstte, chat'lerin üstünde) */}
       {!!infoFor && <InfoSheet C={C} ins={{ top: 0, bottom: 0, left: 0, right: 0 }} platform={infoFor} setPlatform={setInfoFor} userAgent={USER_AGENT} onClose={() => setInfoFor(null)} channels={{ twitch: s.twitch || '', kick: String(s.kick || '').replace(/_/g, '-') }} />}
     </View>
+  );
+}
+
+// 👋 Karşılama + öğretici: birkaç sayfada uygulamayı tanıtır, sonunda Twitch / Kick kanal adını sorar.
+// Kanal girilince bir daha çıkmaz; Ayarlar → 📖 Nasıl kullanılır? ile sadece tanıtım kısmı tekrar açılır.
+const TOUR = [
+  { icon: '🐧', title: "PenguLive'a hoş geldin!", text: 'Twitch ve Kick sohbetini tek ekranda, yan yana takip et.' },
+  { icon: '🔗', title: 'Kanalını aç', text: 'En üstteki kutuya Twitch ya da Kick linkini veya kanal adını yapıştır. İki platformu da aynı anda açabilirsin.' },
+  { icon: '💬', title: 'Sohbete yaz', text: "Sohbetin içindeki Giriş yap ile Twitch / Kick hesabına bir kez gir. ✏️ tuşu mesaj kutusunu açıp kapatır." },
+  { icon: '🔔', title: 'Etkinlikleri kaçırma', text: 'Abone, bit, Kicks, bağış ve kanal puanı ödülleri üstteki etkinlik şeridinde görünür.' },
+  { icon: '🛡️', title: 'Moderatörler için', text: "Mod isen bir kullanıcının adına dokun: zaman aşımı, ban ve mesaj silme tek dokunuşla." },
+  { icon: '📡', title: 'Telefondan yayın', text: "📡 Yayın ile kameranı Twitch ve Kick'e aynı anda yayınla; logo, sponsor ve alert ekle." },
+];
+function Welcome({ tourOnly, onDone, onClose }) {
+  const [step, setStep] = useState(0);
+  const [tw, setTw] = useState('');
+  const [kk, setKk] = useState('');
+  const [err, setErr] = useState('');
+  const last = tourOnly ? TOUR.length - 1 : TOUR.length; // son sayfa: kanal sorma (öğretici Ayarlar'dan açıldıysa yok)
+  const go = (n) => { setErr(''); setStep(Math.max(0, Math.min(last, n))); };
+  const start = () => {
+    const t = cleanChannel(tw), k = cleanChannel(kk);
+    if (!t && !k) { setErr('Önce en az bir kanal adı gir 👆'); return; }
+    onDone(t, k);
+  };
+  const box = { backgroundColor: C.panel, borderRadius: 16, borderWidth: 1, borderColor: C.border, padding: 22, gap: 12, width: '100%', maxWidth: 460 };
+  const input = { height: 46, borderRadius: 10, borderWidth: 1, borderColor: C.border, backgroundColor: C.input, color: C.text, paddingHorizontal: 12, fontSize: 16, flex: 1 };
+  const dots = (
+    <View style={{ flexDirection: 'row', gap: 6, justifyContent: 'center' }}>
+      {Array.from({ length: last + 1 }, (_, i) => (
+        <View key={i} style={{ width: i === step ? 18 : 7, height: 7, borderRadius: 4, backgroundColor: i === step ? '#9146ff' : C.border }} />
+      ))}
+    </View>
+  );
+  const page = TOUR[step];
+  return (
+    <ScrollView style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ flexGrow: 1, alignItems: 'center', justifyContent: 'center', padding: 18 }} keyboardShouldPersistTaps="handled">
+      <View style={box}>
+        {page ? (
+          <>
+            <Text style={{ fontSize: 56, textAlign: 'center' }}>{page.icon}</Text>
+            <Text style={{ color: C.text, fontSize: 22, fontWeight: '800', textAlign: 'center' }}>{page.title}</Text>
+            <Text style={{ color: C.muted, fontSize: 16, textAlign: 'center', lineHeight: 23 }}>{page.text}</Text>
+          </>
+        ) : (
+          <>
+            <Text style={{ fontSize: 48, textAlign: 'center' }}>📺</Text>
+            <Text style={{ color: C.text, fontSize: 22, fontWeight: '800', textAlign: 'center' }}>Hangi kanalı izliyorsun?</Text>
+            <Text style={{ color: C.muted, fontSize: 15, textAlign: 'center' }}>Kanal adını yaz. Sadece birini de yazabilirsin, sonra en üstteki kutudan değiştirebilirsin.</Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+              <Image source={PLAT_IMG.twitch} style={{ width: 26, height: 26, borderRadius: 6 }} />
+              <TextInput value={tw} onChangeText={(v) => { setTw(v); setErr(''); }} placeholder="Twitch kanal adı" placeholderTextColor={C.ph} autoCapitalize="none" autoCorrect={false} style={input} returnKeyType="next" />
+            </View>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+              <Image source={PLAT_IMG.kick} style={{ width: 26, height: 26, borderRadius: 6 }} />
+              <TextInput value={kk} onChangeText={(v) => { setKk(v); setErr(''); }} placeholder="Kick kanal adı" placeholderTextColor={C.ph} autoCapitalize="none" autoCorrect={false} style={input} returnKeyType="done" onSubmitEditing={start} />
+            </View>
+            {!!err && <Text style={{ color: '#dc2626', fontWeight: '700', textAlign: 'center' }}>{err}</Text>}
+          </>
+        )}
+        {dots}
+        <View style={{ flexDirection: 'row', gap: 10, marginTop: 4 }}>
+          {step > 0 && (
+            <Pressable onPress={() => go(step - 1)} style={{ flex: 1, height: 46, borderRadius: 10, borderWidth: 1, borderColor: C.border, alignItems: 'center', justifyContent: 'center' }}>
+              <Text style={{ color: C.text, fontWeight: '700' }}>‹ Geri</Text>
+            </Pressable>
+          )}
+          <Pressable
+            onPress={() => (step < last ? go(step + 1) : tourOnly ? onClose() : start())}
+            style={{ flex: 2, height: 46, borderRadius: 10, backgroundColor: '#9146ff', alignItems: 'center', justifyContent: 'center' }}
+          >
+            <Text style={{ color: '#fff', fontWeight: '800', fontSize: 16 }}>{step < last ? 'İleri ›' : tourOnly ? 'Tamam' : 'Başla 🚀'}</Text>
+          </Pressable>
+        </View>
+        {step < last && (
+          <Pressable onPress={() => (tourOnly ? onClose() : go(last))} hitSlop={8}>
+            <Text style={{ color: C.muted, textAlign: 'center', fontSize: 13 }}>{tourOnly ? 'Kapat' : 'Tanıtımı atla'}</Text>
+          </Pressable>
+        )}
+      </View>
+    </ScrollView>
   );
 }
 
