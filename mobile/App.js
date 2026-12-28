@@ -768,7 +768,8 @@ function PenguChat() {
   if (!s.twitch && !s.kick && !s.welcomed)
     return (
       <Welcome
-        onDone={(tw, kk) => {
+        onDone={(tw, kk, me) => {
+          if (me && (me.twitch || me.kick)) setAccounts((a) => ({ twitch: me.twitch || a.twitch, kick: me.kick || a.kick }));
           const parts = [tw && 'twitch.tv/' + tw, kk && 'kick.com/' + kk].filter(Boolean);
           update({ welcomed: true });
           if (parts.length) applyText(parts.join(' '));
@@ -870,8 +871,9 @@ function PenguChat() {
         <AccountsSheet
           accounts={accounts}
           onClose={() => setAccOpen(false)}
-          onLoggedIn={(k) => {
+          onLoggedIn={(k, name) => {
             // Giriş yapılınca sohbetler yenilenir: yeni oturumla açılır, hesap adı algılanır
+            if (name) setAccounts((a) => ({ ...a, [k]: name }));
             views.current[k]?.reload();
             setTimeout(() => checkModRef.current(k), 3500);
           }}
@@ -1096,43 +1098,63 @@ function PenguChat() {
 // 👋 Karşılama + öğretici: birkaç sayfada uygulamayı tanıtır, sonunda Twitch / Kick kanal adını sorar.
 // Kanal girilince bir daha çıkmaz; Hesabım → 📖 Nasıl kullanılır? ile ekran rehberi tekrar açılır.
 const TOUR = [
-  { icon: '🐧', title: "PenguLive'a hoş geldin!", text: 'Twitch ve Kick sohbetini tek ekranda, yan yana takip et. Önce izlediğin kanalı seç, sonra sana ekrandaki tuşları tek tek göstereceğim.' },
+  { icon: '🐧', title: "PenguLive'a hoş geldin!", text: 'Twitch ve Kick sohbetini tek ekranda, yan yana takip et. Önce hesabına giriş yap ve izlediğin kanalı seç, sonra sana ekrandaki tuşları tek tek göstereceğim.' },
 ];
+// Giriş sayfası: Twitch / Kick'in kendi sayfası, chat'lerle aynı oturum. Giriş yapılınca hesap adı sayfadan okunur
+// (Twitch: "login" çerezi, Kick: kendi hesap bilgisi) ve ekran kendiliğinden kapanır; Bitti ile de kapatılabilir.
+const LOGIN_DETECT_JS = `(function(){
+  if (window.__penguLoginWatch) return; window.__penguLoginWatch = 1;
+  function post(v){ try { window.ReactNativeWebView.postMessage(JSON.stringify({ penguLogin: v })); } catch (e) {} }
+  function ck(n){ var m = document.cookie.match(new RegExp('(?:^|; )' + n + '=([^;]*)')); return m ? decodeURIComponent(m[1]) : ''; }
+  function check(){
+    if (location.hostname.indexOf('twitch.tv') >= 0) { var l = ck('login'); if (l && ck('auth-token')) post(l); return; }
+    var t = ck('session_token');
+    if (t) fetch('/api/v1/user', { credentials: 'include', headers: { Accept: 'application/json', Authorization: 'Bearer ' + t } })
+      .then(function(r){ return r.ok ? r.json() : null; }).then(function(u){ if (u && u.username) post(u.username); }).catch(function(){});
+  }
+  check(); setInterval(check, 2000);
+})(); true;`;
+function LoginView({ platform, onDone }) {
+  const sent = useRef(false);
+  const finish = (name) => { if (sent.current) return; sent.current = true; onDone(name || ''); };
+  return (
+    <View style={{ flex: 1 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, padding: 10, borderBottomWidth: 1, borderBottomColor: C.border, backgroundColor: C.panel }}>
+        <Image source={PLAT_IMG[platform]} style={{ width: 22, height: 22, borderRadius: 5 }} />
+        <Text style={{ color: C.text, fontWeight: '700', flex: 1 }} numberOfLines={2}>{PLATFORMS[platform].label} girişi · giriş yapınca ekran kendiliğinden kapanır</Text>
+        <Pressable onPress={() => finish('')} style={{ paddingHorizontal: 14, height: 36, borderRadius: 8, backgroundColor: '#9146ff', justifyContent: 'center' }}>
+          <Text style={{ color: '#fff', fontWeight: '800' }}>Bitti ✓</Text>
+        </Pressable>
+      </View>
+      <WebView
+        source={{ uri: LOGIN_URL[platform] }}
+        userAgent={USER_AGENT}
+        sharedCookiesEnabled
+        thirdPartyCookiesEnabled
+        domStorageEnabled
+        javaScriptEnabled
+        setSupportMultipleWindows={false}
+        injectedJavaScript={LOGIN_DETECT_JS}
+        onMessage={(e) => { try { const m = JSON.parse(e.nativeEvent.data); if (m && m.penguLogin) setTimeout(() => finish(String(m.penguLogin)), 600); } catch {} }}
+        onShouldStartLoadWithRequest={(req) => req.isTopFrame === false || isInternalUrl(req.url) || (Linking.openURL(req.url).catch(() => {}), false)}
+        style={{ flex: 1 }}
+      />
+    </View>
+  );
+}
+
 // 🔑 Hesaplarım: Twitch / Kick'e tam ekran giriş. Sohbet sayfaları aynı oturumu (çerezleri) kullandığı için bir kez
 // giriş yapınca bütün kanallarda giriş yapılmış olur. Şifre uygulamaya gelmez; giriş doğrudan Twitch / Kick sayfasında yapılır.
 const LOGIN_URL = { twitch: 'https://www.twitch.tv/login', kick: 'https://kick.com/login' };
 function AccountsSheet({ accounts, onClose, onLoggedIn, onLogout, items = [] }) {
   const [login, setLogin] = useState(null); // 'twitch' | 'kick'
-  const done = (k) => { setLogin(null); onLoggedIn(k); };
+  const done = (k, name) => { setLogin(null); onLoggedIn(k, name); };
   return (
     <Modal animationType="slide" onRequestClose={() => (login ? setLogin(null) : onClose())} supportedOrientations={['portrait', 'landscape']}>
       <SafeAreaProvider>
         <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }} edges={['top', 'bottom', 'left', 'right']}>
           {login ? (
-            <View style={{ flex: 1 }}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, padding: 10, borderBottomWidth: 1, borderBottomColor: C.border, backgroundColor: C.panel }}>
-                <Image source={PLAT_IMG[login]} style={{ width: 22, height: 22, borderRadius: 5 }} />
-                <Text style={{ color: C.text, fontWeight: '700', flex: 1 }} numberOfLines={2}>{PLATFORMS[login].label} girişi · giriş yapınca Bitti'ye bas</Text>
-                <Pressable onPress={() => done(login)} style={{ paddingHorizontal: 14, height: 36, borderRadius: 8, backgroundColor: '#9146ff', justifyContent: 'center' }}>
-                  <Text style={{ color: '#fff', fontWeight: '800' }}>Bitti ✓</Text>
-                </Pressable>
-              </View>
-              <WebView
-                source={{ uri: LOGIN_URL[login] }}
-                userAgent={USER_AGENT}
-                sharedCookiesEnabled
-                thirdPartyCookiesEnabled
-                domStorageEnabled
-                javaScriptEnabled
-                setSupportMultipleWindows={false}
-                onShouldStartLoadWithRequest={(req) => req.isTopFrame === false || isInternalUrl(req.url) || (Linking.openURL(req.url).catch(() => {}), false)}
-                onNavigationStateChange={(nav) => {
-                  // Twitch: giriş sayfasından ana sayfaya geçince giriş tamam
-                  if (login === 'twitch' && /^https:\/\/www\.twitch\.tv\/?(\?|$)/.test(nav.url || '')) setTimeout(() => done('twitch'), 800);
-                }}
-                style={{ flex: 1 }}
-              />
-            </View>
+            <LoginView platform={login} onDone={(name) => done(login, name)} />
           ) : (
             <ScrollView contentContainerStyle={{ padding: 16, gap: 12 }}>
               <View style={{ flexDirection: 'row', alignItems: 'center' }}>
@@ -1272,16 +1294,38 @@ function Coach({ steps, getRef, prepare, onClose }) {
 function Welcome({ onDone }) {
   const tourOnly = false, onClose = () => {};
   const [step, setStep] = useState(0);
+  const [login, setLogin] = useState(null); // giriş sayfası açık: 'twitch' | 'kick'
+  const [me, setMe] = useState({ twitch: '', kick: '' }); // giriş yapılan hesap adları
   const [tw, setTw] = useState('');
   const [kk, setKk] = useState('');
   const [err, setErr] = useState('');
-  const last = tourOnly ? TOUR.length - 1 : TOUR.length; // son sayfa: kanal sorma (öğretici Ayarlar'dan açıldıysa yok)
+  // Sayfalar: hoş geldin → giriş yap (Twitch / Kick, isteğe bağlı) → kanal sorma
+  const LOGIN_STEP = TOUR.length;
+  const last = TOUR.length + 1;
   const go = (n) => { setErr(''); setStep(Math.max(0, Math.min(last, n))); };
   const start = () => {
     const t = cleanChannel(tw), k = cleanChannel(kk);
     if (!t && !k) { setErr('Önce en az bir kanal adı gir 👆'); return; }
-    onDone(t, k);
+    onDone(t, k, me);
   };
+  // Giriş ekranı açıkken tam ekran Twitch / Kick sayfası
+  if (login)
+    return (
+      <View style={{ flex: 1, backgroundColor: C.bg }}>
+        <LoginView
+          platform={login}
+          onDone={(name) => {
+            const k = login;
+            setLogin(null);
+            if (!name) return;
+            setMe((m) => ({ ...m, [k]: name }));
+            // Kendi kanalını kanal kutusuna yaz (Kick adresinde _ yerine -)
+            if (k === 'twitch') setTw((v) => v || name.toLowerCase());
+            else setKk((v) => v || name.toLowerCase().replace(/_/g, '-'));
+          }}
+        />
+      </View>
+    );
   const box = { backgroundColor: C.panel, borderRadius: 16, borderWidth: 1, borderColor: C.border, padding: 22, gap: 12, width: '100%', maxWidth: 460 };
   const input = { height: 46, borderRadius: 10, borderWidth: 1, borderColor: C.border, backgroundColor: C.input, color: C.text, paddingHorizontal: 12, fontSize: 16, flex: 1 };
   const dots = (
@@ -1295,7 +1339,22 @@ function Welcome({ onDone }) {
   return (
     <ScrollView style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ flexGrow: 1, alignItems: 'center', justifyContent: 'center', padding: 18 }} keyboardShouldPersistTaps="handled">
       <View style={box}>
-        {page ? (
+        {step === LOGIN_STEP ? (
+          <>
+            <Text style={{ fontSize: 48, textAlign: 'center' }}>🔑</Text>
+            <Text style={{ color: C.text, fontSize: 22, fontWeight: '800', textAlign: 'center' }}>Hesabına giriş yap</Text>
+            <Text style={{ color: C.muted, fontSize: 15, textAlign: 'center' }}>Sohbete yazmak için bir kez giriş yap, her kanalda geçerli olur. Şifren uygulamaya gelmez, giriş Twitch / Kick'in kendi sayfasında yapılır.</Text>
+            {KEYS.map((k) => (
+              <Pressable key={k} onPress={() => !me[k] && setLogin(k)} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, height: 52, borderRadius: 12, paddingHorizontal: 14, backgroundColor: me[k] ? C.input : PLATFORMS[k].color }}>
+                <Image source={PLAT_IMG[k]} style={{ width: 28, height: 28, borderRadius: 6 }} />
+                <Text style={{ color: me[k] ? C.text : k === 'kick' ? '#111' : '#fff', fontWeight: '800', fontSize: 16, flex: 1 }}>
+                  {me[k] ? `✓ ${PLATFORMS[k].label}: ${me[k]}` : `${PLATFORMS[k].label} ile giriş yap`}
+                </Text>
+              </Pressable>
+            ))}
+            <Text style={{ color: C.muted, fontSize: 12, textAlign: 'center' }}>İstemiyorsan geçebilirsin, sonra 👤 Hesabım'dan da giriş yapılır. Twitch'te Google ile giriş çalışmaz.</Text>
+          </>
+        ) : page ? (
           <>
             <Text style={{ fontSize: 56, textAlign: 'center' }}>{page.icon}</Text>
             <Text style={{ color: C.text, fontSize: 22, fontWeight: '800', textAlign: 'center' }}>{page.title}</Text>
@@ -1328,11 +1387,11 @@ function Welcome({ onDone }) {
             onPress={() => (step < last ? go(step + 1) : tourOnly ? onClose() : start())}
             style={{ flex: 2, height: 46, borderRadius: 10, backgroundColor: '#9146ff', alignItems: 'center', justifyContent: 'center' }}
           >
-            <Text style={{ color: '#fff', fontWeight: '800', fontSize: 16 }}>{step < last ? 'İleri ›' : tourOnly ? 'Tamam' : 'Başla 🚀'}</Text>
+            <Text style={{ color: '#fff', fontWeight: '800', fontSize: 16 }}>{step === LOGIN_STEP && !me.twitch && !me.kick ? 'Şimdilik geç ›' : step < last ? 'İleri ›' : tourOnly ? 'Tamam' : 'Başla 🚀'}</Text>
           </Pressable>
         </View>
-        {step < last && (
-          <Pressable onPress={() => (tourOnly ? onClose() : go(last))} hitSlop={8}>
+        {step < LOGIN_STEP && (
+          <Pressable onPress={() => (tourOnly ? onClose() : go(LOGIN_STEP))} hitSlop={8}>
             <Text style={{ color: C.muted, textAlign: 'center', fontSize: 13 }}>{tourOnly ? 'Kapat' : 'Tanıtımı atla'}</Text>
           </Pressable>
         )}
