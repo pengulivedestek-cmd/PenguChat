@@ -182,6 +182,19 @@ ipcMain.handle('focus-guest', (_e, id) => {
   wc.focus();
 });
 
+// 🔑 Hesabım: Twitch / Kick giriş sayfası ayrı pencerede, chat'lerle aynı oturumda (bir kez giriş, her kanalda geçerli)
+const LOGIN_URLS = { twitch: 'https://www.twitch.tv/login', kick: 'https://kick.com/login' };
+ipcMain.handle('open-login', (_e, p) => {
+  const url = LOGIN_URLS[p];
+  if (!url || !mainWindow) return false;
+  const w = new BrowserWindow({ width: 520, height: 760, parent: mainWindow, autoHideMenuBar: true, backgroundColor: '#f0f0f0', title: (p === 'kick' ? 'Kick' : 'Twitch') + ' girişi', webPreferences: { partition: PARTITION } });
+  w.loadURL(url);
+  // Twitch: giriş tamamlanıp ana sayfaya geçince pencere kendiliğinden kapanır
+  w.webContents.on('did-navigate', (_ev, u) => { if (p === 'twitch' && /^https:\/\/www\.twitch\.tv\/?(\?|$)/.test(u)) setTimeout(() => !w.isDestroyed() && w.close(), 800); });
+  w.on('closed', () => { if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('login-closed', p); });
+  return true;
+});
+
 ipcMain.handle('logout-all', async () => {
   await session.fromPartition(PARTITION).clearStorageData();
 });

@@ -38,7 +38,7 @@
     <button id="swapBtn" class="btn act" title="Panellerin yerini değiştir">⇄ Yer değiştir</button>
     <button class="btn act" data-action="reload-all" title="Her iki chat'i yenile (F5)">⟳ Chat'leri yenile</button>
     <div class="spacer"></div>
-    <button id="settingsBtn" class="btn act" title="Renk, güncelleme, çıkış">🔧 Ayarlar</button>
+    <button id="settingsBtn" class="btn act" title="Twitch / Kick hesapları, renk, güncelleme, gizlilik">👤 Hesabım</button>
     <button class="btn act" id="collapseBtn" title="Üstteki çubukları gizle (chat'lere daha çok yer)">▲ Gizle</button>
   </nav>
   <!-- Üst kısım gizliyken: ince şerit, tıklayınca geri açılır -->
@@ -134,8 +134,11 @@
 
   <div id="settingsDlg" class="dlg-wrap hidden">
     <div class="dlg settings-dlg">
-      <div class="dlg-head"><strong>🔧 Ayarlar</strong><div class="spacer"></div><button class="btn mini" data-close>✕</button></div>
+      <div class="dlg-head"><strong>👤 Hesabım</strong><div class="spacer"></div><button class="btn mini" data-close>✕</button></div>
       <div class="settings-list" id="settingsList">
+        <!-- 🔑 Twitch / Kick'e bir kez giriş: bütün kanallarda giriş yapılmış olur (aynı oturum) -->
+        <button class="set-item" data-action="login-twitch"><b><img src="img/logo-twitch.png" alt="" style="width:16px;height:16px;border-radius:4px" /> Twitch</b><small id="accTwitch">Giriş yap</small></button>
+        <button class="set-item" data-action="login-kick"><b><img src="img/logo-kick.png" alt="" style="width:16px;height:16px;border-radius:4px" /> Kick</b><small id="accKick">Giriş yap</small></button>
         <button id="themeBtn" class="set-item"><b>🎨 Renk</b><small>Uygulamanın rengini değiştir</small></button>
         <button class="set-item" data-action="check-update"><b>⬆ Güncelleme <kbd id="versionLabel"></kbd></b><small>Yeni sürüm var mı bak</small></button>
         <button class="set-item" data-action="logout"><b>🚪 Hesaplardan çık</b><small>Twitch ve Kick hesaplarından çıkış yap</small></button>

@@ -161,7 +161,7 @@ function PenguChat() {
   const [themeOpen, setThemeOpen] = useState(false);
   const [privacyOpen, setPrivacyOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
-  // 📖 Ekran rehberi: gerçek ekranın üstünde tuşları tek tek gösterir (ilk açılışta ve Ayarlar → Nasıl kullanılır?)
+  // 📖 Ekran rehberi: gerçek ekranın üstünde tuşları tek tek gösterir (ilk açılışta ve Hesabım → Nasıl kullanılır?)
   const [coachOpen, setCoachOpen] = useState(false);
   const [accOpen, setAccOpen] = useState(false); // 🔑 Hesaplarım: Twitch / Kick'e uygulamadan bir kez giriş
   const coachRefs = useRef({});
@@ -837,9 +837,7 @@ function PenguChat() {
           />
         )}
         {/* 📡 Yayın: sadece Yetkiler'den "Yayın" yetkisi verilenler (ve sahip) görür */}
-        {(Platform.OS === 'android' || Platform.OS === 'ios') && (IOS_FREE || roles.stream || !!admin || ownerOn.twitch || ownerOn.kick) && <Act {...reg('live')} label="📡 Yayın" onPress={() => setLiveOpen(true)} />}
-        <Act {...reg('accounts')} label={accounts.twitch || accounts.kick ? '🔑 Hesaplarım ✓' : '🔑 Hesaplarım'} onPress={() => setAccOpen(true)} />
-        <Act {...reg('settings')} label="🔧 Ayarlar" dot={!!(newVersion || storeNew)} onPress={() => setSettingsOpen(true)} />
+        <Act {...reg('accounts')} label={accounts.twitch || accounts.kick ? '👤 Hesabım ✓' : '👤 Hesabım'} dot={!!(newVersion || storeNew)} onPress={() => setAccOpen(true)} />
         <Act {...reg('hide')} label="▲ Gizle" onPress={() => update({ topCollapsed: true })} />
       </ScrollView>
       {/* 🔔 Etkinlikler: üstte hep açık (son 2 etkinlik), dokununca büyür */}
@@ -867,10 +865,19 @@ function PenguChat() {
         </View>
       )}
       {liveOpen && <LiveScreen C={C} userAgent={USER_AGENT} unlocked={IOS_FREE || pro.open || pro.pro} chatChannels={{ twitch: accounts.twitch || s.twitch || '', kick: String(accounts.kick || s.kick || '').toLowerCase().replace(/_/g, '-') }} liveChat={liveChat} viewers={viewers} events={events} evNew={evToast} slToken={slToken} slState={slState} onSaveToken={saveSlToken} onClose={() => setLiveOpen(false)} />}
-      {settingsOpen && (
-        <SettingsSheet
-          onClose={() => setSettingsOpen(false)}
+      {/* 👤 Hesabım: Twitch / Kick girişi + eski Ayarlar (renk, rehber, gizlilik, şikayet, güncelleme) */}
+      {accOpen && (
+        <AccountsSheet
+          accounts={accounts}
+          onClose={() => setAccOpen(false)}
+          onLoggedIn={(k) => {
+            // Giriş yapılınca sohbetler yenilenir: yeni oturumla açılır, hesap adı algılanır
+            views.current[k]?.reload();
+            setTimeout(() => checkModRef.current(k), 3500);
+          }}
           items={[
+            // 📡 Telefondan yayın (yayıncılar için): üst sıradan buraya taşındı
+            (Platform.OS === 'android' || Platform.OS === 'ios') && (IOS_FREE || roles.stream || !!admin || ownerOn.twitch || ownerOn.kick) && { label: '📡 Yayın', sub: "Telefondan Twitch ve Kick'e yayın aç", onPress: () => setLiveOpen(true) },
             { label: '🎨 Renk', sub: 'Uygulamanın rengini değiştir', onPress: () => setThemeOpen(true) },
             { label: '📖 Nasıl kullanılır?', sub: 'Ekrandaki tuşları tek tek tanıtan rehber', onPress: () => setTimeout(() => setCoachOpen(true), 300) },
             { label: '🔒 Gizlilik', sub: 'Hangi verilerin neden toplandığı', onPress: () => setPrivacyOpen(true) },
@@ -1063,18 +1070,6 @@ function PenguChat() {
           ];
         })}
       </View>
-      {/* 🔑 Hesaplarım */}
-      {accOpen && (
-        <AccountsSheet
-          accounts={accounts}
-          onClose={() => setAccOpen(false)}
-          onLoggedIn={(k) => {
-            // Giriş yapılınca sohbetler yenilenir: yeni oturumla açılır, hesap adı algılanır
-            views.current[k]?.reload();
-            setTimeout(() => checkModRef.current(k), 3500);
-          }}
-        />
-      )}
       {/* 📖 Ekran rehberi */}
       {coachOpen && (
         <Coach
@@ -1094,14 +1089,14 @@ function PenguChat() {
 }
 
 // 👋 Karşılama + öğretici: birkaç sayfada uygulamayı tanıtır, sonunda Twitch / Kick kanal adını sorar.
-// Kanal girilince bir daha çıkmaz; Ayarlar → 📖 Nasıl kullanılır? ile sadece tanıtım kısmı tekrar açılır.
+// Kanal girilince bir daha çıkmaz; Hesabım → 📖 Nasıl kullanılır? ile ekran rehberi tekrar açılır.
 const TOUR = [
   { icon: '🐧', title: "PenguLive'a hoş geldin!", text: 'Twitch ve Kick sohbetini tek ekranda, yan yana takip et. Önce izlediğin kanalı seç, sonra sana ekrandaki tuşları tek tek göstereceğim.' },
 ];
 // 🔑 Hesaplarım: Twitch / Kick'e tam ekran giriş. Sohbet sayfaları aynı oturumu (çerezleri) kullandığı için bir kez
 // giriş yapınca bütün kanallarda giriş yapılmış olur. Şifre uygulamaya gelmez; giriş doğrudan Twitch / Kick sayfasında yapılır.
 const LOGIN_URL = { twitch: 'https://www.twitch.tv/login', kick: 'https://kick.com/login' };
-function AccountsSheet({ accounts, onClose, onLoggedIn }) {
+function AccountsSheet({ accounts, onClose, onLoggedIn, items = [] }) {
   const [login, setLogin] = useState(null); // 'twitch' | 'kick'
   const done = (k) => { setLogin(null); onLoggedIn(k); };
   return (
@@ -1136,7 +1131,7 @@ function AccountsSheet({ accounts, onClose, onLoggedIn }) {
           ) : (
             <ScrollView contentContainerStyle={{ padding: 16, gap: 12 }}>
               <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-                <Text style={{ color: C.text, fontSize: 20, fontWeight: '800', flex: 1 }}>🔑 Hesaplarım</Text>
+                <Text style={{ color: C.text, fontSize: 20, fontWeight: '800', flex: 1 }}>👤 Hesabım</Text>
                 <Pressable onPress={onClose} hitSlop={10}><Text style={{ color: C.text, fontSize: 20 }}>✕</Text></Pressable>
               </View>
               <Text style={{ color: C.muted, fontSize: 14 }}>Bir kez giriş yap, hangi kanalı açarsan aç sohbete yazabilirsin. Şifren uygulamaya gelmez, giriş doğrudan Twitch / Kick'in kendi sayfasında yapılır.</Text>
@@ -1151,6 +1146,16 @@ function AccountsSheet({ accounts, onClose, onLoggedIn }) {
                     <Text style={{ color: accounts[k] ? C.text : k === 'kick' ? '#111' : '#fff', fontWeight: '800' }}>{accounts[k] ? 'Hesabı değiştir' : 'Giriş yap'}</Text>
                   </Pressable>
                 </View>
+              ))}
+              {/* Eski Ayarlar: seçilince bu pencere kapanır, seçilen açılır */}
+              {items.map((it) => (
+                <Pressable key={it.label} onPress={() => { onClose(); setTimeout(it.onPress, 350); }} style={{ padding: 14, borderRadius: 12, borderWidth: 1, borderColor: C.border, backgroundColor: C.input }}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                    <Text style={{ color: C.text, fontWeight: '800', fontSize: 16 }}>{it.label}</Text>
+                    {!!it.dot && <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: '#dc2626' }} />}
+                  </View>
+                  {!!it.sub && <Text style={{ color: C.muted, fontSize: 13, marginTop: 2 }}>{it.sub}</Text>}
+                </Pressable>
               ))}
               <Text style={{ color: C.muted, fontSize: 12 }}>• Twitch'te Google ile giriş çalışmaz: kullanıcı adı ve şifre kullan.{'\n'}• "Bağlı" yazısı, bir sohbet açıkken hesabın algılanınca görünür.{'\n'}• Çıkış yapmak için "Hesabı değiştir"e bas ve sitede profil menüsünden Çıkış yap.</Text>
             </ScrollView>
@@ -1169,9 +1174,7 @@ const COACH = [
   { key: 'mod', title: '👤 Mod', text: 'Moderatörsen hızlı zaman aşımı, ban ve mesaj silme çubuğunu açar. Sohbette bir kişinin adına dokunman yeter.' },
   { key: 'report', title: '🐞 Sorun bildir', text: 'Bir sorun görürsen buradan bize yaz, en kısa sürede bakarız.' },
   { key: 'tabs', title: '⇆ Görünüm', text: 'Sohbetleri alt alta ya da sekmeli göster.' },
-  { key: 'live', title: '📡 Yayın', text: "Telefonundan Twitch ve Kick'e aynı anda yayın aç. Logo, sponsor ve alert de ekleyebilirsin." },
-  { key: 'accounts', title: '🔑 Hesaplarım', text: "Twitch ve Kick hesabına buradan bir kez giriş yap. Hangi kanalı açarsan aç sohbete yazabilirsin, tekrar giriş yapman gerekmez." },
-  { key: 'settings', title: '🔧 Ayarlar', text: 'Renk teması, gizlilik, güncelleme ve bu rehber burada.' },
+  { key: 'accounts', title: '👤 Hesabım', text: "Twitch ve Kick hesabına buradan bir kez giriş yap: hangi kanalı açarsan aç sohbete yazabilirsin. 📡 Yayın, renk, gizlilik, güncelleme ve bu rehber de burada." },
   { key: 'hide', title: '▲ Gizle', text: 'Üst kısmı gizleyip sohbete daha çok yer aç. İnce şeride dokununca geri gelir.' },
 ];
 // Rehber: ekran kararır, anlatılan tuş parlak kalır, yanında açıklama çıkar
