@@ -1,10 +1,31 @@
 import AVFoundation
 import ExpoModulesCore
+import WebKit
 
 // 📡 iPhone'dan yayın: Android'deki PenguLiveModule.kt ile aynı arayüz (JS tarafı ikisini aynı kullanır)
 public class PenguLiveModule: Module {
   public func definition() -> ModuleDefinition {
     Name("PenguLive")
+
+    // 🚪 Hesaptan çık: sohbet sayfalarının ortak oturumundan bir sitenin (twitch.tv / kick.com) çerezlerini ve
+    // sayfa verilerini siler. Diğer sitenin oturumu kalır.
+    AsyncFunction("logout") { (domain: String, promise: Promise) in
+      DispatchQueue.main.async {
+        let store = WKWebsiteDataStore.default()
+        let types = WKWebsiteDataStore.allWebsiteDataTypes()
+        store.fetchDataRecords(ofTypes: types) { records in
+          let mine = records.filter { $0.displayName == domain || $0.displayName.hasSuffix("." + domain) }
+          store.removeData(ofTypes: types, for: mine) {
+            store.httpCookieStore.getAllCookies { cookies in
+              let left = cookies.filter { $0.domain.hasSuffix(domain) }
+              if left.isEmpty { promise.resolve(true); return }
+              var n = left.count
+              for c in left { store.httpCookieStore.delete(c) { n -= 1; if n == 0 { promise.resolve(true) } } }
+            }
+          }
+        }
+      }
+    }
 
     // Kamera + mikrofon izni (Android'de PermissionsAndroid ile isteniyor)
     AsyncFunction("requestPermissions") { () async -> Bool in

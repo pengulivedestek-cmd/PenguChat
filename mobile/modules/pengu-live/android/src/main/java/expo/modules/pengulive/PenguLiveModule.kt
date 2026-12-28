@@ -10,6 +10,25 @@ class PenguLiveModule : Module() {
   override fun definition() = ModuleDefinition {
     Name("PenguLive")
 
+    // 🚪 Hesaptan çık: sohbet sayfalarının ortak oturumundan bir sitenin (twitch.tv / kick.com) çerezlerini ve
+    // sayfa verilerini siler. Diğer sitenin oturumu kalır.
+    AsyncFunction("logout") { domain: String ->
+      val cm = android.webkit.CookieManager.getInstance()
+      val hosts = listOf("https://$domain", "https://www.$domain", "https://id.$domain", "https://passport.$domain", "https://gql.$domain", "https://web.$domain")
+      for (u in hosts) {
+        val raw = cm.getCookie(u) ?: continue
+        for (part in raw.split(";")) {
+          val name = part.substringBefore("=").trim()
+          if (name.isEmpty()) continue
+          cm.setCookie(u, "$name=; Max-Age=0; Path=/")
+          cm.setCookie(u, "$name=; Max-Age=0; Path=/; Domain=.$domain")
+        }
+      }
+      cm.flush()
+      runCatching { hosts.forEach { android.webkit.WebStorage.getInstance().deleteOrigin(it) } }
+      true
+    }.runOnQueue(Queues.MAIN)
+
     // Galeriden seçilen resmi uygulamanın kendi klasörüne kopyalar (önbellek silinse de kalsın)
     AsyncFunction("importImage") { uri: String ->
       val ctx = appContext.reactContext ?: throw IllegalStateException("no context")

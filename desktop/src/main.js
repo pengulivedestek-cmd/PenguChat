@@ -195,6 +195,19 @@ ipcMain.handle('open-login', (_e, p) => {
   return true;
 });
 
+// 🚪 Tek siteden çık (twitch.tv ya da kick.com): o sitenin çerezleri ve sayfa verileri silinir, diğeri kalır
+ipcMain.handle('logout-one', async (_e, p) => {
+  const domain = p === 'kick' ? 'kick.com' : 'twitch.tv';
+  const ses = session.fromPartition(PARTITION);
+  const cookies = await ses.cookies.get({});
+  for (const c of cookies.filter((c) => (c.domain || '').replace(/^\./, '').endsWith(domain))) {
+    const host = (c.domain || '').replace(/^\./, '');
+    await ses.cookies.remove((c.secure ? 'https://' : 'http://') + host + (c.path || '/'), c.name).catch(() => {});
+  }
+  for (const o of ['https://' + domain, 'https://www.' + domain]) await ses.clearStorageData({ origin: o }).catch(() => {});
+  return true;
+});
+
 ipcMain.handle('logout-all', async () => {
   await session.fromPartition(PARTITION).clearStorageData();
 });

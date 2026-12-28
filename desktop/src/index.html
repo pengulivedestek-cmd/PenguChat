@@ -138,7 +138,11 @@
       <div class="settings-list" id="settingsList">
         <!-- 🔑 Twitch / Kick'e bir kez giriş: bütün kanallarda giriş yapılmış olur (aynı oturum) -->
         <button class="set-item" data-action="login-twitch"><b><img src="img/logo-twitch.png" alt="" style="width:16px;height:16px;border-radius:4px" /> Twitch</b><small id="accTwitch">Giriş yap</small></button>
+        <button class="set-item hidden" data-action="switch-twitch" id="accTwSwitch"><b>🔄 Twitch: hesap değiştir</b><small>Çıkış yapıp başka hesapla gir</small></button>
+        <button class="set-item hidden" data-action="logout-twitch" id="accTwOut"><b>🚪 Twitch: çıkış yap</b><small>Sadece Twitch hesabından çık</small></button>
         <button class="set-item" data-action="login-kick"><b><img src="img/logo-kick.png" alt="" style="width:16px;height:16px;border-radius:4px" /> Kick</b><small id="accKick">Giriş yap</small></button>
+        <button class="set-item hidden" data-action="switch-kick" id="accKkSwitch"><b>🔄 Kick: hesap değiştir</b><small>Çıkış yapıp başka hesapla gir</small></button>
+        <button class="set-item hidden" data-action="logout-kick" id="accKkOut"><b>🚪 Kick: çıkış yap</b><small>Sadece Kick hesabından çık</small></button>
         <button id="themeBtn" class="set-item"><b>🎨 Renk</b><small>Uygulamanın rengini değiştir</small></button>
         <button class="set-item" data-action="check-update"><b>⬆ Güncelleme <kbd id="versionLabel"></kbd></b><small>Yeni sürüm var mı bak</small></button>
         <button class="set-item" data-action="logout"><b>🚪 Hesaplardan çık</b><small>Twitch ve Kick hesaplarından çıkış yap</small></button>

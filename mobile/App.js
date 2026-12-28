@@ -875,6 +875,11 @@ function PenguChat() {
             views.current[k]?.reload();
             setTimeout(() => checkModRef.current(k), 3500);
           }}
+          onLogout={async (k) => {
+            try { await require('./modules/pengu-live/src').logout(k === 'kick' ? 'kick.com' : 'twitch.tv'); } catch {}
+            setAccounts((a) => ({ ...a, [k]: '' }));
+            views.current[k]?.reload();
+          }}
           items={[
             // 📡 Telefondan yayın (yayıncılar için): üst sıradan buraya taşındı
             (Platform.OS === 'android' || Platform.OS === 'ios') && (IOS_FREE || roles.stream || !!admin || ownerOn.twitch || ownerOn.kick) && { label: '📡 Yayın', sub: "Telefondan Twitch ve Kick'e yayın aç", onPress: () => setLiveOpen(true) },
@@ -1096,7 +1101,7 @@ const TOUR = [
 // 🔑 Hesaplarım: Twitch / Kick'e tam ekran giriş. Sohbet sayfaları aynı oturumu (çerezleri) kullandığı için bir kez
 // giriş yapınca bütün kanallarda giriş yapılmış olur. Şifre uygulamaya gelmez; giriş doğrudan Twitch / Kick sayfasında yapılır.
 const LOGIN_URL = { twitch: 'https://www.twitch.tv/login', kick: 'https://kick.com/login' };
-function AccountsSheet({ accounts, onClose, onLoggedIn, items = [] }) {
+function AccountsSheet({ accounts, onClose, onLoggedIn, onLogout, items = [] }) {
   const [login, setLogin] = useState(null); // 'twitch' | 'kick'
   const done = (k) => { setLogin(null); onLoggedIn(k); };
   return (
@@ -1142,9 +1147,28 @@ function AccountsSheet({ accounts, onClose, onLoggedIn, items = [] }) {
                     <Text style={{ color: C.text, fontWeight: '800', fontSize: 16 }}>{PLATFORMS[k].label}</Text>
                     <Text style={{ color: accounts[k] ? '#16a34a' : C.muted, fontSize: 13 }}>{accounts[k] ? `✓ Bağlı: ${accounts[k]}` : 'Bağlı değil'}</Text>
                   </View>
-                  <Pressable onPress={() => setLogin(k)} style={{ paddingHorizontal: 14, height: 38, borderRadius: 9, backgroundColor: accounts[k] ? C.input : PLATFORMS[k].color, justifyContent: 'center' }}>
-                    <Text style={{ color: accounts[k] ? C.text : k === 'kick' ? '#111' : '#fff', fontWeight: '800' }}>{accounts[k] ? 'Hesabı değiştir' : 'Giriş yap'}</Text>
-                  </Pressable>
+                  {accounts[k] ? (
+                    <View style={{ gap: 6 }}>
+                      <Pressable onPress={async () => { await onLogout(k); setLogin(k); }} style={{ paddingHorizontal: 12, height: 34, borderRadius: 8, backgroundColor: C.input, justifyContent: 'center' }}>
+                        <Text style={{ color: C.text, fontWeight: '700', fontSize: 13 }}>🔄 Hesap değiştir</Text>
+                      </Pressable>
+                      <Pressable
+                        onPress={() =>
+                          Alert.alert('Çıkış yap', `${PLATFORMS[k].label} hesabından (${accounts[k]}) çıkılsın mı?`, [
+                            { text: 'Vazgeç', style: 'cancel' },
+                            { text: 'Çıkış yap', style: 'destructive', onPress: () => onLogout(k) },
+                          ])
+                        }
+                        style={{ paddingHorizontal: 12, height: 34, borderRadius: 8, borderWidth: 1, borderColor: '#dc2626', justifyContent: 'center' }}
+                      >
+                        <Text style={{ color: '#dc2626', fontWeight: '700', fontSize: 13 }}>🚪 Çıkış yap</Text>
+                      </Pressable>
+                    </View>
+                  ) : (
+                    <Pressable onPress={() => setLogin(k)} style={{ paddingHorizontal: 14, height: 38, borderRadius: 9, backgroundColor: PLATFORMS[k].color, justifyContent: 'center' }}>
+                      <Text style={{ color: k === 'kick' ? '#111' : '#fff', fontWeight: '800' }}>Giriş yap</Text>
+                    </Pressable>
+                  )}
                 </View>
               ))}
               {/* Eski Ayarlar: seçilince bu pencere kapanır, seçilen açılır */}
@@ -1157,7 +1181,7 @@ function AccountsSheet({ accounts, onClose, onLoggedIn, items = [] }) {
                   {!!it.sub && <Text style={{ color: C.muted, fontSize: 13, marginTop: 2 }}>{it.sub}</Text>}
                 </Pressable>
               ))}
-              <Text style={{ color: C.muted, fontSize: 12 }}>• Twitch'te Google ile giriş çalışmaz: kullanıcı adı ve şifre kullan.{'\n'}• "Bağlı" yazısı, bir sohbet açıkken hesabın algılanınca görünür.{'\n'}• Çıkış yapmak için "Hesabı değiştir"e bas ve sitede profil menüsünden Çıkış yap.</Text>
+              <Text style={{ color: C.muted, fontSize: 12 }}>• Twitch'te Google ile giriş çalışmaz: kullanıcı adı ve şifre kullan.{'\n'}• "Bağlı" yazısı, bir sohbet açıkken hesabın algılanınca görünür.</Text>
             </ScrollView>
           )}
         </SafeAreaView>

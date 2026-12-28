@@ -334,6 +334,13 @@
     if (action === 'privacy') openPrivacy();
     if (action === 'login-twitch') window.dualChat.openLogin('twitch');
     if (action === 'login-kick') window.dualChat.openLogin('kick');
+    for (const p of ['twitch', 'kick']) {
+      const name = p === 'kick' ? 'Kick' : 'Twitch';
+      if (action === 'logout-' + p && confirm(name + ' hesabından (' + (accounts[p] || '') + ') çıkılsın mı?')) {
+        await window.dualChat.logoutOne(p); accounts[p] = ''; openChat(p);
+      }
+      if (action === 'switch-' + p) { await window.dualChat.logoutOne(p); accounts[p] = ''; window.dualChat.openLogin(p); }
+    }
     if (action === 'logout' && confirm('Twitch ve Kick hesaplarından çıkış yapılsın mı?')) {
       await window.dualChat.logoutAll();
       openChat('twitch'); openChat('kick');
@@ -476,8 +483,10 @@
   const settingsDlg = $('#settingsDlg');
   // 👤 Hesabım: bağlı hesaplar görünür; giriş penceresi kapanınca o chat yenilenir ve hesap algılanır
   const accLabel = () => {
-    $('#accTwitch').textContent = accounts.twitch ? '✓ Bağlı: ' + accounts.twitch + ' · hesabı değiştir' : 'Giriş yap (bir kez yeter, her kanalda geçerli)';
-    $('#accKick').textContent = accounts.kick ? '✓ Bağlı: ' + accounts.kick + ' · hesabı değiştir' : 'Giriş yap (bir kez yeter, her kanalda geçerli)';
+    $('#accTwitch').textContent = accounts.twitch ? '✓ Bağlı: ' + accounts.twitch : 'Giriş yap (bir kez yeter, her kanalda geçerli)';
+    $('#accKick').textContent = accounts.kick ? '✓ Bağlı: ' + accounts.kick : 'Giriş yap (bir kez yeter, her kanalda geçerli)';
+    $('#accTwSwitch').classList.toggle('hidden', !accounts.twitch); $('#accTwOut').classList.toggle('hidden', !accounts.twitch);
+    $('#accKkSwitch').classList.toggle('hidden', !accounts.kick); $('#accKkOut').classList.toggle('hidden', !accounts.kick);
   };
   window.dualChat.onLoginClosed((p) => { openChat(p); });
   $('#settingsBtn').addEventListener('click', () => { accLabel(); settingsDlg.classList.remove('hidden'); });

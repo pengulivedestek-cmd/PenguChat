@@ -6,6 +6,7 @@ contextBridge.exposeInMainWorld('dualChat', {
   openExternal: (url) => ipcRenderer.invoke('open-external', url),
   logoutAll: () => ipcRenderer.invoke('logout-all'),
   openLogin: (p) => ipcRenderer.invoke('open-login', p),
+  logoutOne: (p) => ipcRenderer.invoke('logout-one', p),
   onLoginClosed: (cb) => ipcRenderer.on('login-closed', (_e, p) => cb(p)),
   checkUpdates: () => ipcRenderer.invoke('update-check'),
   getUpdateStatus: () => ipcRenderer.invoke('update-status'),
