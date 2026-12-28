@@ -161,7 +161,12 @@ function PenguChat() {
   const [themeOpen, setThemeOpen] = useState(false);
   const [privacyOpen, setPrivacyOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const [tourOpen, setTourOpen] = useState(false); // 📖 Ayarlar'dan açılan öğretici (kanal sormadan)
+  // 📖 Ekran rehberi: gerçek ekranın üstünde tuşları tek tek gösterir (ilk açılışta ve Ayarlar → Nasıl kullanılır?)
+  const [coachOpen, setCoachOpen] = useState(false);
+  const coachRefs = useRef({});
+  const actX = useRef({});
+  const actScroll = useRef(null);
+  const reg = (key) => ({ cref: (r) => { coachRefs.current[key] = r; }, onLay: (e) => { actX.current[key] = e.nativeEvent.layout.x; } });
   // 🔔 Etkinlikler (abone, hediye abone, bit, Kicks, bağış, takip, baskın)
   const evStore = useRef(EV.makeStore(150)).current;
   const [events, setEvents] = useState([]);
@@ -759,15 +764,14 @@ function PenguChat() {
 
   if (!ready || !uaReady) return <View style={styles.root}>{uaProbe}</View>;
   // 👋 İlk açılış: kanal girilmemişse boş sohbet ekranı yerine öğretici + kanal sorma ekranı
-  if ((!s.twitch && !s.kick && !s.welcomed) || tourOpen)
+  if (!s.twitch && !s.kick && !s.welcomed)
     return (
       <Welcome
-        tourOnly={tourOpen}
-        onClose={() => setTourOpen(false)}
         onDone={(tw, kk) => {
           const parts = [tw && 'twitch.tv/' + tw, kk && 'kick.com/' + kk].filter(Boolean);
           update({ welcomed: true });
           if (parts.length) applyText(parts.join(' '));
+          setTimeout(() => setCoachOpen(true), 900); // sohbet ekranı açılınca tuşları tanıt
         }}
       />
     );
@@ -780,7 +784,7 @@ function PenguChat() {
     <View style={styles.root}>
       {/* ---- Üst çubuk ---- */}
       <View style={[styles.bar, collapsed && { display: 'none' }]}>
-        <View style={styles.linkBox}>
+        <View style={styles.linkBox} ref={(r) => (coachRefs.current.link = r)} collapsable={false}>
           <Image source={PLAT_IMG.twitch} style={styles.linkLogo} />
           <Image source={PLAT_IMG.kick} style={styles.linkLogo} />
           <TextInput
@@ -801,15 +805,17 @@ function PenguChat() {
         </View>
       </View>
       {/* ---- Yazılı düğme sırası: bütün işlevler görünür (gizli menü yok) ---- */}
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={[styles.actScroll, collapsed && { display: 'none' }]} contentContainerStyle={styles.actBar}>
+      <ScrollView ref={actScroll} horizontal showsHorizontalScrollIndicator={false} style={[styles.actScroll, collapsed && { display: 'none' }]} contentContainerStyle={styles.actBar}>
         {anyModAccess && (
           <Act
+            {...reg('mod')}
             label="👤 Mod"
             on={mod.open}
             onPress={() => setMod((m) => ({ ...m, open: !m.open }))}
           />
         )}
         <Act
+          {...reg('report')}
           label="🐞 Sorun bildir"
           dot={mineNews}
           onPress={() => {
@@ -818,7 +824,7 @@ function PenguChat() {
           }}
           onLongPress={() => setReportMode('inbox')}
         />
-        <Act label={tabs ? '▤ Alt alta' : '⇆ Sekmeli'} onPress={() => update({ layout: tabs ? 'split' : 'tabs' })} />
+        <Act {...reg('tabs')} label={tabs ? '▤ Alt alta' : '⇆ Sekmeli'} onPress={() => update({ layout: tabs ? 'split' : 'tabs' })} />
         {canInbox && (
           <Act
             label="⚙️ Yönetim"
@@ -830,12 +836,12 @@ function PenguChat() {
           />
         )}
         {/* 📡 Yayın: sadece Yetkiler'den "Yayın" yetkisi verilenler (ve sahip) görür */}
-        {(Platform.OS === 'android' || Platform.OS === 'ios') && (IOS_FREE || roles.stream || !!admin || ownerOn.twitch || ownerOn.kick) && <Act label="📡 Yayın" onPress={() => setLiveOpen(true)} />}
-        <Act label="🔧 Ayarlar" dot={!!(newVersion || storeNew)} onPress={() => setSettingsOpen(true)} />
-        <Act label="▲ Gizle" onPress={() => update({ topCollapsed: true })} />
+        {(Platform.OS === 'android' || Platform.OS === 'ios') && (IOS_FREE || roles.stream || !!admin || ownerOn.twitch || ownerOn.kick) && <Act {...reg('live')} label="📡 Yayın" onPress={() => setLiveOpen(true)} />}
+        <Act {...reg('settings')} label="🔧 Ayarlar" dot={!!(newVersion || storeNew)} onPress={() => setSettingsOpen(true)} />
+        <Act {...reg('hide')} label="▲ Gizle" onPress={() => update({ topCollapsed: true })} />
       </ScrollView>
       {/* 🔔 Etkinlikler: üstte hep açık (son 2 etkinlik), dokununca büyür */}
-      <Pressable style={[styles.evStrip, !!evToast && styles.evStripNew]} onPress={() => { setEvToast(null); setEvOpen(true); }} accessibilityLabel="Etkinlikler">
+      <Pressable ref={(r) => (coachRefs.current.events = r)} collapsable={false} style={[styles.evStrip, !!evToast && styles.evStripNew]} onPress={() => { setEvToast(null); setEvOpen(true); }} accessibilityLabel="Etkinlikler">
         {events.length ? (
           events.slice(0, 2).map((e, i) => <EvLine key={(e.id || '') + i} e={e} compact />)
         ) : (
@@ -864,7 +870,7 @@ function PenguChat() {
           onClose={() => setSettingsOpen(false)}
           items={[
             { label: '🎨 Renk', sub: 'Uygulamanın rengini değiştir', onPress: () => setThemeOpen(true) },
-            { label: '📖 Nasıl kullanılır?', sub: 'Uygulamayı tanıtan kısa rehber', onPress: () => setTourOpen(true) },
+            { label: '📖 Nasıl kullanılır?', sub: 'Ekrandaki tuşları tek tek tanıtan rehber', onPress: () => setTimeout(() => setCoachOpen(true), 300) },
             { label: '🔒 Gizlilik', sub: 'Hangi verilerin neden toplandığı', onPress: () => setPrivacyOpen(true) },
             { label: '🚩 Şikayet et / engelle', sub: 'Kötü mesaj yazan kişiyi bildir ya da engelle', onPress: () => Alert.alert('🚩 Şikayet et / engelle', "Chat'te mesaj yazan kişinin adına dokun. Açılan Twitch / Kick kartında:\n\n• Şikayet Et (Report): kişiyi platforma bildirir\n• Engelle (Block): o kişinin mesajlarını artık görmezsin\n\nModeratörsen mod araçlarıyla mesajı silebilir, kişiyi susturabilir ya da banlayabilirsin.\n\nUygulamayla ilgili bir sorunu 🐞 Sorun bildir ile bize iletebilirsin.") },
             !IOS_FREE && { label: proLabel, sub: pro.pro || pro.open ? 'Bütün özellikler açık' : 'Twitch + Kick aynı anda yayın, logo, dual cam… Pro\'da', onPress: () => Alert.alert('⭐ PenguLive Pro', pro.pro ? proLabel.replace('⭐ Pro: ', 'Pro hesabın: ') : pro.open ? 'Test döneminde bütün özellikler herkese ücretsiz açık.' : PRO_TEXT) },
@@ -1021,9 +1027,9 @@ function PenguChat() {
             ) : null,
             <View key={k} style={[styles.pane, !visible && styles.hidden]}>
               {!tabs && (
-                <PaneHeader k={k} channel={s[k]} viewers={viewers[k]} cat={cats[k]} compose={compose[k]} onAction={paneAction} />
+                <PaneHeader k={k} channel={s[k]} viewers={viewers[k]} cat={cats[k]} compose={compose[k]} onAction={paneAction} bref={i === 0 ? (r) => (coachRefs.current.pane = r) : undefined} />
               )}
-              {tabs && <PaneToolbar k={k} cat={s[k] && viewers[k] != null ? cats[k] : ''} compose={compose[k]} onAction={paneAction} />}
+              {tabs && <PaneToolbar k={k} cat={s[k] && viewers[k] != null ? cats[k] : ''} compose={compose[k]} onAction={paneAction} bref={visible ? (r) => (coachRefs.current.pane = r) : undefined} />}
               <View style={styles.paneBody}>
                 {urls[k] ? (
                   <ChatView
@@ -1055,6 +1061,18 @@ function PenguChat() {
           ];
         })}
       </View>
+      {/* 📖 Ekran rehberi */}
+      {coachOpen && (
+        <Coach
+          steps={COACH.filter((c) => coachRefs.current[c.key])}
+          getRef={(key) => coachRefs.current[key]}
+          prepare={async (key) => {
+            if (collapsed) update({ topCollapsed: false });
+            if (actX.current[key] != null) actScroll.current?.scrollTo({ x: Math.max(0, actX.current[key] - 24), animated: false });
+          }}
+          onClose={() => { setCoachOpen(false); actScroll.current?.scrollTo({ x: 0, animated: true }); }}
+        />
+      )}
       {/* 🏷️ Yayın başlığı / kategori (en üstte, chat'lerin üstünde) */}
       {!!infoFor && <InfoSheet C={C} ins={{ top: 0, bottom: 0, left: 0, right: 0 }} platform={infoFor} setPlatform={setInfoFor} userAgent={USER_AGENT} onClose={() => setInfoFor(null)} channels={{ twitch: s.twitch || '', kick: String(s.kick || '').replace(/_/g, '-') }} />}
     </View>
@@ -1064,14 +1082,90 @@ function PenguChat() {
 // 👋 Karşılama + öğretici: birkaç sayfada uygulamayı tanıtır, sonunda Twitch / Kick kanal adını sorar.
 // Kanal girilince bir daha çıkmaz; Ayarlar → 📖 Nasıl kullanılır? ile sadece tanıtım kısmı tekrar açılır.
 const TOUR = [
-  { icon: '🐧', title: "PenguLive'a hoş geldin!", text: 'Twitch ve Kick sohbetini tek ekranda, yan yana takip et.' },
-  { icon: '🔗', title: 'Kanalını aç', text: 'En üstteki kutuya Twitch ya da Kick linkini veya kanal adını yapıştır. İki platformu da aynı anda açabilirsin.' },
-  { icon: '💬', title: 'Sohbete yaz', text: "Sohbetin içindeki Giriş yap ile Twitch / Kick hesabına bir kez gir. ✏️ tuşu mesaj kutusunu açıp kapatır." },
-  { icon: '🔔', title: 'Etkinlikleri kaçırma', text: 'Abone, bit, Kicks, bağış ve kanal puanı ödülleri üstteki etkinlik şeridinde görünür.' },
-  { icon: '🛡️', title: 'Moderatörler için', text: "Mod isen bir kullanıcının adına dokun: zaman aşımı, ban ve mesaj silme tek dokunuşla." },
-  { icon: '📡', title: 'Telefondan yayın', text: "📡 Yayın ile kameranı Twitch ve Kick'e aynı anda yayınla; logo, sponsor ve alert ekle." },
+  { icon: '🐧', title: "PenguLive'a hoş geldin!", text: 'Twitch ve Kick sohbetini tek ekranda, yan yana takip et. Önce izlediğin kanalı seç, sonra sana ekrandaki tuşları tek tek göstereceğim.' },
 ];
-function Welcome({ tourOnly, onDone, onClose }) {
+// 📖 Ekran rehberinin adımları (ekranda olmayan tuş atlanır, ör. Mod sadece mod yetkisi olana görünür)
+const COACH = [
+  { key: 'link', title: '🔗 Kanal kutusu', text: 'Twitch ya da Kick linkini veya kanal adını buraya yaz. 📋 tuşu kopyaladığın linki tek dokunuşla yapıştırır.' },
+  { key: 'events', title: '🔔 Etkinlikler', text: 'Abone, bit, Kicks, bağış ve kanal puanı ödülleri burada görünür. Dokununca hepsini görürsün.' },
+  { key: 'pane', title: '💬 Sohbet tuşları', text: '🏷️ yayın başlığı ve kategori · ✏️ mesaj yazma kutusu · ⟳ sohbeti yenile · A− / A+ yazı boyutu. Sohbete yazmak için sohbetin içindeki Giriş yap ile hesabına bir kez gir.' },
+  { key: 'mod', title: '👤 Mod', text: 'Moderatörsen hızlı zaman aşımı, ban ve mesaj silme çubuğunu açar. Sohbette bir kişinin adına dokunman yeter.' },
+  { key: 'report', title: '🐞 Sorun bildir', text: 'Bir sorun görürsen buradan bize yaz, en kısa sürede bakarız.' },
+  { key: 'tabs', title: '⇆ Görünüm', text: 'Sohbetleri alt alta ya da sekmeli göster.' },
+  { key: 'live', title: '📡 Yayın', text: "Telefonundan Twitch ve Kick'e aynı anda yayın aç. Logo, sponsor ve alert de ekleyebilirsin." },
+  { key: 'settings', title: '🔧 Ayarlar', text: 'Renk teması, gizlilik, güncelleme ve bu rehber burada.' },
+  { key: 'hide', title: '▲ Gizle', text: 'Üst kısmı gizleyip sohbete daha çok yer aç. İnce şeride dokununca geri gelir.' },
+];
+// Rehber: ekran kararır, anlatılan tuş parlak kalır, yanında açıklama çıkar
+function Coach({ steps, getRef, prepare, onClose }) {
+  const [i, setI] = useState(0);
+  const [rect, setRect] = useState(null);
+  const [origin, setOrigin] = useState({ x: 0, y: 0 });
+  const rootRef = useRef(null);
+  const { width: W, height: H } = useWindowDimensions();
+  const st = steps[i];
+  useEffect(() => {
+    if (!st) { onClose(); return; }
+    let dead = false;
+    setRect(null);
+    (async () => {
+      try { await prepare(st.key); } catch {}
+      await new Promise((r) => setTimeout(r, 300));
+      const r = getRef(st.key);
+      if (!r || !r.measureInWindow) { if (!dead) setRect({ x: W / 2, y: H / 3, w: 0, h: 0 }); return; }
+      r.measureInWindow((x, y, w, h) => { if (!dead) setRect({ x, y, w, h }); });
+    })();
+    return () => { dead = true; };
+  }, [i]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (!st) return null;
+  const P = 6;
+  const hx = rect ? Math.max(0, rect.x - origin.x - P) : 0;
+  const hy = rect ? Math.max(0, rect.y - origin.y - P) : 0;
+  const hw = rect ? Math.min(W - hx, rect.w + P * 2) : 0;
+  const hh = rect ? rect.h + P * 2 : 0;
+  const below = hy + hh + 230 < H;
+  const dim = 'rgba(0,0,0,.72)';
+  const last = i === steps.length - 1;
+  return (
+    <Modal transparent animationType="fade" statusBarTranslucent onRequestClose={onClose} supportedOrientations={['portrait', 'landscape']}>
+      <View ref={rootRef} style={{ flex: 1 }} onLayout={() => rootRef.current?.measureInWindow((x, y) => setOrigin({ x, y }))}>
+        {rect ? (
+          <>
+            <View style={{ position: 'absolute', left: 0, right: 0, top: 0, height: hy, backgroundColor: dim }} />
+            <View style={{ position: 'absolute', left: 0, right: 0, top: hy + hh, bottom: 0, backgroundColor: dim }} />
+            <View style={{ position: 'absolute', left: 0, width: hx, top: hy, height: hh, backgroundColor: dim }} />
+            <View style={{ position: 'absolute', left: hx + hw, right: 0, top: hy, height: hh, backgroundColor: dim }} />
+            <View pointerEvents="none" style={{ position: 'absolute', left: hx, top: hy, width: hw, height: hh, borderRadius: 10, borderWidth: 3, borderColor: '#fbbf24' }} />
+            <View style={[{ position: 'absolute', left: 14, right: 14, backgroundColor: C.panel, borderRadius: 14, padding: 16, gap: 8, borderWidth: 1, borderColor: C.border }, below ? { top: hy + hh + 12 } : { bottom: H - hy + 12 }]}>
+              <Text style={{ color: C.text, fontSize: 18, fontWeight: '800' }}>{st.title}</Text>
+              <Text style={{ color: C.text, fontSize: 15, lineHeight: 21 }}>{st.text}</Text>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 4 }}>
+                <Text style={{ color: C.muted, fontSize: 13, flex: 1 }}>{i + 1} / {steps.length}</Text>
+                {!last && (
+                  <Pressable onPress={onClose} hitSlop={8} style={{ paddingHorizontal: 10, height: 38, justifyContent: 'center' }}>
+                    <Text style={{ color: C.muted, fontWeight: '700' }}>Atla</Text>
+                  </Pressable>
+                )}
+                {i > 0 && (
+                  <Pressable onPress={() => setI(i - 1)} style={{ paddingHorizontal: 14, height: 38, borderRadius: 9, borderWidth: 1, borderColor: C.border, justifyContent: 'center' }}>
+                    <Text style={{ color: C.text, fontWeight: '700' }}>‹ Geri</Text>
+                  </Pressable>
+                )}
+                <Pressable onPress={() => (last ? onClose() : setI(i + 1))} style={{ paddingHorizontal: 18, height: 38, borderRadius: 9, backgroundColor: '#9146ff', justifyContent: 'center' }}>
+                  <Text style={{ color: '#fff', fontWeight: '800' }}>{last ? 'Bitir ✓' : 'İleri ›'}</Text>
+                </Pressable>
+              </View>
+            </View>
+          </>
+        ) : (
+          <View style={{ flex: 1, backgroundColor: dim }} />
+        )}
+      </View>
+    </Modal>
+  );
+}
+function Welcome({ onDone }) {
+  const tourOnly = false, onClose = () => {};
   const [step, setStep] = useState(0);
   const [tw, setTw] = useState('');
   const [kk, setKk] = useState('');
@@ -1341,9 +1435,12 @@ function ThemePicker({ current, onPick, onClose }) {
   );
 }
 
-function Act({ label, on, dot, count, onPress, onLongPress }) {
+function Act({ label, on, dot, count, onPress, onLongPress, cref, onLay }) {
   return (
     <Pressable
+      ref={cref}
+      collapsable={false}
+      onLayout={onLay}
       style={[styles.act, on && styles.iconBtnActive]}
       onPress={onPress}
       onLongPress={onLongPress}
@@ -1367,7 +1464,7 @@ function viewerText(n) {
   return ` · 👁 ${n.toLocaleString('tr-TR')}`;
 }
 
-function PaneHeader({ k, channel, viewers, cat, compose, onAction }) {
+function PaneHeader({ k, channel, viewers, cat, compose, onAction, bref }) {
   return (
     <View style={[styles.paneHead, { borderBottomColor: PLATFORMS[k].color }]}>
       <Image source={PLAT_IMG[k]} style={styles.platLogo} />
@@ -1382,28 +1479,28 @@ function PaneHeader({ k, channel, viewers, cat, compose, onAction }) {
         )}
         {!!(channel && cat && viewers != null) && <Text style={styles.paneCat} numberOfLines={1}>🎮 {cat}</Text>}
       </View>
-      <PaneButtons k={k} compose={compose} onAction={onAction} />
+      <PaneButtons k={k} compose={compose} onAction={onAction} bref={bref} />
     </View>
   );
 }
 
-function PaneToolbar({ k, cat, compose, onAction }) {
+function PaneToolbar({ k, cat, compose, onAction, bref }) {
   return (
     <View style={[styles.paneHead, { borderBottomColor: PLATFORMS[k].color, justifyContent: 'flex-end' }]}>
       <Text style={[styles.paneCat, { flex: 1 }]} numberOfLines={1}>{cat ? `🎮 ${cat}` : ''}</Text>
-      <PaneButtons k={k} compose={compose} onAction={onAction} />
+      <PaneButtons k={k} compose={compose} onAction={onAction} bref={bref} />
     </View>
   );
 }
 
-function PaneButtons({ k, compose, onAction }) {
+function PaneButtons({ k, compose, onAction, bref }) {
   const btn = (act, label, on) => (
     <Pressable key={act} style={[styles.mini, on && styles.miniOn]} onPress={() => onAction(k, act)} hitSlop={4}>
       <Text style={styles.miniText}>{label}</Text>
     </Pressable>
   );
   return (
-    <View style={styles.row}>
+    <View style={styles.row} ref={bref} collapsable={false}>
       {btn('info', '🏷️')}
       {btn('compose', '✏️', compose)}
       {btn('chat', '⟳')}
