@@ -337,9 +337,9 @@
     for (const p of ['twitch', 'kick']) {
       const name = p === 'kick' ? 'Kick' : 'Twitch';
       if (action === 'logout-' + p && confirm(name + ' hesabından (' + (accounts[p] || '') + ') çıkılsın mı?')) {
-        await window.dualChat.logoutOne(p); accounts[p] = ''; openChat(p);
+        await window.dualChat.logoutOne(p); accounts[p] = ''; saveAccounts(); openChat(p);
       }
-      if (action === 'switch-' + p) { await window.dualChat.logoutOne(p); accounts[p] = ''; window.dualChat.openLogin(p); }
+      if (action === 'switch-' + p) { await window.dualChat.logoutOne(p); accounts[p] = ''; saveAccounts(); window.dualChat.openLogin(p); }
     }
     if (action === 'logout' && confirm('Twitch ve Kick hesaplarından çıkış yapılsın mı?')) {
       await window.dualChat.logoutAll();
@@ -530,7 +530,9 @@
   const roleArgs = () => ({ p_twitch: accounts.twitch, p_kick: accounts.kick });
   const ownerOn = { twitch: false, kick: false };
   // Giriş yapılmış Twitch / Kick hesap adları (sorun bildirirken kullanıcı adı buradan gelir)
-  const accounts = { twitch: '', kick: '' };
+  // Hesap adları saklanır: uygulama yeniden açılınca "Bağlı değil" görünmesin
+  const accounts = (() => { try { const j = JSON.parse(localStorage.getItem('penguchat:accounts') || '{}'); return { twitch: j.twitch || '', kick: j.kick || '' }; } catch { return { twitch: '', kick: '' }; } })();
+  const saveAccounts = () => { try { localStorage.setItem('penguchat:accounts', JSON.stringify(accounts)); } catch {} };
   function refreshInboxBtn() {
     $('#inboxBtn').classList.toggle('hidden', !(getAdmin() || ownerOn.twitch || ownerOn.kick || anyRole()));
   }
@@ -1165,7 +1167,8 @@
     applyModUi();
     const me = await wv.executeJavaScript('window.__penguMe || ""').catch(() => '');
     ownerOn[p] = OWNER_ACCOUNTS[p].includes(String(me).toLowerCase());
-    accounts[p] = String(me || '').slice(0, 40);
+    // Ad boş gelirse (sayfa hazır değil) kayıtlı hesabı silme; çıkış sadece "Çıkış yap" ile
+    if (me) { accounts[p] = String(me).slice(0, 40); saveAccounts(); }
     refreshInboxBtn();
     refreshRoles();
     if (!reportDlg.classList.contains('hidden')) fillAccounts();

@@ -155,11 +155,15 @@
     const headers = { Accept: 'application/json' };
     if (token) headers.Authorization = 'Bearer ' + token;
     // Giriş yapan hesabın kullanıcı adı (📥 tuşu sahibin hesabında kendiliğinden çıksın diye)
+    // Beklenir (en çok 5 sn): yoksa ilk kontrolde ad boş gidip hesap "Bağlı değil" görünüyordu
     if (token)
-      fetch('/api/v1/user', { credentials: 'include', headers })
-        .then((r) => (r.ok ? r.json() : null))
-        .then((u) => { if (u && u.username) window.__penguMe = String(u.username); })
-        .catch(() => {});
+      await Promise.race([
+        fetch('/api/v1/user', { credentials: 'include', headers })
+          .then((r) => (r.ok ? r.json() : null))
+          .then((u) => { if (u && u.username) window.__penguMe = String(u.username); })
+          .catch(() => {}),
+        new Promise((r) => setTimeout(r, 5000)),
+      ]);
     try {
       const res = await fetch('/api/v2/channels/' + encodeURIComponent(slug) + '/me', { credentials: 'include', headers });
       if (res.status === 401 || res.status === 403) return token ? (hasModUi() ? 'mod' : 'unknown') : 'viewer';
