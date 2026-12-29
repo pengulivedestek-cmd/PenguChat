@@ -1125,6 +1125,13 @@ const LOGIN_DETECT_JS = `(function(){
       .then(function(r){ return r.ok ? r.json() : null; }).then(function(u){ if (u && u.username) post(u.username); }).catch(function(){});
   }
   check(); setInterval(check, 2000);
+  // Kick'in /login adresi ana sayfayı açıyor: giriş penceresini kendimiz açalım (açılınca bir daha dokunma)
+  if (location.hostname.indexOf('kick.com') >= 0 && !ck('session_token')) {
+    var n = 0, t = setInterval(function(){
+      if (document.querySelector('input[type=password]') || ++n > 30) return clearInterval(t);
+      var b = document.querySelector('[data-testid="login"]'); if (b) b.click();
+    }, 700);
+  }
 })(); true;`;
 function LoginView({ platform, onDone }) {
   const sent = useRef(false);

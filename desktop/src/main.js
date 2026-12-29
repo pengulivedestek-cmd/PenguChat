@@ -191,6 +191,20 @@ ipcMain.handle('open-login', (_e, p) => {
   w.loadURL(url);
   // Twitch: giriş tamamlanıp ana sayfaya geçince pencere kendiliğinden kapanır
   w.webContents.on('did-navigate', (_ev, u) => { if (p === 'twitch' && /^https:\/\/www\.twitch\.tv\/?(\?|$)/.test(u)) setTimeout(() => !w.isDestroyed() && w.close(), 800); });
+  // Kick: /login adresi ana sayfayı açıyor, giriş penceresini biz açarız; giriş yapılınca pencere kapanır
+  if (p === 'kick') {
+    w.webContents.on('did-finish-load', () => {
+      w.webContents.executeJavaScript(`(function(){ var n = 0, t = setInterval(function(){
+        if (document.querySelector('input[type=password]') || ++n > 30) return clearInterval(t);
+        var b = document.querySelector('[data-testid="login"]'); if (b) b.click(); }, 700); })()`).catch(() => {});
+    });
+    const iv = setInterval(async () => {
+      if (w.isDestroyed()) return clearInterval(iv);
+      const c = await w.webContents.session.cookies.get({ url: 'https://kick.com', name: 'session_token' }).catch(() => []);
+      if (c.length) { clearInterval(iv); setTimeout(() => !w.isDestroyed() && w.close(), 1500); }
+    }, 2000);
+    w.on('closed', () => clearInterval(iv));
+  }
   w.on('closed', () => { if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('login-closed', p); });
   return true;
 });
