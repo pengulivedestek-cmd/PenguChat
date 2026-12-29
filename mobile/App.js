@@ -250,6 +250,17 @@ function PenguChat() {
   }, []);
   const [ownerOn, setOwnerOn] = useState({ twitch: false, kick: false }); // sahibin hesabıyla girilmiş mi
   const [accounts, setAccounts] = useState({ twitch: '', kick: '' }); // giriş yapılmış hesap adları
+  // Hesap adları telefonda saklanır: uygulama kapanıp açılınca "Bağlı değil" görünmesin
+  const accLoaded = useRef(false);
+  useEffect(() => {
+    AsyncStorage.getItem('penguchat:accounts')
+      .then((v) => { const j = v && JSON.parse(v); if (j) setAccounts((a) => ({ twitch: a.twitch || j.twitch || '', kick: a.kick || j.kick || '' })); })
+      .catch(() => {})
+      .finally(() => { accLoaded.current = true; });
+  }, []);
+  useEffect(() => {
+    if (accLoaded.current) AsyncStorage.setItem('penguchat:accounts', JSON.stringify(accounts)).catch(() => {});
+  }, [accounts.twitch, accounts.kick]);
   const [infoFor, setInfoFor] = useState(null); // 🏷️ başlık / kategori penceresi (twitch | kick)
   // Uygulama içi yetkiler (📥 → 👥 Yetkiler'den verilir; giriş yapılan Twitch/Kick adına göre)
   const [roles, setRoles] = useState({ modlog: false, reports: false, stats: false, stream: false });
@@ -600,7 +611,8 @@ function PenguChat() {
         const isOwner = OWNER_ACCOUNTS[k].includes(String(me || '').toLowerCase());
         setOwnerOn((o) => (o[k] === isOwner ? o : { ...o, [k]: isOwner }));
         const name = String(me || '').slice(0, 40);
-        setAccounts((a) => (a[k] === name ? a : { ...a, [k]: name }));
+        // Ad boş gelirse (sayfa henüz hazır değil) kayıtlı hesabı silme; çıkış sadece "Çıkış yap" ile
+        if (name) setAccounts((a) => (a[k] === name ? a : { ...a, [k]: name }));
         setModStatus((m) => ({ ...m, [k]: ['mod', 'viewer', 'unknown'].includes(status) ? status : 'unknown' }));
       } catch {}
     } else if (data.startsWith('__PENGU_MODACT__')) {
