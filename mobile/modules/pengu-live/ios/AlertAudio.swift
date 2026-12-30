@@ -205,6 +205,15 @@ final class AlertAudio: NSObject, WKScriptMessageHandler {
       try { new MutationObserver(act).observe(document, { childList: true, subtree: true, attributes: true, characterData: true }); } catch(e) {}
       document.addEventListener('animationstart', act, true);
       document.addEventListener('transitionstart', act, true);
+      // Uyarı ekrandayken (süren animasyon, oynayan video, görünen GIF) sık çizmeye devam et
+      setInterval(function(){
+        try {
+          var on = document.getAnimations && document.getAnimations().some(function(a){ return a.playState === 'running'; });
+          if (!on) on = [].some.call(document.querySelectorAll('video'), function(v){ return !v.paused && !v.ended; });
+          if (!on) on = [].some.call(document.querySelectorAll('img'), function(i){ var r = i.getBoundingClientRect(), u = String(i.currentSrc || i.src).toLowerCase(); return (u.indexOf('.gif') >= 0 || u.indexOf('.webp') >= 0) && r.width > 2 && r.height > 2; });
+          if (on) act();
+        } catch(e) {}
+      }, 500);
       // Video uyarılar: sayfa fotoğrafında (takeSnapshot) oynayan video çıkmıyor. Her video karesi videonun hemen
       // üstündeki bir tuvale çizilir, fotoğrafta tuval görünür (açık kaynak Moblin uygulamasındaki yöntem).
       function mirror(v){

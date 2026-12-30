@@ -546,8 +546,8 @@ class PenguLiveView(context: Context, appContext: AppContext) : ExpoView(context
     }
     main.removeCallbacks(webTick)
     if (overlays.values.any { it.web != null && !it.gpu }) main.postDelayed(webTick, 500)
-    main.removeCallbacks(gpuTick)
-    if (overlays.values.any { it.gpu }) main.postDelayed(gpuTick, 33)
+    gpuStop()
+    if (overlays.values.any { it.gpu }) gpuStart()
     lastOverlayJson = json
     main.removeCallbacks(gifTick)
     if (overlays.values.any { it.movie != null }) main.postDelayed(gifTick, 50)
@@ -707,6 +707,22 @@ class PenguLiveView(context: Context, appContext: AppContext) : ExpoView(context
   // parçacığı yorulmaz, saniyede 30 kare çizilebilir. Bir telefonda üst üste hata verirse o öğe eski yönteme döner.
   private val gpuBroken = HashSet<String>()
   private var lastOverlayJson = "[]"
+  // Çizim ekranın yenilenmesine (Choreographer) bağlı: her karede "çizme zamanı geldi mi" bakılır. Eskiden çizimden
+  // sonra 33 ms bekleniyordu; çizim süresi de eklenince saniyede ~15 kareye düşüyordu.
+  private var gpuOn = false
+  private var gpuLast = 0L
+  private val gpuFrame = object : android.view.Choreographer.FrameCallback {
+    override fun doFrame(t: Long) {
+      if (!gpuOn) return
+      val active = android.os.SystemClock.uptimeMillis() < webActiveUntil
+      // Uyarı oynarken saniyede 30, sakinken saniyede 10 kare (küçük pay: 60 Hz ekranda her 2. kare)
+      val need = if (active) 30_000_000L else 95_000_000L
+      if (t - gpuLast >= need) { gpuLast = t; gpuTick.run() }
+      if (gpuOn) android.view.Choreographer.getInstance().postFrameCallback(this)
+    }
+  }
+  private fun gpuStart() { if (gpuOn) return; gpuOn = true; gpuLast = 0L; android.view.Choreographer.getInstance().postFrameCallback(gpuFrame) }
+  private fun gpuStop() { gpuOn = false; android.view.Choreographer.getInstance().removeFrameCallback(gpuFrame) }
   private val gpuTick = object : Runnable {
     override fun run() {
       var any = false
@@ -738,9 +754,7 @@ class PenguLiveView(context: Context, appContext: AppContext) : ExpoView(context
         onNotice(mapOf("message" to "Uyarı sayfası bu telefonda yeni yöntemle çizilemedi, eski yönteme geçildi."))
         return
       }
-      // Uyarı oynarken saniyede 30, sakinken saniyede 10 kare
-      val active = android.os.SystemClock.uptimeMillis() < webActiveUntil
-      if (any) main.postDelayed(this, if (active) 33L else 100L)
+      if (!any) gpuStop()
     }
   }
 
@@ -831,6 +845,7 @@ class PenguLiveView(context: Context, appContext: AppContext) : ExpoView(context
 
   fun release() {
     main.removeCallbacksAndMessages(null)
+    gpuStop()
     secondCam.release()
     PenguLiveService.stop(context)
     overlays.values.forEach { l -> l.web?.let { root.removeView(it); it.destroy() } }
@@ -863,6 +878,15 @@ class PenguLiveView(context: Context, appContext: AppContext) : ExpoView(context
         try { new MutationObserver(act).observe(document, { childList: true, subtree: true, attributes: true, characterData: true }); } catch(e) {}
         document.addEventListener('animationstart', act, true);
         document.addEventListener('transitionstart', act, true);
+        // Uyarı ekrandayken (süren animasyon, oynayan video, görünen GIF) sık çizmeye devam et
+        setInterval(function(){
+          try {
+            var on = document.getAnimations && document.getAnimations().some(function(a){ return a.playState === 'running'; });
+            if (!on) on = [].some.call(document.querySelectorAll('video'), function(v){ return !v.paused && !v.ended; });
+            if (!on) on = [].some.call(document.querySelectorAll('img'), function(i){ var r = i.getBoundingClientRect(); return /\.gif|\.webp/i.test(i.currentSrc || i.src) && r.width > 2 && r.height > 2; });
+            if (on) act();
+          } catch(e) {}
+        }, 500);
         var P = HTMLMediaElement.prototype, op = P.play;
         P.play = function(){
           act();

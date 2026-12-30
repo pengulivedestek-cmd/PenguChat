@@ -917,9 +917,10 @@ final class PenguLiveView: ExpoView {
     for o in overlays.values {
       guard let wv = o.web, let obj = o.image, o.px.width > 1 else { continue }
       if o.snapping { continue }
-      // Uyarı oynarken saniyede ~30, sakinken saniyede 2 fotoğraf; fotoğraf uzun sürüyorsa araya en az 2 katı kadar boşluk
+      // Uyarı oynarken saniyede ~30, sakinken saniyede 2 fotoğraf. Aynı anda tek fotoğraf çekildiği için fotoğraf
+      // uzun sürüyorsa küçük bir pay yeterli (eskiden 2 katı bekleniyordu, kare sayısı yarıya düşüyordu)
       let now = CACurrentMediaTime()
-      let gap = max(now < webActiveUntil ? 1.0 / 30 : 0.5, o.lastTook * 2)
+      let gap = max(now < webActiveUntil ? 1.0 / 30 : 0.5, o.lastTook * 1.25)
       if now - o.lastSnap < gap { continue }
       o.lastSnap = now
       let size = o.px
