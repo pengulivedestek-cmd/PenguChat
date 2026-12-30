@@ -1299,6 +1299,11 @@ export function InfoSheet({ C, ins, platform, setPlatform, userAgent, onClose, o
   const [hits, setHits] = useState([]);
   const [busy, setBusy] = useState(true);
   const [msg, setMsg] = useState(null); // { t, ok }
+  // Yazılan başlık / kategori telefonda saklanır: pencere kapanıp açılınca kaybolmasın
+  const draftKey = 'penguchat:liveInfo:' + platform;
+  const keep = (t, c, dirty) => AsyncStorage.setItem(draftKey, JSON.stringify({ title: t, cat: c, dirty })).catch(() => {});
+  const editTitle = (t) => { setTitle(t); keep(t, cat, true); };
+  const editCat = (c) => { setCat(c); keep(title, c, true); };
 
   const call = (op, a) =>
     new Promise((res, rej) => {
@@ -1327,12 +1332,20 @@ export function InfoSheet({ C, ins, platform, setPlatform, userAgent, onClose, o
     setHits([]);
     setMsg(null);
     setBusy(true);
+    const draft = AsyncStorage.getItem(draftKey).then((v) => (v ? JSON.parse(v) : null)).catch(() => null);
     call('get', { ch })
-      .then((d) => {
-        setTitle(d.title || '');
-        setCat(d.cat || null);
+      .then(async (d) => {
+        const dr = await draft;
+        // Kaydedilmemiş yazı varsa o gelir; yoksa platformdaki, o da boşsa son kaydedilen
+        if (dr && dr.dirty) { setTitle(dr.title || ''); setCat(dr.cat || null); return; }
+        setTitle(d.title || (dr && dr.title) || '');
+        setCat(d.cat || (dr && dr.cat) || null);
       })
-      .catch((e) => setMsg({ t: errText(e), ok: false }))
+      .catch(async (e) => {
+        const dr = await draft;
+        if (dr) { setTitle(dr.title || ''); setCat(dr.cat || null); }
+        setMsg({ t: errText(e), ok: false });
+      })
       .finally(() => setBusy(false));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [platform]);
@@ -1354,6 +1367,7 @@ export function InfoSheet({ C, ins, platform, setPlatform, userAgent, onClose, o
     setMsg(null);
     try {
       await call('save', { title: title.trim(), cat, ch });
+      keep(title.trim(), cat, false);
       setMsg({ t: `✓ ${LABEL[platform]}'te kaydedildi`, ok: true });
     } catch (e) {
       setMsg({ t: errText(e), ok: false });
@@ -1405,13 +1419,13 @@ export function InfoSheet({ C, ins, platform, setPlatform, userAgent, onClose, o
 
         {!!ch && <Text style={{ color: C.muted, fontSize: 12 }}>Kanal: {ch}</Text>}
         <Text style={{ color: C.muted, fontSize: 13 }}>Başlık</Text>
-        <TextInput style={input} value={title} onChangeText={setTitle} placeholder="Yayın başlığı" placeholderTextColor={C.muted} maxLength={140} editable={!busy} />
+        <TextInput style={input} value={title} onChangeText={editTitle} placeholder="Yayın başlığı" placeholderTextColor={C.muted} maxLength={140} editable={!busy} />
 
         <Text style={{ color: C.muted, fontSize: 13 }}>Kategori</Text>
         {cat ? (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
             <Text style={{ color: C.text, fontSize: 15, fontWeight: '700', flex: 1 }}>🎮 {cat.name}</Text>
-            <Pressable onPress={() => setCat(null)} hitSlop={8} style={{ paddingHorizontal: 10, height: 30, borderRadius: 8, justifyContent: 'center', borderWidth: 1, borderColor: C.border }}>
+            <Pressable onPress={() => editCat(null)} hitSlop={8} style={{ paddingHorizontal: 10, height: 30, borderRadius: 8, justifyContent: 'center', borderWidth: 1, borderColor: C.border }}>
               <Text style={{ color: C.text }}>Değiştir</Text>
             </Pressable>
           </View>
@@ -1419,7 +1433,7 @@ export function InfoSheet({ C, ins, platform, setPlatform, userAgent, onClose, o
           <>
             <TextInput style={input} value={q} onChangeText={setQ} placeholder="Kategori ara (örn: Just Chatting)" placeholderTextColor={C.muted} autoCorrect={false} />
             {hits.map((h) => (
-              <Pressable key={String(h.id)} onPress={() => { setCat(h); setQ(''); setHits([]); }} style={{ paddingVertical: 8, paddingHorizontal: 10, borderRadius: 8, backgroundColor: C.input }}>
+              <Pressable key={String(h.id)} onPress={() => { editCat(h); setQ(''); setHits([]); }} style={{ paddingVertical: 8, paddingHorizontal: 10, borderRadius: 8, backgroundColor: C.input }}>
                 <Text style={{ color: C.text }}>🎮 {h.name}</Text>
               </Pressable>
             ))}

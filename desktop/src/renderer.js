@@ -167,6 +167,10 @@
     $('#infoCatName').textContent = c ? '🎮 ' + c.name : '';
     $('#infoHits').innerHTML = '';
   }
+  // Yazılan başlık / kategori saklanır: pencere kapanıp açılınca kaybolmasın
+  const infoDraftGet = (p) => { try { return JSON.parse(localStorage.getItem('penguchat:liveInfo:' + p) || 'null'); } catch { return null; } };
+  const infoKeep = (dirty) => { try { localStorage.setItem('penguchat:liveInfo:' + info.p, JSON.stringify({ title: $('#infoTitleIn').value, cat: info.cat || null, dirty })); } catch {} };
+  $('#infoTitleIn').addEventListener('input', () => infoKeep(true));
   async function openInfo(p) {
     info.p = p;
     $('#infoHead').textContent = `🏷️ ${infoName[p]} başlık / kategori`;
@@ -178,13 +182,18 @@
     infoMsg('Okunuyor…');
     $('#infoDlg').classList.remove('hidden');
     const r = await infoRun('get');
-    if (!r.ok) return infoMsg(infoErr(r.err), 'err');
-    $('#infoTitleIn').value = r.data.title || '';
-    infoSetCat(r.data.cat || null);
+    const dr = infoDraftGet(p);
+    if (!r.ok) {
+      if (dr) { $('#infoTitleIn').value = dr.title || ''; infoSetCat(dr.cat || null); }
+      return infoMsg(infoErr(r.err), 'err');
+    }
+    // Kaydedilmemiş yazı varsa o gelir; yoksa platformdaki, o da boşsa son kaydedilen
+    if (dr && dr.dirty) { $('#infoTitleIn').value = dr.title || ''; infoSetCat(dr.cat || null); }
+    else { $('#infoTitleIn').value = r.data.title || (dr && dr.title) || ''; infoSetCat(r.data.cat || (dr && dr.cat) || null); }
     if (r.data.me) $('#infoWho').textContent = `Kanal: ${r.data.me}`;
     infoMsg('');
   }
-  $('#infoCatChange').addEventListener('click', () => { infoSetCat(null); $('#infoQ').focus(); });
+  $('#infoCatChange').addEventListener('click', () => { infoSetCat(null); infoKeep(true); $('#infoQ').focus(); });
   $('#infoQ').addEventListener('input', () => {
     clearTimeout(info.timer);
     const q = $('#infoQ').value.trim();
@@ -196,7 +205,7 @@
       (r.ok ? r.data : []).forEach((h) => {
         const b = document.createElement('button');
         b.textContent = '🎮 ' + h.name;
-        b.addEventListener('click', () => infoSetCat(h));
+        b.addEventListener('click', () => { infoSetCat(h); infoKeep(true); });
         box.appendChild(b);
       });
     }, 350);
@@ -208,7 +217,7 @@
     infoMsg('Kaydediliyor…');
     const r = await infoRun('save', { title, cat: info.cat });
     $('#infoSave').disabled = false;
-    if (r.ok) infoMsg(`✓ ${infoName[info.p]}'te kaydedildi`, 'ok');
+    if (r.ok) { infoKeep(false); infoMsg(`✓ ${infoName[info.p]}'te kaydedildi`, 'ok'); }
     else infoMsg(infoErr(r.err), 'err');
   });
 
