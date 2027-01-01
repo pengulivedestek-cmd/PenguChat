@@ -56,6 +56,8 @@ const fmtTime = (s) => {
   return (h ? h + ':' : '') + String(m).padStart(h ? 2 : 1, '0') + ':' + String(x).padStart(2, '0');
 };
 const mbps = (b) => (b > 0 ? (b / 1e6).toFixed(1) + ' Mbps' : '—');
+const kbpsTxt = (b) => (b > 0 ? Math.round(b / 1000) + ' kbps' : '—');
+const DEF_KBPS = { low: 1500, mid: 3000, high: 6000 }; // kaliteye göre varsayılan (native ile aynı)
 // Kick "Stream URL" + "Stream Key" → tek adres
 const joinUrl = (url, key) => (url && key ? url.replace(/\/+$/, '') + '/' + key : '');
 
@@ -104,6 +106,8 @@ export default function LiveScreen({ C, onClose, userAgent, unlocked = true, cha
   const [running, setRunning] = useState(false); // yayıncı "Yayına başla"ya bastı
   const [status, setStatus] = useState({ twitch: 'idle', kick: 'idle' });
   const [stats, setStats] = useState({ twitch: 0, kick: 0, lowMode: false });
+  // 📶 Gönderilen bitrate: saniyelik ölçüm zıplamasın diye yumuşatılır (yayın kopunca sıfırlanır)
+  const smoothRef = useRef({ twitch: 0, kick: 0 });
   const [error, setError] = useState('');
   const [setup, setSetup] = useState(false);
   const [edit, setEdit] = useState(null); // null | 'twitch' | 'kick'
@@ -455,7 +459,15 @@ export default function LiveScreen({ C, onClose, userAgent, unlocked = true, cha
               setStatus((s) => ({ ...s, [platform]: state }));
               if (state === 'error' && message) setError(`${keys.via ? VIA[keys.via] : LABEL[platform]}: ${message}`);
             }}
-            onStats={(e) => setStats(e.nativeEvent)}
+            onStats={(e) => {
+              const n = e.nativeEvent || {};
+              const sm = smoothRef.current;
+              for (const p of ['twitch', 'kick']) {
+                const v = n[p] > 0 ? n[p] : 0;
+                sm[p] = v > 0 ? (sm[p] > 0 ? sm[p] * 0.6 + v * 0.4 : v) : 0;
+              }
+              setStats({ ...n, sm: { twitch: sm.twitch, kick: sm.kick } });
+            }}
             onLevel={(e) => levelSink.current?.(e.nativeEvent?.v || 0)}
             onNotice={(e) => {
               const m = String(e.nativeEvent?.message || '');
@@ -496,7 +508,16 @@ export default function LiveScreen({ C, onClose, userAgent, unlocked = true, cha
             <Text style={[pill, { color: '#fff', fontWeight: '700', backgroundColor: running && anyLive ? '#dc2626' : 'rgba(0,0,0,.6)' }]}>
               {running ? (anyLive ? `● CANLI ${fmtTime(Math.floor((Date.now() - startedAt) / 1000))}` : 'Bağlanıyor…') : 'Yayında değil'}
             </Text>
-            <Text style={[pill, { color: '#fff', backgroundColor: 'rgba(0,0,0,.6)' }]}>{QUALITY[quality]}{kbps ? ` · ${kbps} kbps` : ''}</Text>
+            {(() => {
+              // Yayında değilken: seçilen kalite + hedef bitrate. Yayında: gerçekte gönderilen (en zayıf platform) / hedef
+              const target = running && stats.target > 0 ? stats.target : (kbps || DEF_KBPS[quality]) * 1000;
+              const sent = platforms.filter((p) => status[p] === 'live').map((p) => (stats.sm || {})[p] || 0).filter((v) => v > 0);
+              const low = sent.length ? Math.min(...sent) : 0;
+              if (!running || !anyLive) return <Text style={[pill, { color: '#fff', backgroundColor: 'rgba(0,0,0,.6)' }]}>{QUALITY[quality]} · {Math.round(target / 1000)} kbps</Text>;
+              const r = low / target;
+              const bg = !low ? 'rgba(0,0,0,.6)' : r >= 0.8 ? '#15803d' : r >= 0.5 ? '#ca8a04' : '#dc2626';
+              return <Text style={[pill, { color: '#fff', fontWeight: '700', backgroundColor: bg }]}>📶 {low ? Math.round(low / 1000) : '—'} / {Math.round(target / 1000)} kbps</Text>;
+            })()}
             {/* 👁 İzleyici sayısı (Twitch / Kick) */}
             {chatPlats.some((p) => (ownViewers[p] ?? viewers[p]) != null) && (
               <View style={[pill, { flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: 'rgba(0,0,0,.6)' }]}>
@@ -519,7 +540,7 @@ export default function LiveScreen({ C, onClose, userAgent, unlocked = true, cha
               {platforms.map((p) => (
                 <View key={p} style={[pill, { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: status[p] === 'live' ? (keys.via ? '#0e7490' : p === 'twitch' ? '#9146ff' : '#16a34a') : 'rgba(0,0,0,.6)' }]}>
                   {outLogos(p).map((l) => <Logo key={l} k={l} />)}
-                  <Text style={{ color: '#fff' }}>{outLabel(p)} · {STATE[status[p]] || status[p]} · 📶 {mbps(stats[p])}</Text>
+                  <Text style={{ color: '#fff' }}>{outLabel(p)} · {STATE[status[p]] || status[p]} · 📶 {kbpsTxt((stats.sm || {})[p] || 0)}</Text>
                 </View>
               ))}
             </View>
