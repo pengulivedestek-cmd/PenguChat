@@ -99,9 +99,9 @@ const joinUrl = (url, key) => (url && key ? url.replace(/\/+$/, '') + '/' + key 
 
 export default function LiveScreen({ C, onClose, userAgent, unlocked = true, chatChannels = {}, liveChat, viewers = {}, events = [], evNew = null, slToken = '', slState = 'off', onSaveToken }) {
   const ref = useRef(null);
-  // iPhone: yayın ekranı tam ekran açılır; üstteki saat / çentik ve alttaki çizgiyle çakışmasın
-  const safe = useSafeAreaInsets();
-  const ins = Platform.OS === 'ios' ? safe : { top: 0, bottom: 0, left: 0, right: 0 };
+  // Yayın ekranı tam ekran açılır: telefonun saat / pil çubuğu, çentik / kamera deliği ve alttaki çizgiyle çakışmasın
+  // (yeni Android sürümleri de uygulamayı bu çubukların altına kadar çiziyor)
+  const ins = useSafeAreaInsets();
   const [keys, setKeys] = useState({ twitch: '', kickUrl: '', kick: '', useTwitch: true, useKick: true, via: '', restreamUrl: RESTREAM_INGEST, restreamKey: '', customUrl: '', customKey: '', customFor: 'kick', restreamFor: 'both' });
   const [quality, setQuality] = useState('mid');
   const [kbps, setKbps] = useState(0); // elle bitrate (0 = kaliteye göre)
@@ -710,9 +710,10 @@ export default function LiveScreen({ C, onClose, userAgent, unlocked = true, cha
               const sent = platforms.filter((p) => status[p] === 'live').map((p) => (stats.sm || {})[p] || 0).filter((v) => v > 0);
               const low = sent.length ? Math.min(...sent) : 0;
               if (!running || !anyLive) return <Text style={[pill, { color: '#fff', backgroundColor: 'rgba(0,0,0,.6)' }]}>{QUALITY[quality]} · {Math.round(target / 1000)} kbps</Text>;
-              const r = low / target;
+              // Sadece gerçekte giden bitrate; renk hedefe göre (yeşil iyi, sarı zorlanıyor, kırmızı yetmiyor)
+              const r = target >= 300000 ? low / target : 1;
               const bg = !low ? 'rgba(0,0,0,.6)' : r >= 0.8 ? '#15803d' : r >= 0.5 ? '#ca8a04' : '#dc2626';
-              return <Text style={[pill, { color: '#fff', fontWeight: '700', backgroundColor: bg }]}>📶 {low ? Math.round(low / 1000) : '—'} / {Math.round(target / 1000)} kbps</Text>;
+              return <Text style={[pill, { color: '#fff', fontWeight: '700', backgroundColor: bg }]}>📶 {low ? Math.round(low / 1000) + ' kbps' : '—'}</Text>;
             })()}
             {/* 👁 İzleyici sayısı (Twitch / Kick) */}
             {chatPlats.some((p) => (ownViewers[p] ?? viewers[p]) != null) && (
@@ -736,7 +737,7 @@ export default function LiveScreen({ C, onClose, userAgent, unlocked = true, cha
               {platforms.map((p) => (
                 <View key={p} style={[pill, { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: status[p] === 'live' ? (keys.via ? '#0e7490' : p === 'twitch' ? '#9146ff' : '#16a34a') : 'rgba(0,0,0,.6)' }]}>
                   {outLogos(p).map((l) => <Logo key={l} k={l} />)}
-                  <Text style={{ color: '#fff' }}>{outLabel(p)} · {STATE[status[p]] || status[p]} · 📶 {kbpsTxt((stats.sm || {})[p] || 0)}</Text>
+                  <Text style={{ color: '#fff' }}>{outLabel(p)} · {STATE[status[p]] || status[p]}{platforms.length > 1 ? ` · 📶 ${kbpsTxt((stats.sm || {})[p] || 0)}` : ''}</Text>
                 </View>
               ))}
             </View>
