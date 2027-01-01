@@ -550,6 +550,7 @@ final class PenguLiveView: ExpoView {
     var src: String, shape: String
     var mirror: Bool
     var sound = true
+    var snd = "" // 🔔 alert yazısı ilk göründüğünde çalınacak ses (https)
     var aspect: Double = 1
     var original: CGImage? // logo / resim: asıl görüntü (yayına ekranda kaplayacağı boyuta küçültülüp verilir)
     var px: CGSize = .zero // yayındaki boyutu (piksel)
@@ -611,6 +612,7 @@ final class PenguLiveView: ExpoView {
       if let cur = ov, cur.type != type || cur.src != src || cur.shape != shape { await removeOverlay(id); ov = nil }
       if ov == nil {
         let n = Overlay(id: id, type: type, x: 0, y: 0, w: 15, src: src, shape: shape, mirror: mirror)
+        n.snd = o["snd"] as? String ?? ""
         guard await create(n) else { continue }
         overlays[id] = n
         ov = n
@@ -664,6 +666,14 @@ final class PenguLiveView: ExpoView {
       o.aspect = Double(img.height) / Double(img.width)
       o.original = img
       o.image = await makeImageObject(nil)
+      return o.image != nil
+    case "text":
+      // 🔔 Alert yazısı: uygulama kendisi çizer (sayfa yüklemez); ilk göründüğünde sesi çalar
+      guard let img = Self.textImage(o.src) else { return false }
+      o.aspect = Double(img.height) / Double(img.width)
+      o.original = img
+      o.image = await makeImageObject(nil)
+      if o.image != nil && o.snd.hasPrefix("https://") { alert.playAlert(o.snd) }
       return o.image != nil
     case "web":
       guard o.src.hasPrefix("https://"), let u = URL(string: o.src) else { return false }
@@ -766,6 +776,49 @@ final class PenguLiveView: ExpoView {
   }
 
   // Logo dosyası: uygulama paketinin içindeki PenguLiveAssets.bundle (bulunamazsa diğer paketlere de bakılır)
+  // Alert yazısı: beyaz, kalın, siyah kenarlı, ortalı (en fazla 3 satır; uzunsa yazı küçülür).
+  // "\u{1}isim\u{2}" arasındaki kısım (kişinin adı) sarı yazılır.
+  private static func textImage(_ raw: String) -> CGImage? {
+    let ns = raw as NSString
+    let plain = raw.replacingOccurrences(of: "\u{1}", with: "").replacingOccurrences(of: "\u{2}", with: "")
+    if plain.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return nil }
+    let a = ns.range(of: "\u{1}").location, b = ns.range(of: "\u{2}").location
+    let bw: CGFloat = 900, pad: CGFloat = 24, inner = bw - pad * 2
+    let para = NSMutableParagraphStyle()
+    para.alignment = .center
+    para.lineBreakMode = .byWordWrapping
+    func make(_ size: CGFloat) -> NSAttributedString {
+      let s = NSMutableAttributedString(string: plain, attributes: [
+        .font: UIFont.systemFont(ofSize: size, weight: .heavy),
+        .foregroundColor: UIColor.white,
+        .strokeColor: UIColor.black,
+        .strokeWidth: -6.0,
+        .paragraphStyle: para,
+      ])
+      if a != NSNotFound, b != NSNotFound, b > a + 1, b - 1 <= (plain as NSString).length {
+        s.addAttribute(.foregroundColor, value: UIColor(red: 0.984, green: 0.749, blue: 0.141, alpha: 1), range: NSRange(location: a, length: b - a - 1))
+      }
+      return s
+    }
+    let opts: NSStringDrawingOptions = [.usesLineFragmentOrigin, .usesFontLeading]
+    var size: CGFloat = 68
+    var str = make(size)
+    var r = str.boundingRect(with: CGSize(width: inner, height: .greatestFiniteMagnitude), options: opts, context: nil)
+    while r.height > UIFont.systemFont(ofSize: size, weight: .heavy).lineHeight * 3.3 && size > 32 {
+      size -= 6
+      str = make(size)
+      r = str.boundingRect(with: CGSize(width: inner, height: .greatestFiniteMagnitude), options: opts, context: nil)
+    }
+    let h = ceil(r.height) + pad * 2
+    let f = UIGraphicsImageRendererFormat()
+    f.scale = 1
+    f.opaque = false
+    let img = UIGraphicsImageRenderer(size: CGSize(width: bw, height: h), format: f).image { _ in
+      str.draw(with: CGRect(x: pad, y: pad, width: inner, height: h - pad * 2), options: opts, context: nil)
+    }
+    return img.cgImage
+  }
+
   private static func logoImage() -> CGImage? {
     var bundles = [Bundle(for: PenguLiveView.self), Bundle.main]
     bundles += Bundle.allBundles + Bundle.allFrameworks

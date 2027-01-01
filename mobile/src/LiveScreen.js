@@ -2,7 +2,7 @@
 // - Bağlantı koparsa yayın "Bitir"e basılana kadar kendiliğinden tekrar bağlanır.
 // - Bitrate çok düşerse yayına "Bitrate düşük, lütfen bekleyiniz" yazısı gider, düzelince kameraya döner.
 // - 🤳 Dual cam: ön ve arka kamera aynı anda (ikinci kamera sürüklenebilir bir kutuda; telefon desteklemiyorsa uyarı çıkar).
-// - 🖼️ Ekran öğeleri: PenguLive logosu, kendi resimlerin ve donate bar linklerin yayına eklenir; sürükle, büyüt / küçült, aç / kapat.
+// - 🖼️ Ekran öğeleri: PenguLive logosu, kendi resimlerin ve 🔔 alertler (uygulama kendisi çizer) yayına eklenir; sürükle, büyüt / küçült, aç / kapat.
 //   Donate sayfasının abone / bağış sesleri de yayına karışır (🔊 / 🔇).
 // Yayın anahtarları ve donate linkleri sadece bu telefonda saklanır; sadece Twitch'e / Kick'e / donate sitesine gider.
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -31,9 +31,39 @@ const SET_STORE = 'penguchat:liveSettings';
 const OV_STORE = 'penguchat:liveOverlays';
 // Yer ve boyut: görüntünün yüzdesi (x, y = sol üst köşe, w = genişlik)
 const CAM_OV = { id: 'cam', type: 'cam', name: '🤳 İkinci kamera', on: false, x: 66, y: 60, w: 30, rot: 0, mirror: false };
-const DEFAULT_OV = [{ id: 'logo', type: 'logo', name: '🐧 PenguLive logosu', on: true, x: 84, y: 3, w: 13 }, CAM_OV];
+// 🔔 Alertler: uygulama kendisi çizer (link / sayfa yok): logo ya da GIF + "isim abone oldu!" yazısı
+const ALERT_OV = { id: 'alert', type: 'alert', name: '🔔 Alertler', on: true, x: 30, y: 6, w: 40 };
+const DEFAULT_OV = [{ id: 'logo', type: 'logo', name: '🐧 PenguLive logosu', on: true, x: 84, y: 3, w: 13 }, CAM_OV, ALERT_OV];
+const ALERT_STORE = 'penguchat:liveAlerts';
+const ALERT_SOUND = 'https://pengulive.com/media/alert.wav';
+const ALERT_TYPES = [
+  { k: 'follow', label: '❤️ Takip', def: '{isim} takip etti!', amt: '' },
+  { k: 'sub', label: '⭐ Abone', def: '{isim} abone oldu!', amt: '' },
+  { k: 'gift', label: '🎁 Hediye abone', def: '{isim} {miktar} abonelik hediye etti!', amt: '5' },
+  { k: 'bits', label: '💎 Bit', def: '{isim} {miktar} bit attı!', amt: '100' },
+  { k: 'kicks', label: '🟩 Kicks', def: '{isim} {miktar} Kicks attı!', amt: '50' },
+  { k: 'donation', label: '💰 Bağış', def: '{isim} {miktar} bağış yaptı!', amt: '50 ₺' },
+  { k: 'raid', label: '🚀 Baskın', def: '{isim} {miktar} kişiyle baskın yaptı!', amt: '12' },
+];
+const ALERT_SECS = [4, 6, 8, 10];
+const ALERT_DEF = { sound: true, sec: 6, t: {} }; // t[k] = { off, text, src, aspect }
+const alertKey = (e) => (e.type === 'giftbomb' ? 'gift' : e.type);
+const alertAmt = (e) => {
+  switch (e.type) {
+    case 'gift': return String(e.count || 1);
+    case 'giftbomb': return String(e.count || '');
+    case 'bits': case 'kicks': return String(e.amount || '');
+    case 'donation': return String(e.amountText || e.amount || '');
+    case 'raid': return String(e.count || '');
+    case 'sub': return String(e.months || '');
+    default: return '';
+  }
+};
+// Şablonu doldur: {isim} → kişinin adı (sarı yazılsın diye işaretli), {miktar} → miktar
+const alertText = (tpl, user, amt) =>
+  String(tpl || '').replace(/\{isim\}/gi, () => '\u0001' + String(user || '').replace(/[\u0001\u0002]/g, '').slice(0, 30) + '\u0002').replace(/\{miktar\}/gi, () => String(amt || '').slice(0, 20)).replace(/\s+/g, ' ').trim().slice(0, 120);
 const SHAPE = { bar: { label: 'Bar (geniş)', aspect: 0.25, w: 40 }, box: { label: 'Kutu (uyarı)', aspect: 0.75, w: 30 } };
-const ovAspect = (o, camAspect) => (o.type === 'logo' ? 1 : o.type === 'cam' ? camAspect || 0.5625 : o.type === 'web' ? (SHAPE[o.shape] || SHAPE.bar).aspect : o.aspect || 1);
+const ovAspect = (o, camAspect) => (o.type === 'alert' ? 0.7 : o.type === 'logo' ? 1 : o.type === 'cam' ? camAspect || 0.5625 : o.type === 'web' ? (SHAPE[o.shape] || SHAPE.bar).aspect : o.aspect || 1);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 // ⭐ Pro'ya özel: Twitch + Kick aynı anda, logo kaldırma, kendi resim / donate bar, dual cam, 1080p
 export const PRO_TEXT = 'Bu özellik PenguLive Pro\'da: Twitch + Kick aynı anda yayın, Restream ve Özel RTMP ile yayın, logoyu kaldırma, kendi logo / resim, donate bar ve uyarılar, dual cam ve 1080p.\n\nPro için uygulamanın yöneticisiyle iletişime geç.';
@@ -117,7 +147,14 @@ export default function LiveScreen({ C, onClose, userAgent, unlocked = true, cha
   const [ovLoaded, setOvLoaded] = useState(false);
   const [layoutMode, setLayoutMode] = useState(false); // 🖼️ ekran öğelerini düzenleme
   const [sel, setSel] = useState('logo');
-  const [addWeb, setAddWeb] = useState(null); // null | { url, shape }
+  const [alertCfg, setAlertCfg] = useState(ALERT_DEF);
+  const [alertOpen, setAlertOpen] = useState(false); // 🔔 alert ayarları penceresi
+  const [alertCur, setAlertCur] = useState(null); // şu an gösterilen alert { seq, text, src, aspect }
+  const [alertQN, setAlertQN] = useState(0); // sıraya yeni alert girdi
+  const [alertT, setAlertT] = useState(1); // 0 → 1: giriş animasyonu
+  const alertQ = useRef([]);
+  const alertSeq = useRef(0);
+  const alertSeen = useRef(null);
   const [box, setBox] = useState({ w: 0, h: 0 });
   // 💬 Ekran yarı görüntü yarı chat (sadece yayıncının ekranında; yayına gitmez)
   const [chatOn, setChatOn] = useState(false);
@@ -168,10 +205,18 @@ export default function LiveScreen({ C, onClose, userAgent, unlocked = true, cha
     AsyncStorage.getItem(OV_STORE).then((v) => {
       try {
         const list = JSON.parse(v || 'null');
-        if (Array.isArray(list) && list.length) setOverlays(list.some((o) => o.id === 'cam') ? list.map((o) => (o.id === 'cam' ? { ...o, on: false } : o)) : [...list, CAM_OV]);
+        if (Array.isArray(list) && list.length) {
+          let l = list.filter((o) => o && o.type !== 'web'); // link ile alert kaldırıldı: artık uygulama kendisi çiziyor
+          l = l.some((o) => o.id === 'cam') ? l.map((o) => (o.id === 'cam' ? { ...o, on: false } : o)) : [...l, CAM_OV];
+          if (!l.some((o) => o.id === 'alert')) l = [...l, ALERT_OV];
+          setOverlays(l);
+        }
       } catch {}
       setOvLoaded(true);
     }).catch(() => setOvLoaded(true));
+    AsyncStorage.getItem(ALERT_STORE).then((v) => {
+      try { const j = JSON.parse(v || 'null'); if (j && typeof j === 'object') setAlertCfg({ ...ALERT_DEF, ...j, t: { ...(j.t || {}) } }); } catch {}
+    }).catch(() => {});
     AsyncStorage.multiGet([KEY_STORE, SET_STORE]).then((r) => {
       try { const k = JSON.parse(r[0][1] || '{}'); setKeys((o) => ({ ...o, ...k })); if (!k.twitch && !k.kick && !k.restreamKey && !k.customUrl) setSetup(true); } catch { setSetup(true); }
       try {
@@ -259,11 +304,87 @@ export default function LiveScreen({ C, onClose, userAgent, unlocked = true, cha
     const hPct = (h) => h * (ovAspect(o) || 1) * (box.w && box.h ? box.w / box.h : 1);
     return { ...o, w: nw, x: o.x + (w - nw) / 2, y: o.y + (hPct(w) - hPct(nw)) / 2 };
   };
+  // ---- 🔔 Alertler ----
+  const saveAlertCfg = (c) => { setAlertCfg(c); AsyncStorage.setItem(ALERT_STORE, JSON.stringify(c)).catch(() => {}); };
+  const alertOf = (k, user, amt, preview) => {
+    const tp = ALERT_TYPES.find((x) => x.k === k);
+    const t = alertCfg.t[k] || {};
+    if (!tp) return null;
+    return { seq: preview ? 'p' : String(++alertSeq.current), k, preview: !!preview, text: alertText(t.text || tp.def, user, amt), src: t.src || '', aspect: t.aspect || 1 };
+  };
+  const pushAlert = (a) => {
+    if (!a || !a.text) return;
+    if (alertQ.current.length >= 15) alertQ.current.shift(); // çok birikirse eskiler atlanır
+    alertQ.current.push(a);
+    setAlertQN((n) => n + 1);
+  };
+  const testAlert = (k) => {
+    const tp = ALERT_TYPES.find((x) => x.k === k);
+    pushAlert(alertOf(k, 'PenguLive', tp?.amt || ''));
+  };
+  // Yeni etkinlik (abone, bit, takip…) → sıraya. Ekran açıldığında listede olanlar eski sayılır.
+  useEffect(() => {
+    const key = (e) => e.id || `${e.p}|${e.type}|${e.user}|${e.at}`;
+    if (!alertSeen.current) { alertSeen.current = new Set(events.map(key)); return; }
+    const ao = overlays.find((o) => o.id === 'alert');
+    for (const e of [...events].reverse()) {
+      const id = key(e);
+      if (alertSeen.current.has(id)) continue;
+      alertSeen.current.add(id);
+      const k = alertKey(e);
+      if (!ao || !ao.on || !ALERT_TYPES.some((x) => x.k === k) || (alertCfg.t[k] || {}).off) continue;
+      pushAlert(alertOf(k, e.user, alertAmt(e)));
+    }
+    if (alertSeen.current.size > 600) alertSeen.current = new Set([...alertSeen.current].slice(-300));
+  }, [events]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Sıradaki alert: biri bitince yarım saniye ara, sonra diğeri (üst üste binmez)
+  useEffect(() => {
+    if (alertCur) {
+      const t = setTimeout(() => setAlertCur(null), (alertCfg.sec || 6) * 1000);
+      return () => clearTimeout(t);
+    }
+    if (!alertQ.current.length) return;
+    const t = setTimeout(() => { const n = alertQ.current.shift(); if (n) setAlertCur(n); }, 500);
+    return () => clearTimeout(t);
+  }, [alertCur, alertQN]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Giriş: yukarıdan kısa bir kayma (0,35 sn). Sadece yeri değişir, resim yeniden çizilmez: takılmaz.
+  useEffect(() => {
+    if (!alertCur) return;
+    const st = Date.now();
+    setAlertT(0);
+    const iv = setInterval(() => {
+      const t = Math.min(1, (Date.now() - st) / 350);
+      setAlertT(t);
+      if (t >= 1) clearInterval(iv);
+    }, 40);
+    return () => clearInterval(iv);
+  }, [alertCur]);
+  // Yayına giden alert: üstte logo / GIF, altında yazı. Düzenlerken (yayında değilsen) örneği görünür.
+  const alertNative = (() => {
+    const ao = overlays.find((o) => o.id === 'alert');
+    if (!ao || !ao.on) return [];
+    const cur = alertCur || (layoutMode && !running ? alertOf('sub', 'PenguLive', '', true) : null);
+    if (!cur) return [];
+    const Af = box.h > box.w ? 9 / 16 : 16 / 9;
+    const ma = cur.src ? clamp(cur.aspect || 1, 0.2, 3) : 1;
+    const mw = ao.w * Math.min(0.5, 0.6 / ma);
+    const mh = mw * ma * Af;
+    const out = 1 - Math.pow(1 - (cur.preview ? 1 : alertT), 3);
+    const y = ao.y - (1 - out) * 4;
+    return [
+      { id: 'alm' + cur.seq, type: cur.src ? 'image' : 'logo', on: true, x: ao.x + (ao.w - mw) / 2, y, w: mw, src: cur.src },
+      { id: 'alt' + cur.seq, type: 'text', on: true, x: ao.x, y: y + mh + 0.5, w: ao.w, src: cur.text, snd: cur.preview || !alertCfg.sound ? '' : ALERT_SOUND },
+    ];
+  })();
+  const alertNativeKey = JSON.stringify(alertNative);
+
   const ovJson = useMemo(() => JSON.stringify(overlays
+    .filter((o) => o.type !== 'alert' && o.type !== 'web')
     .map((o) => (unlocked ? o : o.type === 'logo' ? { ...o, on: true } : { ...o, on: false })) // Pro değilse sadece logo
     .map((o) => (cycleShow && o.cycle && o.type === 'image' && o.id !== cycleShow ? { ...o, on: false } : o))
     .map(animOv)
-    .map(({ id, type, on, x, y, w, src, shape, sound, rot, mirror }) => ({ id, type, on, x, y, w, src: src || '', shape: shape || 'bar', sound: sound !== false, rot: rot || 0, mirror: !!mirror, render: 'gpu' }))), [overlays, unlocked, cycleShow, animT, cycleAnim]); // eslint-disable-line react-hooks/exhaustive-deps
+    .concat(alertNative)
+    .map(({ id, type, on, x, y, w, src, shape, sound, rot, mirror, snd }) => ({ id, type, on, x, y, w, src: src || '', shape: shape || 'bar', sound: sound !== false, rot: rot || 0, mirror: !!mirror, render: 'gpu', snd: snd || '' }))), [overlays, unlocked, cycleShow, animT, cycleAnim, alertNativeKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Önizlemede görüntünün kapladığı alan (yan tutunca 16:9, dik tutunca 9:16; kalanı siyah)
   const portrait = box.h > box.w;
@@ -310,16 +431,26 @@ export default function LiveScreen({ C, onClose, userAgent, unlocked = true, cha
       setError('Resim eklenemedi: ' + String(e?.message || e));
     }
   };
-  const saveWeb = () => {
-    const url = (addWeb?.url || '').trim();
-    if (!/^https:\/\/[^\s]+$/i.test(url)) { setError('Donate linki https:// ile başlamalı (sitenin "OBS / tarayıcı kaynağı" linki).'); return; }
-    const sh = SHAPE[addWeb.shape] ? addWeb.shape : 'bar';
-    const n = overlays.filter((o) => o.type === 'web').length + 1;
-    const o = { id: 'web' + Date.now(), type: 'web', name: '💰 Donate ' + n, on: true, x: 3, y: sh === 'bar' ? 84 : 55, w: SHAPE[sh].w, src: url, shape: sh };
-    setOverlays((list) => [...list, o]);
-    setSel(o.id);
-    setAddWeb(null);
-    setError('');
+  // 🔔 Alert için GIF / resim seç (her etkinlik türüne ayrı)
+  const pickAlertMedia = async (k) => {
+    try {
+      const ImagePicker = require('expo-image-picker');
+      const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 1, allowsEditing: false, preferredAssetRepresentationMode: ImagePicker.UIImagePickerPreferredAssetRepresentationMode?.Current ?? 'current' });
+      if (r.canceled || !r.assets?.[0]) return;
+      const a = r.assets[0];
+      const src = live ? await live.importImage(a.uri) : a.uri;
+      const old = (alertCfg.t[k] || {}).src;
+      if (old && old !== src) live?.deleteImage(old).catch(() => {});
+      saveAlertCfg({ ...alertCfg, t: { ...alertCfg.t, [k]: { ...(alertCfg.t[k] || {}), src, aspect: a.width && a.height ? a.height / a.width : 1 } } });
+    } catch (e) {
+      setError('Resim eklenemedi: ' + String(e?.message || e));
+    }
+  };
+  const resetAlertMedia = (k) => {
+    const old = (alertCfg.t[k] || {}).src;
+    if (old) live?.deleteImage(old).catch(() => {});
+    const { src, aspect, ...rest } = alertCfg.t[k] || {}; // eslint-disable-line no-unused-vars
+    saveAlertCfg({ ...alertCfg, t: { ...alertCfg.t, [k]: rest } });
   };
   const selOv = overlays.find((o) => o.id === sel);
   const panelTop = !!selOv && selOv.on && selOv.y + hPct(selOv) / 2 > 50;
@@ -691,13 +822,16 @@ export default function LiveScreen({ C, onClose, userAgent, unlocked = true, cha
                         <Text style={stxt}>✨ {CYCLE_ANIMS[cycleAnim]}</Text>
                       </Pressable>
                     )}
-                    {selOv.type !== 'logo' && selOv.type !== 'cam' && (
+                    {selOv.type === 'alert' && selOv.on && (
+                      <Pressable style={sbtn('#16a34a')} onPress={() => testAlert('sub')}><Text style={stxt}>▶️ Test</Text></Pressable>
+                    )}
+                    {selOv.type !== 'logo' && selOv.type !== 'cam' && selOv.type !== 'alert' && (
                       <Pressable style={sbtn('rgba(220,38,38,.85)')} onPress={() => removeOv(selOv)}><Text style={stxt}>🗑️</Text></Pressable>
                     )}
                     <View style={{ width: 1, height: 24, backgroundColor: 'rgba(255,255,255,.3)' }} />
                   </>
                 )}
-                <Pressable style={sbtn('#f59e0b')} onPress={() => (unlocked ? setAddWeb({ url: '', shape: 'bar' }) : proAlert())}><Text style={stxt}>＋ Donate bar</Text></Pressable>
+                <Pressable style={sbtn('#f59e0b')} onPress={() => { setSel('alert'); setAlertOpen(true); }}><Text style={stxt}>🔔 Alert ayarları</Text></Pressable>
                 <Pressable style={sbtn('#0e8f8a')} onPress={pickImage}><Text style={stxt}>＋ Resim / logo</Text></Pressable>
               </ScrollView>
               <Pressable style={sbtn('#9146ff')} onPress={() => { setLayoutMode(false); setError(''); }}><Text style={stxt}>Bitti</Text></Pressable>
@@ -781,32 +915,68 @@ export default function LiveScreen({ C, onClose, userAgent, unlocked = true, cha
         </View>
         )}
 
-        {/* ＋ Donate bar: linki gir */}
-        {addWeb && (
-          <View style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,.7)', justifyContent: 'center', padding: 14 }}>
-            <ScrollView contentContainerStyle={{ backgroundColor: C.panel, borderRadius: 12, borderWidth: 1, borderColor: C.border, padding: 14, gap: 8 }} keyboardShouldPersistTaps="handled">
-              <Text style={{ color: C.text, fontSize: 16, fontWeight: '700' }}>💰 Donate bar ekle</Text>
-              <Text style={{ color: C.muted, fontSize: 12 }}>Bağış sitendeki (Bagış Al, Jetonbank, Streamlabs, StreamElements…) bağış hedefi / uyarı için verilen "OBS" ya da "tarayıcı kaynağı" linkini yapıştır. Twitch ve Kick yayınının ikisinde de görünür.</Text>
-              <Field C={C} value={addWeb.url} onChange={(v) => setAddWeb({ ...addWeb, url: v.trim() })} placeholder="https://…" secure />
-              <Text style={{ color: C.muted, fontSize: 11 }}>Bu link gizli anahtar gibidir: sadece bu telefonda saklanır, kimseyle paylaşma.</Text>
-              <Text style={{ color: C.muted, fontSize: 12, marginTop: 4 }}>Şekil</Text>
-              <View style={{ flexDirection: 'row', gap: 6 }}>
-                {Object.entries(SHAPE).map(([k, v]) => (
-                  <Pressable key={k} onPress={() => setAddWeb({ ...addWeb, shape: k })} style={{ paddingHorizontal: 12, paddingVertical: 8, borderRadius: 8, borderWidth: 1, borderColor: addWeb.shape === k ? '#9146ff' : C.border, backgroundColor: addWeb.shape === k ? '#9146ff' : C.input }}>
-                    <Text style={{ color: addWeb.shape === k ? '#fff' : C.text, fontWeight: '600' }}>{v.label}</Text>
-                  </Pressable>
-                ))}
-              </View>
-              <Text style={{ color: C.muted, fontSize: 11 }}>Abone / bağış uyarılarının sesleri de yayına gider (mikrofon sesinin üstüne). İstersen 🔊 tuşuyla kapatabilirsin. Sesleri telefondan duymazsın, sadece izleyiciler duyar.</Text>
-              <View style={{ flexDirection: 'row', gap: 8, justifyContent: 'flex-end', marginTop: 6 }}>
-                <Pressable onPress={() => setAddWeb(null)} style={{ paddingHorizontal: 18, height: 40, borderRadius: 8, borderWidth: 1, borderColor: C.border, justifyContent: 'center' }}>
-                  <Text style={{ color: C.text, fontWeight: '700' }}>Vazgeç</Text>
-                </Pressable>
-                <Pressable onPress={saveWeb} style={{ paddingHorizontal: 18, height: 40, borderRadius: 8, backgroundColor: '#9146ff', justifyContent: 'center' }}>
-                  <Text style={{ color: '#fff', fontWeight: '700' }}>Ekle</Text>
+        {/* 🔔 Alert ayarları: her etkinlik için yazı + GIF, test */}
+        {alertOpen && (
+          <View style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,.7)', justifyContent: 'center', paddingTop: ins.top + 8, paddingBottom: ins.bottom + 8, paddingLeft: ins.left + 10, paddingRight: ins.right + 10 }}>
+            <ScrollView style={{ flexGrow: 0, width: '100%', maxWidth: 560, alignSelf: 'center' }} contentContainerStyle={{ backgroundColor: C.panel, borderRadius: 12, borderWidth: 1, borderColor: C.border, padding: 14, gap: 8 }} keyboardShouldPersistTaps="handled">
+              <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                <Text style={{ color: C.text, fontSize: 16, fontWeight: '700', flex: 1 }}>🔔 Alertler</Text>
+                <Pressable onPress={() => setAlertOpen(false)} hitSlop={10} style={{ paddingHorizontal: 16, height: 36, borderRadius: 8, backgroundColor: '#9146ff', justifyContent: 'center' }}>
+                  <Text style={{ color: '#fff', fontWeight: '700' }}>Bitti</Text>
                 </Pressable>
               </View>
-              {!!error && <Text style={{ color: '#dc2626' }}>{error}</Text>}
+              <Text style={{ color: C.muted, fontSize: 12 }}>Takip, abone, bit, Kicks… gelince yayında PenguLive logosu (ya da seçtiğin GIF) ve yazı çıkar. Link gerekmez. Yerini ve boyutunu 🖼️ düzenleme ekranında "🔔 Alertler" kutusunu sürükleyerek ayarlarsın.</Text>
+              <Text style={{ color: C.muted, fontSize: 12 }}>Yazıda {'{isim}'} yerine kişinin adı (sarı), {'{miktar}'} yerine miktar yazılır. Bağışlar için Streamlabs bağlı olmalı (🔔 Etkinlikler).</Text>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+                <Pressable onPress={() => saveAlertCfg({ ...alertCfg, sound: !alertCfg.sound })} style={{ paddingHorizontal: 12, height: 36, borderRadius: 8, justifyContent: 'center', backgroundColor: alertCfg.sound ? '#16a34a' : '#dc2626' }}>
+                  <Text style={{ color: '#fff', fontWeight: '700' }}>{alertCfg.sound ? '🔊 Ses açık' : '🔇 Ses kapalı'}</Text>
+                </Pressable>
+                <Pressable onPress={() => saveAlertCfg({ ...alertCfg, sec: ALERT_SECS[(ALERT_SECS.indexOf(alertCfg.sec) + 1) % ALERT_SECS.length] })} style={{ paddingHorizontal: 12, height: 36, borderRadius: 8, justifyContent: 'center', borderWidth: 1, borderColor: C.border, backgroundColor: C.input }}>
+                  <Text style={{ color: C.text, fontWeight: '700' }}>⏱️ Ekranda {alertCfg.sec} sn</Text>
+                </Pressable>
+              </View>
+              {ALERT_TYPES.map((tp) => {
+                const t = alertCfg.t[tp.k] || {};
+                const setT = (patch) => saveAlertCfg({ ...alertCfg, t: { ...alertCfg.t, [tp.k]: { ...t, ...patch } } });
+                return (
+                  <View key={tp.k} style={{ borderWidth: 1, borderColor: C.border, borderRadius: 10, padding: 10, gap: 6, opacity: t.off ? 0.6 : 1 }}>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                      <Text style={{ color: C.text, fontWeight: '700', flex: 1 }}>{tp.label}</Text>
+                      <Pressable onPress={() => setT({ off: !t.off })} style={{ paddingHorizontal: 10, height: 30, borderRadius: 8, justifyContent: 'center', backgroundColor: t.off ? 'rgba(127,127,127,.35)' : '#16a34a' }}>
+                        <Text style={{ color: '#fff', fontWeight: '700', fontSize: 12 }}>{t.off ? 'Kapalı' : 'Açık'}</Text>
+                      </Pressable>
+                    </View>
+                    <TextInput
+                      value={t.text ?? tp.def}
+                      onChangeText={(v) => setT({ text: v.slice(0, 100) })}
+                      placeholder={tp.def}
+                      placeholderTextColor={C.ph}
+                      style={{ height: 40, borderRadius: 8, borderWidth: 1, borderColor: C.border, backgroundColor: C.input, color: C.text, paddingHorizontal: 10 }}
+                    />
+                    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
+                      {t.src ? <Image source={{ uri: (t.src.startsWith('/') ? 'file://' : '') + t.src }} style={{ width: 36, height: 36, borderRadius: 6 }} resizeMode="contain" /> : <Image source={require('../assets/icon.png')} style={{ width: 36, height: 36, borderRadius: 6 }} />}
+                      <Pressable onPress={() => pickAlertMedia(tp.k)} style={{ paddingHorizontal: 10, height: 32, borderRadius: 8, justifyContent: 'center', backgroundColor: '#0e8f8a' }}>
+                        <Text style={{ color: '#fff', fontWeight: '700', fontSize: 12 }}>{t.src ? '🔄 GIF değiştir' : '🖼️ GIF / resim seç'}</Text>
+                      </Pressable>
+                      {!!t.src && (
+                        <Pressable onPress={() => resetAlertMedia(tp.k)} style={{ paddingHorizontal: 10, height: 32, borderRadius: 8, justifyContent: 'center', borderWidth: 1, borderColor: C.border }}>
+                          <Text style={{ color: C.text, fontWeight: '700', fontSize: 12 }}>🐧 Logoya dön</Text>
+                        </Pressable>
+                      )}
+                      {t.text != null && t.text !== tp.def && (
+                        <Pressable onPress={() => setT({ text: undefined })} style={{ paddingHorizontal: 10, height: 32, borderRadius: 8, justifyContent: 'center', borderWidth: 1, borderColor: C.border }}>
+                          <Text style={{ color: C.text, fontWeight: '700', fontSize: 12 }}>↺ Yazıyı sıfırla</Text>
+                        </Pressable>
+                      )}
+                      <View style={{ flex: 1 }} />
+                      <Pressable onPress={() => { setAlertOpen(false); setLayoutMode(false); testAlert(tp.k); }} style={{ paddingHorizontal: 12, height: 32, borderRadius: 8, justifyContent: 'center', backgroundColor: '#9146ff' }}>
+                        <Text style={{ color: '#fff', fontWeight: '700', fontSize: 12 }}>▶️ Test</Text>
+                      </Pressable>
+                    </View>
+                  </View>
+                );
+              })}
+              <Text style={{ color: C.muted, fontSize: 11 }}>Test alerti sadece senin önizlemende değil, yayındaysan izleyicilerde de görünür. Alert sesini telefondan duymazsın, yayına gider.</Text>
             </ScrollView>
           </View>
         )}
@@ -1504,8 +1674,12 @@ function DragBox({ o, rect, hp, selected, onSelect, onMove }) {
         borderStyle: 'dashed',
         borderColor: selected ? '#fbbf24' : 'rgba(255,255,255,.85)',
         backgroundColor: selected ? 'rgba(251,191,36,.12)' : 'rgba(255,255,255,.05)',
+        alignItems: 'center',
+        justifyContent: 'flex-end',
       }}
-    />
+    >
+      {o.type === 'alert' && <Text pointerEvents="none" style={{ color: '#fff', fontWeight: '700', fontSize: 12, backgroundColor: 'rgba(0,0,0,.55)', paddingHorizontal: 6, borderRadius: 4, marginBottom: 2 }}>🔔 Alert burada çıkar</Text>}
+    </View>
   );
 }
 

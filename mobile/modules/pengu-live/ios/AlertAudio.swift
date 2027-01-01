@@ -58,6 +58,11 @@ final class AlertAudio: NSObject, WKScriptMessageHandler {
     }
   }
 
+  // 🔔 Uygulamanın kendi alert sesi (yayına karışır)
+  func playAlert(_ s: String) {
+    if s.hasPrefix("https://"), let u = URL(string: s) { playURL(u, 1) }
+  }
+
   private func playURL(_ url: URL, _ vol: Float) {
     let key = url.absoluteString
     if let b = queue.sync(execute: { cache[key] }) { add(b, vol); return }

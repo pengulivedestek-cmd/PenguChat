@@ -398,7 +398,7 @@ class PenguLiveView(context: Context, appContext: AppContext) : ExpoView(context
   }
 
   // ---- Ekran öğeleri (logo, resim, donate bar) ----
-  private class Ov(val id: String, val type: String, val x: Float, val y: Float, val w: Float, val src: String, val shape: String, val sound: Boolean, val rot: Int, val mirror: Boolean, val render: String = "gpu")
+  private class Ov(val id: String, val type: String, val x: Float, val y: Float, val w: Float, val src: String, val shape: String, val sound: Boolean, val rot: Int, val mirror: Boolean, val render: String = "gpu", val snd: String = "")
   private class Live(var ov: Ov, val filter: BaseObjectFilterRender, var aspect: Float, var bmp: Bitmap?, val web: WebView?) {
     // Donate sayfası için iki resim sırayla kullanılır (her yarım saniyede yeni resim oluşturmamak için)
     val frames = arrayOfNulls<Bitmap>(2)
@@ -525,7 +525,7 @@ class PenguLiveView(context: Context, appContext: AppContext) : ExpoView(context
       (0 until a.length()).map { a.getJSONObject(it) }.filter { it.optBoolean("on", true) }.map {
         Ov(it.optString("id"), it.optString("type"), it.optDouble("x", 0.0).toFloat(), it.optDouble("y", 0.0).toFloat(),
           it.optDouble("w", 15.0).toFloat(), it.optString("src"), it.optString("shape", "bar"), it.optBoolean("sound", true),
-          it.optInt("rot", 0), it.optBoolean("mirror", false), it.optString("render", "gpu"))
+          it.optInt("rot", 0), it.optBoolean("mirror", false), it.optString("render", "gpu"), it.optString("snd"))
       }
     }.getOrDefault(emptyList())
     val ids = list.map { it.id }.toSet()
@@ -576,6 +576,13 @@ class PenguLiveView(context: Context, appContext: AppContext) : ExpoView(context
         }
         val bmp = loadImage(o.src) ?: return null
         filter.setImage(bmp)
+        Live(o, filter, bmp.height.toFloat() / bmp.width, bmp, null)
+      }
+      // 🔔 Alert yazısı (ör. "ali abone oldu!"): uygulama kendisi çizer, sayfa yüklemez; ilk görünüşte sesi çalar
+      "text" -> {
+        val bmp = textBitmap(o.src) ?: return null
+        filter.setImage(bmp)
+        if (o.snd.startsWith("https://")) AlertAudio.playUrl(o.snd, 1f)
         Live(o, filter, bmp.height.toFloat() / bmp.width, bmp, null)
       }
       "web" -> {
@@ -634,6 +641,38 @@ class PenguLiveView(context: Context, appContext: AppContext) : ExpoView(context
       if (any) main.postDelayed(this, 50)
     }
   }
+
+  // Alert yazısı: beyaz, kalın, siyah kenarlı, ortalı (en fazla 3 satır; uzunsa yazı küçülür).
+  // "\u0001isim\u0002" arasındaki kısım (kişinin adı) sarı yazılır.
+  private fun textBitmap(raw: String): Bitmap? = runCatching {
+    val plain = raw.replace("\u0001", "").replace("\u0002", "")
+    if (plain.isBlank()) return null
+    val styled = android.text.SpannableString(plain)
+    val a = raw.indexOf('\u0001')
+    val b = raw.indexOf('\u0002')
+    if (a >= 0 && b > a + 1 && b - 1 <= plain.length) styled.setSpan(android.text.style.ForegroundColorSpan(0xFFFBBF24.toInt()), a, b - 1, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+    val bw = 900
+    val pad = 24
+    val inner = bw - pad * 2
+    fun lay(t: CharSequence, p: android.text.TextPaint) = android.text.StaticLayout.Builder.obtain(t, 0, t.length, p, inner)
+      .setAlignment(android.text.Layout.Alignment.ALIGN_CENTER).setIncludePad(false).build()
+    val fill = android.text.TextPaint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+      color = Color.WHITE; typeface = android.graphics.Typeface.DEFAULT_BOLD; textSize = 68f
+    }
+    var fl = lay(styled, fill)
+    while (fl.lineCount > 3 && fill.textSize > 32f) { fill.textSize -= 6f; fl = lay(styled, fill) }
+    val stroke = android.text.TextPaint(fill).apply {
+      style = android.graphics.Paint.Style.STROKE; strokeWidth = fill.textSize / 7f
+      strokeJoin = android.graphics.Paint.Join.ROUND; color = Color.BLACK
+    }
+    val sl = lay(plain, stroke)
+    val bmp = Bitmap.createBitmap(bw, fl.height + pad * 2, Bitmap.Config.ARGB_8888)
+    val c = Canvas(bmp)
+    c.translate(pad.toFloat(), pad.toFloat())
+    sl.draw(c)
+    fl.draw(c)
+    bmp
+  }.getOrNull()
 
   private fun loadImage(path: String): Bitmap? = runCatching {
     val opts = BitmapFactory.Options().apply { inJustDecodeBounds = true }
