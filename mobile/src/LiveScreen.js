@@ -635,8 +635,9 @@ export default function LiveScreen({ C, onClose, userAgent, unlocked = true, cha
         )}
         </View>
         {chatPlats.length > 0 && (
-          // Chat kapalıyken de arkada açık kalır (görünmez): abone / bit / Kicks alertleri yayın yapılan kanaldan gelsin
-          <View pointerEvents={split ? 'auto' : 'none'} style={split ? (wide ? { flex: 2 } : { flex: 1 }) : { position: 'absolute', left: 0, top: 0, right: 0, bottom: 0, opacity: 0, zIndex: -1 }}>
+          // Chat kapalıyken de açık kalır (görünmez, dokunmayı engellemez): abone / bit / Kicks alertleri yayın yapılan kanaldan gelsin.
+          // zIndex kullanılmaz: sıra değişince iPhone kamera görüntüsünü bir an pencereden çıkarıp donduruyordu.
+          <View pointerEvents={split ? 'auto' : 'none'} style={split ? (wide ? { flex: 2 } : { flex: 1 }) : { position: 'absolute', left: 0, top: 0, right: 0, bottom: 0, opacity: 0 }}>
           <ChatPanel
             C={C}
             store={chatStore}

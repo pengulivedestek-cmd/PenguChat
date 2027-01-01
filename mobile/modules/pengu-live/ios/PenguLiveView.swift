@@ -127,13 +127,27 @@ final class PenguLiveView: ExpoView {
     }
   }
 
-  // Ekran açılınca kamerayı başlat, kapanınca her şeyi durdur
+  // Ekran açılınca kamerayı başlat, kapanınca her şeyi durdur.
+  // Ekran düzeni değişirken (chat açılıp kapanınca vb.) görüntü bir an pencereden çıkıp geri gelebilir:
+  // hemen kapatılırsa kamera yeniden açılırken donup kalıyordu. Kapatmadan önce biraz beklenir, geri gelirse iptal.
+  private var tearDownTask: Task<Void, Never>?
   override func didMoveToWindow() {
     super.didMoveToWindow()
+    let pending = tearDownTask
+    pending?.cancel()
+    tearDownTask = nil
     if window != nil {
-      if !running { Task { await setUp() } }
+      // Kapatma zaten başladıysa önce bitsin, sonra yeniden aç (ikisi aynı anda çalışınca kamera donuyordu)
+      Task { [self] in
+        await pending?.value
+        if !running && window != nil { await setUp() }
+      }
     } else {
-      Task { await tearDown() }
+      tearDownTask = Task { [self] in
+        try? await Task.sleep(nanoseconds: 700_000_000)
+        if Task.isCancelled || window != nil { return }
+        await tearDown()
+      }
     }
   }
 
