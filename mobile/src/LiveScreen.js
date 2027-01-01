@@ -872,28 +872,10 @@ export default function LiveScreen({ C, onClose, userAgent, unlocked = true, cha
           <Pressable style={btn('rgba(0,0,0,.6)')} onPress={() => { setEditWeb(false); setEdit(editFirst()); }}>
             <Text style={txt}>✏️</Text>
           </Pressable>
-          {/* 🔊 Uyarı sesleri (donate bar / alert box): yayına gitsin mi? Sadece donate linki ekliyse görünür */}
-          {overlays.some((o) => o.type === 'web' && o.on) && (() => {
-            const webs = overlays.filter((o) => o.type === 'web' && o.on);
-            const soundOn = webs.some((o) => o.sound !== false);
-            return (
-              <Pressable
-                style={btn(soundOn ? 'rgba(0,0,0,.6)' : '#dc2626')}
-                onPress={() => {
-                  setOverlays((list) => list.map((o) => (o.type === 'web' ? { ...o, sound: !soundOn } : o)));
-                  // Yayıncı ne yaptığını görsün: ortada 2,5 sn yazı
-                  setMicToast(soundOn
-                    ? { t: '🔇 Alert sesi kapatıldı\nUyarı sesleri yayına gitmeyecek', bg: 'rgba(220,38,38,.92)' }
-                    : { t: '🔊 Alert sesi açıldı\nUyarı sesleri yayına gidecek', bg: 'rgba(22,163,74,.92)' });
-                  clearTimeout(micTimer.current);
-                  micTimer.current = setTimeout(() => setMicToast(null), 2500);
-                }}
-                accessibilityLabel={soundOn ? 'Alert sesi açık' : 'Alert sesi kapalı'}
-              >
-                <Text style={txt}>{soundOn ? '🔊 Alert ses açık' : '🔇 Alert ses kapalı'}</Text>
-              </Pressable>
-            );
-          })()}
+          {/* 🔔 Alertler: ayarlar + test */}
+          <Pressable style={btn('rgba(0,0,0,.6)')} onPress={() => { setError(''); setAlertOpen(true); }} accessibilityLabel="Alertler">
+            <Text style={txt}>🔔</Text>
+          </Pressable>
           <Pressable style={btn(camOv?.on ? '#0e8f8a' : 'rgba(0,0,0,.6)')} onPress={toggleCam}>
             <Text style={txt}>🤳</Text>
           </Pressable>
@@ -933,6 +915,9 @@ export default function LiveScreen({ C, onClose, userAgent, unlocked = true, cha
                 </Pressable>
                 <Pressable onPress={() => saveAlertCfg({ ...alertCfg, sec: ALERT_SECS[(ALERT_SECS.indexOf(alertCfg.sec) + 1) % ALERT_SECS.length] })} style={{ paddingHorizontal: 12, height: 36, borderRadius: 8, justifyContent: 'center', borderWidth: 1, borderColor: C.border, backgroundColor: C.input }}>
                   <Text style={{ color: C.text, fontWeight: '700' }}>⏱️ Ekranda {alertCfg.sec} sn</Text>
+                </Pressable>
+                <Pressable onPress={() => { setAlertOpen(false); setSel('alert'); setLayoutMode(true); }} style={{ paddingHorizontal: 12, height: 36, borderRadius: 8, justifyContent: 'center', borderWidth: 1, borderColor: C.border, backgroundColor: C.input }}>
+                  <Text style={{ color: C.text, fontWeight: '700' }}>📍 Yerini / boyutunu ayarla</Text>
                 </Pressable>
               </View>
               {ALERT_TYPES.map((tp) => {
