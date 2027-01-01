@@ -321,20 +321,30 @@ export default function LiveScreen({ C, onClose, userAgent, unlocked = true, cha
     const tp = ALERT_TYPES.find((x) => x.k === k);
     pushAlert(alertOf(k, 'PenguLive', tp?.amt || ''));
   };
-  // Yeni etkinlik (abone, bit, takip…) → sıraya. Ekran açıldığında listede olanlar eski sayılır.
-  useEffect(() => {
-    const key = (e) => e.id || `${e.p}|${e.type}|${e.user}|${e.at}`;
-    if (!alertSeen.current) { alertSeen.current = new Set(events.map(key)); return; }
-    const ao = overlays.find((o) => o.id === 'alert');
-    for (const e of [...events].reverse()) {
-      const id = key(e);
-      if (alertSeen.current.has(id)) continue;
-      alertSeen.current.add(id);
-      const k = alertKey(e);
-      if (!ao || !ao.on || !ALERT_TYPES.some((x) => x.k === k) || (alertCfg.t[k] || {}).off) continue;
-      pushAlert(alertOf(k, e.user, alertAmt(e)));
-    }
+  // Yeni etkinlik → sıraya. Twitch / Kick: yayın yapılan hesabın kanalından (chat sayfası dinler).
+  // Bağış: Streamlabs'ten. Ekran açıldığında listede olanlar eski sayılır.
+  const evKey = (e) => e.id || `${e.p}|${e.type}|${e.user}|${e.at || ''}`;
+  const takeEvent = (e) => {
+    if (!e || !e.type || !e.user) return;
+    if (!alertSeen.current) alertSeen.current = new Set();
+    const id = evKey(e);
+    if (alertSeen.current.has(id)) return;
+    alertSeen.current.add(id);
     if (alertSeen.current.size > 600) alertSeen.current = new Set([...alertSeen.current].slice(-300));
+    const ao = overlays.find((o) => o.id === 'alert');
+    const k = alertKey(e);
+    if (!ao || !ao.on || !ALERT_TYPES.some((x) => x.k === k) || (alertCfg.t[k] || {}).off) return;
+    pushAlert(alertOf(k, e.user, alertAmt(e)));
+  };
+  const slSeen = useRef(null);
+  useEffect(() => {
+    const sl = events.filter((e) => e.p === 'streamlabs');
+    if (!slSeen.current) { slSeen.current = new Set(sl.map(evKey)); return; }
+    for (const e of [...sl].reverse()) {
+      if (slSeen.current.has(evKey(e))) continue;
+      slSeen.current.add(evKey(e));
+      takeEvent(e);
+    }
   }, [events]); // eslint-disable-line react-hooks/exhaustive-deps
   // Sıradaki alert: biri bitince yarım saniye ara, sonra diğeri (üst üste binmez)
   useEffect(() => {
@@ -609,20 +619,24 @@ export default function LiveScreen({ C, onClose, userAgent, unlocked = true, cha
           <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: '#fff' }}>Yayın sadece telefonda.</Text></View>
         )}
         </View>
-        {split && (
+        {chatPlats.length > 0 && (
+          // Chat kapalıyken de arkada açık kalır (görünmez): abone / bit / Kicks alertleri yayın yapılan kanaldan gelsin
+          <View pointerEvents={split ? 'auto' : 'none'} style={split ? (wide ? { flex: 2 } : { flex: 1 }) : { position: 'absolute', left: 0, top: 0, right: 0, bottom: 0, opacity: 0, zIndex: -1 }}>
           <ChatPanel
             C={C}
             store={chatStore}
             onViewers={(p, n) => setOwnViewers((v) => (v[p] === n ? v : { ...v, [p]: n }))}
             liveChat={liveChat}
+            onEvent={takeEvent}
             plats={chatPlats}
             channels={chatChannels}
             userAgent={userAgent}
             evButton={<EvButton C={C} events={events} evNew={evNew} open={evBig} onToggle={() => setEvBig((v) => !v)} />}
             evList={evBig ? <EvList C={C} events={events} slState={slState} onToken={() => { setSlTok(slToken); setSlOpen(true); }} /> : null}
             // Oranla (sabit piksel değil): dönerken eski ölçü kalsa bile kamera alanı hiç sıfıra inmesin
-            style={wide ? { flex: 2, paddingTop: ins.top, paddingRight: ins.right, paddingBottom: ins.bottom } : { flex: 1, paddingBottom: ins.bottom, paddingLeft: ins.left, paddingRight: ins.right }}
+            style={wide ? { flex: 1, paddingTop: ins.top, paddingRight: ins.right, paddingBottom: ins.bottom } : { flex: 1, paddingBottom: ins.bottom, paddingLeft: ins.left, paddingRight: ins.right }}
           />
+          </View>
         )}
         </View>
 
@@ -1211,7 +1225,7 @@ const CHAT_MAX = 150;
 const BADGE = { broadcaster: '🎥', moderator: '🗡️', vip: '👑', subscriber: '⭐', founder: '🏅', og: 'OG', verified: '✔️', partner: '✔️', staff: '🛠️', sub_gifter: '🎁' };
 const HIDDEN_WV = { position: 'absolute', left: 0, top: 0, right: 0, bottom: 0, opacity: 0, flex: 0, zIndex: -1, pointerEvents: 'none' };
 const TINY_WV = { position: 'absolute', left: 0, top: 0, width: 1, height: 1, opacity: 0, flex: 0 };
-function ChatPanel({ C, plats, channels, userAgent, style, liveChat, store, onViewers, evButton, evList }) {
+function ChatPanel({ C, plats, channels, userAgent, style, liveChat, store, onViewers, onEvent, evButton, evList }) {
   // Mesajlar üstteki ekranda saklanır: panel kapanıp açılınca kaybolmaz
   const [list, setListState] = useState(() => store?.current.list || []);
   const setList = (fn) =>
@@ -1274,6 +1288,7 @@ function ChatPanel({ C, plats, channels, userAgent, style, liveChat, store, onVi
         if (from && v && v.n !== -1) onViewers?.(from, v.n);
       } else if (data.startsWith('__PENGU_EVENT__')) {
         const e = JSON.parse(data.slice(15));
+        if (e && e.p && plats.includes(e.p)) onEvent?.(e); // 🔔 alertler: sadece yayın yapılan kanalların etkinlikleri
         if (e && e.id && !['follow', 'raid', 'reward'].includes(e.type)) add({ id: 'ev:' + e.id, p: e.p, kind: 'ev', color: e.color || '', user: e.user || '', text: `${EV_ICON[e.type] || '•'} ${evDescribe(e)}` });
       }
     } catch {}
