@@ -37,13 +37,11 @@ const DEFAULT_OV = [{ id: 'logo', type: 'logo', name: '🐧 PenguLive logosu', o
 const ALERT_STORE = 'penguchat:liveAlerts';
 const ALERT_SOUND = 'https://pengulive.com/media/alert.wav';
 const ALERT_TYPES = [
-  { k: 'follow', label: '❤️ Takip', def: '{isim} takip etti!', amt: '' },
   { k: 'sub', label: '⭐ Abone', def: '{isim} abone oldu!', amt: '' },
   { k: 'gift', label: '🎁 Hediye abone', def: '{isim} {miktar} abonelik hediye etti!', amt: '5' },
   { k: 'bits', label: '💎 Bit', def: '{isim} {miktar} bit attı!', amt: '100' },
   { k: 'kicks', label: '🟩 Kicks', def: '{isim} {miktar} Kicks attı!', amt: '50' },
   { k: 'donation', label: '💰 Bağış', def: '{isim} {miktar} bağış yaptı!', amt: '50 ₺' },
-  { k: 'raid', label: '🚀 Baskın', def: '{isim} {miktar} kişiyle baskın yaptı!', amt: '12' },
 ];
 const ALERT_SECS = [4, 6, 8, 10];
 const ALERT_LOCAL = { hp: '🎧 Sende: sadece kulaklıkta', all: '📱 Sende: her zaman', off: '🔕 Sende: kapalı' };
@@ -908,7 +906,7 @@ export default function LiveScreen({ C, onClose, userAgent, unlocked = true, cha
                   <Text style={{ color: '#fff', fontWeight: '700' }}>Bitti</Text>
                 </Pressable>
               </View>
-              <Text style={{ color: C.muted, fontSize: 12 }}>Takip, abone, bit, Kicks… gelince yayında PenguLive logosu (ya da seçtiğin GIF) ve yazı çıkar. Link gerekmez. Yerini ve boyutunu 🖼️ düzenleme ekranında "🔔 Alertler" kutusunu sürükleyerek ayarlarsın.</Text>
+              <Text style={{ color: C.muted, fontSize: 12 }}>Abone, hediye abone, bit, Kicks ve bağış gelince yayında PenguLive logosu (ya da seçtiğin GIF) ve yazı çıkar. Link gerekmez. Yerini ve boyutunu 🖼️ düzenleme ekranında "🔔 Alertler" kutusunu sürükleyerek ayarlarsın.</Text>
               <Text style={{ color: C.muted, fontSize: 12 }}>Yazıda {'{isim}'} yerine kişinin adı (sarı), {'{miktar}'} yerine miktar yazılır. Bağışlar için Streamlabs bağlı olmalı (🔔 Etkinlikler).</Text>
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
                 <Pressable onPress={() => saveAlertCfg({ ...alertCfg, sound: !alertCfg.sound })} style={{ paddingHorizontal: 12, height: 36, borderRadius: 8, justifyContent: 'center', backgroundColor: alertCfg.sound ? '#16a34a' : '#dc2626' }}>
@@ -1276,7 +1274,7 @@ function ChatPanel({ C, plats, channels, userAgent, style, liveChat, store, onVi
         if (from && v && v.n !== -1) onViewers?.(from, v.n);
       } else if (data.startsWith('__PENGU_EVENT__')) {
         const e = JSON.parse(data.slice(15));
-        if (e && e.id) add({ id: 'ev:' + e.id, p: e.p, kind: 'ev', color: e.color || '', user: e.user || '', text: `${EV_ICON[e.type] || '•'} ${evDescribe(e)}` });
+        if (e && e.id && !['follow', 'raid', 'reward'].includes(e.type)) add({ id: 'ev:' + e.id, p: e.p, kind: 'ev', color: e.color || '', user: e.user || '', text: `${EV_ICON[e.type] || '•'} ${evDescribe(e)}` });
       }
     } catch {}
   };

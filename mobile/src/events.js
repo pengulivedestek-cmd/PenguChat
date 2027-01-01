@@ -88,13 +88,16 @@
     return () => { closed = true; clearInterval(ping); clearTimeout(retry); try { ws && ws.close(); } catch {} set('off'); };
   }
 
+  // Gösterilen etkinlikler: abone, hediye abone, bit, Kicks, bağış (takip, baskın ve kanal ödülü gösterilmez)
+  const SHOW = new Set(['sub', 'gift', 'giftbomb', 'bits', 'kicks', 'donation']);
+
   // Aynı etkinlik iki kez gelirse (ör. iki kaynaktan) bir kez göster
   function makeStore(max = 100) {
     let list = [];
     const seen = new Map();
     return {
       add(e) {
-        if (!e || !e.type || !e.user) return false;
+        if (!e || !e.type || !e.user || !SHOW.has(e.type)) return false;
         const key = e.id || e.p + e.type + e.user;
         const now = Date.now();
         if (seen.has(key) && now - seen.get(key) < 10 * 60 * 1000) return false;
@@ -103,7 +106,7 @@
         list = [{ ...e, at: e.at || now }, ...list].slice(0, max);
         return true;
       },
-      load(arr) { if (Array.isArray(arr)) { list = arr.slice(0, max); list.forEach((e) => seen.set(e.id || e.p + e.type + e.user, e.at || 0)); } },
+      load(arr) { if (Array.isArray(arr)) { list = arr.filter((e) => e && SHOW.has(e.type)).slice(0, max); list.forEach((e) => seen.set(e.id || e.p + e.type + e.user, e.at || 0)); } },
       clear() { list = []; },
       get list() { return list; },
     };
