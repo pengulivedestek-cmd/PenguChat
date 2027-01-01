@@ -35,6 +35,11 @@ public class PenguLiveModule: Module {
     }
 
     // Galeriden seçilen resmi uygulamanın kendi klasörüne kopyalar (önbellek silinse de kalsın)
+    // Resim / ses klasörünün bugünkü yolu (iPhone'da uygulama güncellenince klasör yolu değişebiliyor)
+    Function("overlayDir") { () -> String in
+      FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("pengu_overlays", isDirectory: true).path
+    }
+
     AsyncFunction("importImage") { (uri: String) throws -> String in
       let fm = FileManager.default
       let dir = fm.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("pengu_overlays", isDirectory: true)

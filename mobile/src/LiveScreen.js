@@ -46,6 +46,13 @@ const ALERT_TYPES = [
 const ALERT_SECS = [4, 6, 8, 10];
 const ALERT_LOCAL = { hp: '🎧 Sende: sadece kulaklıkta', all: '📱 Sende: her zaman', off: '🔕 Sende: kapalı' };
 const ALERT_DEF = { sound: true, local: 'hp', sec: 6, t: {} }; // t[k] = { off, text, src, aspect }
+// iPhone'da uygulama güncellenince klasör yolu değişebiliyor: kayıtlı dosya yolunu bugünkü klasöre çevir
+const fixPath = (p) => {
+  if (!p || typeof p !== 'string') return p;
+  const i = p.indexOf('/pengu_overlays/');
+  const d = i >= 0 ? live?.overlayDir?.() : '';
+  return d ? d + p.slice(i + '/pengu_overlays'.length) : p;
+};
 const alertKey = (e) => (e.type === 'giftbomb' ? 'gift' : e.type);
 const alertAmt = (e) => {
   switch (e.type) {
@@ -205,7 +212,8 @@ export default function LiveScreen({ C, onClose, userAgent, unlocked = true, cha
       try {
         const list = JSON.parse(v || 'null');
         if (Array.isArray(list) && list.length) {
-          let l = list.filter((o) => o && o.type !== 'web'); // link ile alert kaldırıldı: artık uygulama kendisi çiziyor
+          let l = list.filter((o) => o && o.type !== 'web') // link ile alert kaldırıldı: artık uygulama kendisi çiziyor
+            .map((o) => (o.type === 'image' && o.src ? { ...o, src: fixPath(o.src) } : o));
           l = l.some((o) => o.id === 'cam') ? l.map((o) => (o.id === 'cam' ? { ...o, on: false } : o)) : [...l, CAM_OV];
           if (!l.some((o) => o.id === 'alert')) l = [...l, ALERT_OV];
           setOverlays(l);
@@ -214,7 +222,11 @@ export default function LiveScreen({ C, onClose, userAgent, unlocked = true, cha
       setOvLoaded(true);
     }).catch(() => setOvLoaded(true));
     AsyncStorage.getItem(ALERT_STORE).then((v) => {
-      try { const j = JSON.parse(v || 'null'); if (j && typeof j === 'object') setAlertCfg({ ...ALERT_DEF, ...j, t: { ...(j.t || {}) } }); } catch {}
+      try { const j = JSON.parse(v || 'null'); if (j && typeof j === 'object') {
+        const t = {};
+        for (const [k, v] of Object.entries(j.t || {})) t[k] = { ...v, ...(v && v.src ? { src: fixPath(v.src) } : {}), ...(v && v.snd ? { snd: fixPath(v.snd) } : {}) };
+        setAlertCfg({ ...ALERT_DEF, ...j, t });
+      } } catch {}
     }).catch(() => {});
     AsyncStorage.multiGet([KEY_STORE, SET_STORE]).then((r) => {
       try { const k = JSON.parse(r[0][1] || '{}'); setKeys((o) => ({ ...o, ...k })); if (!k.twitch && !k.kick && !k.restreamKey && !k.customUrl) setSetup(true); } catch { setSetup(true); }

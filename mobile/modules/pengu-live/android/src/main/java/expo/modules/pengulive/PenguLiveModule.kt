@@ -30,6 +30,12 @@ class PenguLiveModule : Module() {
     }.runOnQueue(Queues.MAIN)
 
     // Galeriden seçilen resmi uygulamanın kendi klasörüne kopyalar (önbellek silinse de kalsın)
+    // Resim / ses klasörünün yolu
+    Function("overlayDir") {
+      val ctx = appContext.reactContext ?: return@Function ""
+      File(ctx.filesDir, "pengu_overlays").absolutePath
+    }
+
     AsyncFunction("importImage") { uri: String ->
       val ctx = appContext.reactContext ?: throw IllegalStateException("no context")
       val dir = File(ctx.filesDir, "pengu_overlays").apply { mkdirs() }

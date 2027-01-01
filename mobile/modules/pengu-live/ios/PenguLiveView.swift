@@ -621,13 +621,15 @@ final class PenguLiveView: ExpoView {
     var camChanged = false
     for o in list {
       guard let id = o["id"] as? String, let type = o["type"] as? String else { continue }
-      let src = o["src"] as? String ?? "", shape = o["shape"] as? String ?? "bar"
+      let rawSrc = o["src"] as? String ?? ""
+      let src = type == "image" ? Self.resolvePath(rawSrc) : rawSrc
+      let shape = o["shape"] as? String ?? "bar"
       let mirror = o["mirror"] as? Bool ?? false
       var ov = overlays[id]
       if let cur = ov, cur.type != type || cur.src != src || cur.shape != shape { await removeOverlay(id); ov = nil }
       if ov == nil {
         let n = Overlay(id: id, type: type, x: 0, y: 0, w: 15, src: src, shape: shape, mirror: mirror)
-        n.snd = o["snd"] as? String ?? ""
+        n.snd = Self.resolvePath(o["snd"] as? String ?? "")
         n.sndLocal = o["sl"] as? String ?? "hp"
         guard await create(n) else { continue }
         overlays[id] = n
@@ -864,6 +866,14 @@ final class PenguLiveView: ExpoView {
         p.play()
       }
     }.resume()
+  }
+
+  // Uygulama güncellenince iPhone uygulama klasörünün yolu değişebiliyor: kayıtlı eski yol yoksa
+  // aynı dosyayı bugünkü klasörde ara (seçilen GIF / resim / ses kaybolmasın)
+  nonisolated static func resolvePath(_ p: String) -> String {
+    guard p.hasPrefix("/"), !FileManager.default.fileExists(atPath: p), let r = p.range(of: "/pengu_overlays/") else { return p }
+    let dir = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("pengu_overlays", isDirectory: true)
+    return dir.appendingPathComponent(String(p[r.upperBound...])).path
   }
 
   private static func logoImage() -> CGImage? {
