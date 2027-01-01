@@ -732,9 +732,11 @@ export default function LiveScreen({ C, onClose, userAgent, unlocked = true, cha
               <Text style={{ color: '#fff', fontSize: 18 }}>✕</Text>
             </Pressable>
           </View>
-          {running && (
+          {/* Platform satırı: iki platforma ayrı yayında her zaman; tek çıkışta (Restream / Özel RTMP) sadece sorun varken
+              (bağlanıyor / koptu). Sorun yokken üstteki ● CANLI yeterli. */}
+          {running && platforms.some((p) => platforms.length > 1 || status[p] !== 'live') && (
             <View style={{ flexDirection: 'row', gap: 6, flexWrap: 'wrap' }}>
-              {platforms.map((p) => (
+              {platforms.filter((p) => platforms.length > 1 || status[p] !== 'live').map((p) => (
                 <View key={p} style={[pill, { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: status[p] === 'live' ? (keys.via ? '#0e7490' : p === 'twitch' ? '#9146ff' : '#16a34a') : 'rgba(0,0,0,.6)' }]}>
                   {outLogos(p).map((l) => <Logo key={l} k={l} />)}
                   <Text style={{ color: '#fff' }}>{outLabel(p)} · {STATE[status[p]] || status[p]}{platforms.length > 1 ? ` · 📶 ${kbpsTxt((stats.sm || {})[p] || 0)}` : ''}</Text>
