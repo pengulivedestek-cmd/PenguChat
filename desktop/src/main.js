@@ -183,7 +183,7 @@ ipcMain.handle('focus-guest', (_e, id) => {
 });
 
 // 🔑 Hesabım: Twitch / Kick giriş sayfası ayrı pencerede, chat'lerle aynı oturumda (bir kez giriş, her kanalda geçerli)
-const LOGIN_URLS = { twitch: 'https://www.twitch.tv/login', kick: 'https://kick.com/login' };
+const LOGIN_URLS = { twitch: 'https://www.twitch.tv/login', kick: 'https://kick.com/terms-of-service' };
 ipcMain.handle('open-login', (_e, p) => {
   const url = LOGIN_URLS[p];
   if (!url || !mainWindow) return false;
@@ -196,7 +196,8 @@ ipcMain.handle('open-login', (_e, p) => {
     w.webContents.on('did-finish-load', () => {
       w.webContents.executeJavaScript(`(function(){ var n = 0, t = setInterval(function(){
         if (document.querySelector('input[type=password]') || ++n > 30) return clearInterval(t);
-        var b = document.querySelector('[data-testid="login"]'); if (b) b.click(); }, 700); })()`).catch(() => {});
+        var b = document.querySelector('[data-testid="login"]'); if (b) b.click(); }, 700);
+        setInterval(function(){ document.querySelectorAll('video').forEach(function(v){ v.muted = true; if (!v.paused) v.pause(); }); }, 500); })()`).catch(() => {});
     });
     const iv = setInterval(async () => {
       if (w.isDestroyed()) return clearInterval(iv);

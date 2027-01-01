@@ -1131,6 +1131,8 @@ const LOGIN_DETECT_JS = `(function(){
       if (document.querySelector('input[type=password]') || ++n > 30) return clearInterval(t);
       var b = document.querySelector('[data-testid="login"]'); if (b) b.click();
     }, 700);
+    // Giriş sırasında bir yayın açılırsa durdur ve sesini kapat
+    setInterval(function(){ if (ck('session_token')) return; document.querySelectorAll('video').forEach(function(v){ v.muted = true; if (!v.paused) v.pause(); }); }, 500);
   }
 })(); true;`;
 function LoginView({ platform, onDone }) {
@@ -1164,7 +1166,8 @@ function LoginView({ platform, onDone }) {
 
 // 🔑 Hesaplarım: Twitch / Kick'e tam ekran giriş. Sohbet sayfaları aynı oturumu (çerezleri) kullandığı için bir kez
 // giriş yapınca bütün kanallarda giriş yapılmış olur. Şifre uygulamaya gelmez; giriş doğrudan Twitch / Kick sayfasında yapılır.
-const LOGIN_URL = { twitch: 'https://www.twitch.tv/login', kick: 'https://kick.com/login' };
+// Kick: ana sayfa/login arkada yayın oynatıyor; videosuz bir sayfada giriş penceresini açıyoruz
+const LOGIN_URL = { twitch: 'https://www.twitch.tv/login', kick: 'https://kick.com/terms-of-service' };
 function AccountsSheet({ accounts, onClose, onLoggedIn, onLogout, items = [] }) {
   const [login, setLogin] = useState(null); // 'twitch' | 'kick'
   const done = (k, name) => { setLogin(null); onLoggedIn(k, name); };
