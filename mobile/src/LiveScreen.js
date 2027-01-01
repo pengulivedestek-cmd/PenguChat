@@ -441,12 +441,27 @@ export default function LiveScreen({ C, onClose, userAgent, unlocked = true, cha
     }
   };
   // 🔔 Alert için GIF / resim seç (her etkinlik türüne ayrı)
-  const pickAlertMedia = async (k) => {
+  // from: 'gallery' (fotoğraflar) ya da 'files' (Dosyalar / İndirilenler: internetten indirilen GIF'ler burada)
+  const pickAlertMedia = async (k, from = 'gallery') => {
     try {
-      const ImagePicker = require('expo-image-picker');
-      const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 1, allowsEditing: false, preferredAssetRepresentationMode: ImagePicker.UIImagePickerPreferredAssetRepresentationMode?.Current ?? 'current' });
-      if (r.canceled || !r.assets?.[0]) return;
-      const a = r.assets[0];
+      let a;
+      if (from === 'files') {
+        const DocumentPicker = require('expo-document-picker');
+        const r = await DocumentPicker.getDocumentAsync({ type: ['image/gif', 'image/png', 'image/jpeg', 'image/webp'], copyToCacheDirectory: true, multiple: false });
+        if (r.canceled || !r.assets?.[0]) return;
+        const d = r.assets[0];
+        if (d.size && d.size > 15 * 1024 * 1024) { setError('Dosya çok büyük (en fazla 15 MB).'); return; }
+        const dim = await new Promise((ok) => Image.getSize(d.uri, (w, h) => ok({ w, h }), () => ok({ w: 0, h: 0 })));
+        // Android: dosya yolu (boşluk vb. kodlanmış gelir, çözülmüş yol gerekir); iPhone: adres olduğu gibi
+        let uri = d.uri;
+        if (Platform.OS === 'android' && uri.startsWith('file://')) { try { uri = decodeURI(uri); } catch {} }
+        a = { uri, width: dim.w, height: dim.h };
+      } else {
+        const ImagePicker = require('expo-image-picker');
+        const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 1, allowsEditing: false, preferredAssetRepresentationMode: ImagePicker.UIImagePickerPreferredAssetRepresentationMode?.Current ?? 'current' });
+        if (r.canceled || !r.assets?.[0]) return;
+        a = r.assets[0];
+      }
       const src = live ? await live.importImage(a.uri) : a.uri;
       const old = (alertCfg.t[k] || {}).src;
       if (old && old !== src) live?.deleteImage(old).catch(() => {});
@@ -921,7 +936,7 @@ export default function LiveScreen({ C, onClose, userAgent, unlocked = true, cha
                 </Pressable>
               </View>
               <Text style={{ color: C.muted, fontSize: 12 }}>Abone, hediye abone, bit, Kicks ve bağış gelince yayında PenguLive logosu (ya da seçtiğin GIF) ve yazı çıkar. Link gerekmez. Yerini ve boyutunu 🖼️ düzenleme ekranında "🔔 Alertler" kutusunu sürükleyerek ayarlarsın.</Text>
-              <Text style={{ color: C.muted, fontSize: 12 }}>Yazıda {'{isim}'} yerine kişinin adı (sarı), {'{miktar}'} yerine miktar yazılır. Bağışlar için Streamlabs bağlı olmalı (🔔 Etkinlikler).</Text>
+              <Text style={{ color: C.muted, fontSize: 12 }}>GIF / resim: internetten indirdiğini "📁 Dosyalardan" (İndirilenler), fotoğraflarındakini "🖼️ Galeriden" seç. Yazıda {'{isim}'} yerine kişinin adı (sarı), {'{miktar}'} yerine miktar yazılır. Bağışlar için Streamlabs bağlı olmalı (🔔 Etkinlikler).</Text>
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
                 <Pressable onPress={() => saveAlertCfg({ ...alertCfg, sound: !alertCfg.sound })} style={{ paddingHorizontal: 12, height: 36, borderRadius: 8, justifyContent: 'center', backgroundColor: alertCfg.sound ? '#16a34a' : '#dc2626' }}>
                   <Text style={{ color: '#fff', fontWeight: '700' }}>{alertCfg.sound ? '🔊 Ses açık' : '🔇 Ses kapalı'}</Text>
@@ -966,8 +981,11 @@ export default function LiveScreen({ C, onClose, userAgent, unlocked = true, cha
                     />
                     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
                       {t.src ? <Image source={{ uri: (t.src.startsWith('/') ? 'file://' : '') + t.src }} style={{ width: 36, height: 36, borderRadius: 6 }} resizeMode="contain" /> : <Image source={require('../assets/icon.png')} style={{ width: 36, height: 36, borderRadius: 6 }} />}
-                      <Pressable onPress={() => pickAlertMedia(tp.k)} style={{ paddingHorizontal: 10, height: 32, borderRadius: 8, justifyContent: 'center', backgroundColor: '#0e8f8a' }}>
-                        <Text style={{ color: '#fff', fontWeight: '700', fontSize: 12 }}>{t.src ? '🔄 GIF değiştir' : '🖼️ GIF / resim seç'}</Text>
+                      <Pressable onPress={() => pickAlertMedia(tp.k, 'files')} style={{ paddingHorizontal: 10, height: 32, borderRadius: 8, justifyContent: 'center', backgroundColor: '#0e8f8a' }}>
+                        <Text style={{ color: '#fff', fontWeight: '700', fontSize: 12 }}>📁 Dosyalardan</Text>
+                      </Pressable>
+                      <Pressable onPress={() => pickAlertMedia(tp.k, 'gallery')} style={{ paddingHorizontal: 10, height: 32, borderRadius: 8, justifyContent: 'center', backgroundColor: '#0e8f8a' }}>
+                        <Text style={{ color: '#fff', fontWeight: '700', fontSize: 12 }}>🖼️ Galeriden</Text>
                       </Pressable>
                       {!!t.src && (
                         <Pressable onPress={() => resetAlertMedia(tp.k)} style={{ paddingHorizontal: 10, height: 32, borderRadius: 8, justifyContent: 'center', borderWidth: 1, borderColor: C.border }}>
