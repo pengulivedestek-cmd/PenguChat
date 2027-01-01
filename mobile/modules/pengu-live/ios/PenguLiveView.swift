@@ -551,6 +551,7 @@ final class PenguLiveView: ExpoView {
     var mirror: Bool
     var sound = true
     var snd = "" // 🔔 alert yazısı ilk göründüğünde çalınacak ses (https)
+    var sndLocal = "hp" // yayıncının telefonunda: "hp" sadece kulaklıkta, "all" her zaman, "off" hiç
     var aspect: Double = 1
     var original: CGImage? // logo / resim: asıl görüntü (yayına ekranda kaplayacağı boyuta küçültülüp verilir)
     var px: CGSize = .zero // yayındaki boyutu (piksel)
@@ -613,6 +614,7 @@ final class PenguLiveView: ExpoView {
       if ov == nil {
         let n = Overlay(id: id, type: type, x: 0, y: 0, w: 15, src: src, shape: shape, mirror: mirror)
         n.snd = o["snd"] as? String ?? ""
+        n.sndLocal = o["sl"] as? String ?? "hp"
         guard await create(n) else { continue }
         overlays[id] = n
         ov = n
@@ -673,7 +675,7 @@ final class PenguLiveView: ExpoView {
       o.aspect = Double(img.height) / Double(img.width)
       o.original = img
       o.image = await makeImageObject(nil)
-      if o.image != nil && o.snd.hasPrefix("https://") { alert.playAlert(o.snd) }
+      if o.image != nil && o.snd.hasPrefix("https://") { alert.playAlert(o.snd); playLocal(o.snd, o.sndLocal) }
       return o.image != nil
     case "web":
       guard o.src.hasPrefix("https://"), let u = URL(string: o.src) else { return false }
@@ -817,6 +819,25 @@ final class PenguLiveView: ExpoView {
       str.draw(with: CGRect(x: pad, y: pad, width: inner, height: h - pad * 2), options: opts, context: nil)
     }
     return img.cgImage
+  }
+
+  // 🔔 Alert sesi yayıncının telefonunda da çalsın. "hp": sadece kulaklık takılıysa (hoparlörden çalarsa
+  // mikrofon duyup yayına ikinci kez, yankılı gider), "all": her zaman, "off": hiç.
+  private var localPlayer: AVAudioPlayer?
+  private func playLocal(_ s: String, _ mode: String) {
+    guard mode != "off", let u = URL(string: s) else { return }
+    if mode != "all" {
+      let hp: [AVAudioSession.Port] = [.headphones, .bluetoothA2DP, .bluetoothHFP, .bluetoothLE, .usbAudio]
+      guard AVAudioSession.sharedInstance().currentRoute.outputs.contains(where: { hp.contains($0.portType) }) else { return }
+    }
+    URLSession.shared.dataTask(with: u) { [weak self] data, _, _ in
+      guard let data else { return }
+      Task { @MainActor [weak self] in
+        guard let self, let p = try? AVAudioPlayer(data: data) else { return }
+        self.localPlayer = p
+        p.play()
+      }
+    }.resume()
   }
 
   private static func logoImage() -> CGImage? {

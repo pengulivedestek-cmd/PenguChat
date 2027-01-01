@@ -46,7 +46,8 @@ const ALERT_TYPES = [
   { k: 'raid', label: '🚀 Baskın', def: '{isim} {miktar} kişiyle baskın yaptı!', amt: '12' },
 ];
 const ALERT_SECS = [4, 6, 8, 10];
-const ALERT_DEF = { sound: true, sec: 6, t: {} }; // t[k] = { off, text, src, aspect }
+const ALERT_LOCAL = { hp: '🎧 Sende: sadece kulaklıkta', all: '📱 Sende: her zaman', off: '🔕 Sende: kapalı' };
+const ALERT_DEF = { sound: true, local: 'hp', sec: 6, t: {} }; // t[k] = { off, text, src, aspect }
 const alertKey = (e) => (e.type === 'giftbomb' ? 'gift' : e.type);
 const alertAmt = (e) => {
   switch (e.type) {
@@ -373,7 +374,7 @@ export default function LiveScreen({ C, onClose, userAgent, unlocked = true, cha
     const y = ao.y - (1 - out) * 4;
     return [
       { id: 'alm' + cur.seq, type: cur.src ? 'image' : 'logo', on: true, x: ao.x + (ao.w - mw) / 2, y, w: mw, src: cur.src },
-      { id: 'alt' + cur.seq, type: 'text', on: true, x: ao.x, y: y + mh + 0.5, w: ao.w, src: cur.text, snd: cur.preview || !alertCfg.sound ? '' : ALERT_SOUND },
+      { id: 'alt' + cur.seq, type: 'text', on: true, x: ao.x, y: y + mh + 0.5, w: ao.w, src: cur.text, snd: cur.preview || !alertCfg.sound ? '' : ALERT_SOUND, sl: ALERT_LOCAL[alertCfg.local] ? alertCfg.local : 'hp' },
     ];
   })();
   const alertNativeKey = JSON.stringify(alertNative);
@@ -384,7 +385,7 @@ export default function LiveScreen({ C, onClose, userAgent, unlocked = true, cha
     .map((o) => (cycleShow && o.cycle && o.type === 'image' && o.id !== cycleShow ? { ...o, on: false } : o))
     .map(animOv)
     .concat(alertNative)
-    .map(({ id, type, on, x, y, w, src, shape, sound, rot, mirror, snd }) => ({ id, type, on, x, y, w, src: src || '', shape: shape || 'bar', sound: sound !== false, rot: rot || 0, mirror: !!mirror, render: 'gpu', snd: snd || '' }))), [overlays, unlocked, cycleShow, animT, cycleAnim, alertNativeKey]); // eslint-disable-line react-hooks/exhaustive-deps
+    .map(({ id, type, on, x, y, w, src, shape, sound, rot, mirror, snd, sl }) => ({ id, type, on, x, y, w, src: src || '', shape: shape || 'bar', sound: sound !== false, rot: rot || 0, mirror: !!mirror, render: 'gpu', snd: snd || '', sl: sl || 'hp' }))), [overlays, unlocked, cycleShow, animT, cycleAnim, alertNativeKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Önizlemede görüntünün kapladığı alan (yan tutunca 16:9, dik tutunca 9:16; kalanı siyah)
   const portrait = box.h > box.w;
@@ -916,6 +917,19 @@ export default function LiveScreen({ C, onClose, userAgent, unlocked = true, cha
                 <Pressable onPress={() => saveAlertCfg({ ...alertCfg, sec: ALERT_SECS[(ALERT_SECS.indexOf(alertCfg.sec) + 1) % ALERT_SECS.length] })} style={{ paddingHorizontal: 12, height: 36, borderRadius: 8, justifyContent: 'center', borderWidth: 1, borderColor: C.border, backgroundColor: C.input }}>
                   <Text style={{ color: C.text, fontWeight: '700' }}>⏱️ Ekranda {alertCfg.sec} sn</Text>
                 </Pressable>
+                {alertCfg.sound && (
+                  <Pressable
+                    onPress={() => {
+                      const ks = Object.keys(ALERT_LOCAL);
+                      const n = ks[(ks.indexOf(alertCfg.local) + 1) % ks.length];
+                      saveAlertCfg({ ...alertCfg, local: n });
+                      if (n === 'all') Alert.alert('📱 Her zaman', 'Kulaklık yokken ses telefonun hoparlöründen çalar. Mikrofon bu sesi de duyar, izleyiciler sesi iki kez (yankılı) duyabilir. Yankısız duymak için kulaklık tak ve "sadece kulaklıkta" seç.');
+                    }}
+                    style={{ paddingHorizontal: 12, height: 36, borderRadius: 8, justifyContent: 'center', borderWidth: 1, borderColor: C.border, backgroundColor: C.input }}
+                  >
+                    <Text style={{ color: C.text, fontWeight: '700' }}>{ALERT_LOCAL[alertCfg.local] || ALERT_LOCAL.hp}</Text>
+                  </Pressable>
+                )}
                 <Pressable onPress={() => { setAlertOpen(false); setSel('alert'); setLayoutMode(true); }} style={{ paddingHorizontal: 12, height: 36, borderRadius: 8, justifyContent: 'center', borderWidth: 1, borderColor: C.border, backgroundColor: C.input }}>
                   <Text style={{ color: C.text, fontWeight: '700' }}>📍 Yerini / boyutunu ayarla</Text>
                 </Pressable>

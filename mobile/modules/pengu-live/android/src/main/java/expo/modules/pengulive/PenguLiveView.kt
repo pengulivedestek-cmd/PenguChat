@@ -398,7 +398,7 @@ class PenguLiveView(context: Context, appContext: AppContext) : ExpoView(context
   }
 
   // ---- Ekran öğeleri (logo, resim, donate bar) ----
-  private class Ov(val id: String, val type: String, val x: Float, val y: Float, val w: Float, val src: String, val shape: String, val sound: Boolean, val rot: Int, val mirror: Boolean, val render: String = "gpu", val snd: String = "")
+  private class Ov(val id: String, val type: String, val x: Float, val y: Float, val w: Float, val src: String, val shape: String, val sound: Boolean, val rot: Int, val mirror: Boolean, val render: String = "gpu", val snd: String = "", val sndLocal: String = "hp")
   private class Live(var ov: Ov, val filter: BaseObjectFilterRender, var aspect: Float, var bmp: Bitmap?, val web: WebView?) {
     // Donate sayfası için iki resim sırayla kullanılır (her yarım saniyede yeni resim oluşturmamak için)
     val frames = arrayOfNulls<Bitmap>(2)
@@ -525,7 +525,7 @@ class PenguLiveView(context: Context, appContext: AppContext) : ExpoView(context
       (0 until a.length()).map { a.getJSONObject(it) }.filter { it.optBoolean("on", true) }.map {
         Ov(it.optString("id"), it.optString("type"), it.optDouble("x", 0.0).toFloat(), it.optDouble("y", 0.0).toFloat(),
           it.optDouble("w", 15.0).toFloat(), it.optString("src"), it.optString("shape", "bar"), it.optBoolean("sound", true),
-          it.optInt("rot", 0), it.optBoolean("mirror", false), it.optString("render", "gpu"), it.optString("snd"))
+          it.optInt("rot", 0), it.optBoolean("mirror", false), it.optString("render", "gpu"), it.optString("snd"), it.optString("sl", "hp"))
       }
     }.getOrDefault(emptyList())
     val ids = list.map { it.id }.toSet()
@@ -582,7 +582,7 @@ class PenguLiveView(context: Context, appContext: AppContext) : ExpoView(context
       "text" -> {
         val bmp = textBitmap(o.src) ?: return null
         filter.setImage(bmp)
-        if (o.snd.startsWith("https://")) AlertAudio.playUrl(o.snd, 1f)
+        if (o.snd.startsWith("https://")) { AlertAudio.playUrl(o.snd, 1f); playLocal(o.snd, o.sndLocal) }
         Live(o, filter, bmp.height.toFloat() / bmp.width, bmp, null)
       }
       "web" -> {
@@ -673,6 +673,33 @@ class PenguLiveView(context: Context, appContext: AppContext) : ExpoView(context
     fl.draw(c)
     bmp
   }.getOrNull()
+
+  // 🔔 Alert sesi yayıncının telefonunda da çalsın. "hp": sadece kulaklık takılıysa (hoparlörden çalarsa
+  // mikrofon duyup yayına ikinci kez, yankılı gider), "all": her zaman, "off": hiç.
+  private fun playLocal(url: String, mode: String) {
+    if (mode == "off" || (mode != "all" && !headphonesOn())) return
+    runCatching {
+      val mp = android.media.MediaPlayer()
+      mp.setAudioAttributes(android.media.AudioAttributes.Builder()
+        .setUsage(android.media.AudioAttributes.USAGE_MEDIA)
+        .setContentType(android.media.AudioAttributes.CONTENT_TYPE_SONIFICATION).build())
+      mp.setOnPreparedListener { it.start() }
+      mp.setOnCompletionListener { it.release() }
+      mp.setOnErrorListener { m, _, _ -> m.release(); true }
+      mp.setDataSource(url)
+      mp.prepareAsync()
+    }
+  }
+
+  private fun headphonesOn(): Boolean = runCatching {
+    val am = context.getSystemService(android.content.Context.AUDIO_SERVICE) as android.media.AudioManager
+    val kinds = setOf(
+      android.media.AudioDeviceInfo.TYPE_WIRED_HEADPHONES, android.media.AudioDeviceInfo.TYPE_WIRED_HEADSET,
+      android.media.AudioDeviceInfo.TYPE_BLUETOOTH_A2DP, android.media.AudioDeviceInfo.TYPE_BLUETOOTH_SCO,
+      android.media.AudioDeviceInfo.TYPE_USB_HEADSET, 26 /* BLE kulaklık */,
+    )
+    am.getDevices(android.media.AudioManager.GET_DEVICES_OUTPUTS).any { it.type in kinds }
+  }.getOrDefault(false)
 
   private fun loadImage(path: String): Bitmap? = runCatching {
     val opts = BitmapFactory.Options().apply { inJustDecodeBounds = true }
