@@ -40,6 +40,18 @@ object AlertAudio {
     }
   }
 
+  // 🔔 Kullanıcının seçtiği alert sesi (telefondaki dosya); en fazla 10 saniyesi çalar
+  fun playFile(path: String, vol: Float) {
+    if (!path.startsWith("/")) return
+    worker.execute {
+      val pcm = synchronized(cache) { cache[path] } ?: runCatching { decode { it.setDataSource(path) } }.getOrNull()?.let { p ->
+        val max = sampleRate * channels * 10
+        (if (p.size > max) p.copyOf(max) else p).also { synchronized(cache) { cache[path] = it } }
+      }
+      pcm?.let { add(it, vol) }
+    }
+  }
+
   fun playBytes(b64: String, vol: Float) {
     worker.execute {
       val dir = tmpDir ?: return@execute

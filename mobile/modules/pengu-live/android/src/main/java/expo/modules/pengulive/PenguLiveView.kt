@@ -583,6 +583,7 @@ class PenguLiveView(context: Context, appContext: AppContext) : ExpoView(context
         val bmp = textBitmap(o.src) ?: return null
         filter.setImage(bmp)
         if (o.snd.startsWith("https://")) { AlertAudio.playUrl(o.snd, 1f); playLocal(o.snd, o.sndLocal) }
+        else if (o.snd.startsWith("/")) { AlertAudio.playFile(o.snd, 1f); playLocal(o.snd, o.sndLocal) }
         Live(o, filter, bmp.height.toFloat() / bmp.width, bmp, null)
       }
       "web" -> {
@@ -688,6 +689,8 @@ class PenguLiveView(context: Context, appContext: AppContext) : ExpoView(context
       mp.setOnErrorListener { m, _, _ -> m.release(); true }
       mp.setDataSource(url)
       mp.prepareAsync()
+      // Uzun ses alerti uzatmasın: en fazla 10 saniye
+      main.postDelayed({ runCatching { if (mp.isPlaying) mp.stop() }; runCatching { mp.release() } }, 10_000)
     }
   }
 

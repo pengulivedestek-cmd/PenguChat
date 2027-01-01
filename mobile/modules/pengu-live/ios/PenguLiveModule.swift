@@ -40,7 +40,10 @@ public class PenguLiveModule: Module {
       let dir = fm.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("pengu_overlays", isDirectory: true)
       try fm.createDirectory(at: dir, withIntermediateDirectories: true)
       let src = uri.hasPrefix("file://") ? URL(string: uri)! : URL(fileURLWithPath: uri)
-      let out = dir.appendingPathComponent("img_\(Int(Date().timeIntervalSince1970 * 1000))")
+      // Dosya uzantısı korunur (ses dosyalarının türü anlaşılsın)
+      let ext = src.pathExtension.lowercased()
+      let name = "img_\(Int(Date().timeIntervalSince1970 * 1000))" + (ext.count >= 2 && ext.count <= 5 ? "." + ext : "")
+      let out = dir.appendingPathComponent(name)
       try fm.copyItem(at: src, to: out)
       return out.path
     }

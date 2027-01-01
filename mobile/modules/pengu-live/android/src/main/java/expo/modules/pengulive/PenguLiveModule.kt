@@ -33,7 +33,9 @@ class PenguLiveModule : Module() {
     AsyncFunction("importImage") { uri: String ->
       val ctx = appContext.reactContext ?: throw IllegalStateException("no context")
       val dir = File(ctx.filesDir, "pengu_overlays").apply { mkdirs() }
-      val out = File(dir, "img_" + System.currentTimeMillis())
+      // Dosya uzantısı korunur (ses dosyalarının türü anlaşılsın)
+      val ext = uri.substringAfterLast('/').substringAfterLast('.', "").lowercase().takeIf { it.length in 2..5 && it.all { c -> c.isLetterOrDigit() } }
+      val out = File(dir, "img_" + System.currentTimeMillis() + (ext?.let { ".$it" } ?: ""))
       val input = if (uri.startsWith("content://")) ctx.contentResolver.openInputStream(Uri.parse(uri))
         else File(uri.removePrefix("file://")).inputStream()
       input?.use { i -> out.outputStream().use { o -> i.copyTo(o) } } ?: throw IllegalStateException("Resim açılamadı")

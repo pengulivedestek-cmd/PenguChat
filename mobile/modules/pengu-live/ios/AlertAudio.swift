@@ -61,6 +61,24 @@ final class AlertAudio: NSObject, WKScriptMessageHandler {
   // 🔔 Uygulamanın kendi alert sesi (yayına karışır)
   func playAlert(_ s: String) {
     if s.hasPrefix("https://"), let u = URL(string: s) { playURL(u, 1) }
+    else if s.hasPrefix("/") { playFile(s) }
+  }
+
+  // Kullanıcının seçtiği alert sesi (telefondaki dosya); en fazla 10 saniyesi çalar
+  private func playFile(_ path: String) {
+    queue.async { [weak self] in
+      guard let self else { return }
+      if let b = self.cache[path] { self.addLocked(b, 1); return }
+      guard let file = try? AVAudioFile(forReading: URL(fileURLWithPath: path)), file.length > 0 else { return }
+      let n = AVAudioFrameCount(min(file.length, AVAudioFramePosition(file.processingFormat.sampleRate * 10)))
+      guard let src = AVAudioPCMBuffer(pcmFormat: file.processingFormat, frameCapacity: n),
+            (try? file.read(into: src, frameCount: n)) != nil,
+            let out = self.convert(src) else { return }
+      self.cache[path] = out
+      self.cacheOrder.append(path)
+      if self.cacheOrder.count > 8 { self.cache.removeValue(forKey: self.cacheOrder.removeFirst()) }
+      self.addLocked(out, 1)
+    }
   }
 
   private func playURL(_ url: URL, _ vol: Float) {

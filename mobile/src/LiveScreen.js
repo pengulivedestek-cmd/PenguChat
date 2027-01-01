@@ -309,7 +309,7 @@ export default function LiveScreen({ C, onClose, userAgent, unlocked = true, cha
     const tp = ALERT_TYPES.find((x) => x.k === k);
     const t = alertCfg.t[k] || {};
     if (!tp) return null;
-    return { seq: preview ? 'p' : String(++alertSeq.current), k, preview: !!preview, text: alertText(t.text || tp.def, user, amt), src: t.src || '', aspect: t.aspect || 1 };
+    return { seq: preview ? 'p' : String(++alertSeq.current), k, preview: !!preview, text: alertText(t.text || tp.def, user, amt), src: t.src || '', aspect: t.aspect || 1, snd: t.snd || '' };
   };
   const pushAlert = (a) => {
     if (!a || !a.text) return;
@@ -382,7 +382,7 @@ export default function LiveScreen({ C, onClose, userAgent, unlocked = true, cha
     const y = ao.y - (1 - out) * 4;
     return [
       { id: 'alm' + cur.seq, type: cur.src ? 'image' : 'logo', on: true, x: ao.x + (ao.w - mw) / 2, y, w: mw, src: cur.src },
-      { id: 'alt' + cur.seq, type: 'text', on: true, x: ao.x, y: y + mh + 0.5, w: ao.w, src: cur.text, snd: cur.preview || !alertCfg.sound ? '' : ALERT_SOUND, sl: ALERT_LOCAL[alertCfg.local] ? alertCfg.local : 'hp' },
+      { id: 'alt' + cur.seq, type: 'text', on: true, x: ao.x, y: y + mh + 0.5, w: ao.w, src: cur.text, snd: cur.preview || !alertCfg.sound ? '' : cur.snd || ALERT_SOUND, sl: ALERT_LOCAL[alertCfg.local] ? alertCfg.local : 'hp' },
     ];
   })();
   const alertNativeKey = JSON.stringify(alertNative);
@@ -469,6 +469,30 @@ export default function LiveScreen({ C, onClose, userAgent, unlocked = true, cha
     } catch (e) {
       setError('Resim eklenemedi: ' + String(e?.message || e));
     }
+  };
+  // 🎵 Alert sesi seç (Dosyalar / İndirilenler: MP3, WAV, M4A…); en fazla 10 saniyesi çalar
+  const pickAlertSound = async (k) => {
+    try {
+      const DocumentPicker = require('expo-document-picker');
+      const r = await DocumentPicker.getDocumentAsync({ type: ['audio/*'], copyToCacheDirectory: true, multiple: false });
+      if (r.canceled || !r.assets?.[0]) return;
+      const d = r.assets[0];
+      if (d.size && d.size > 10 * 1024 * 1024) { setError('Ses dosyası çok büyük (en fazla 10 MB).'); return; }
+      let uri = d.uri;
+      if (Platform.OS === 'android' && uri.startsWith('file://')) { try { uri = decodeURI(uri); } catch {} }
+      const snd = live ? await live.importImage(uri) : uri;
+      const old = (alertCfg.t[k] || {}).snd;
+      if (old && old !== snd) live?.deleteImage(old).catch(() => {});
+      saveAlertCfg({ ...alertCfg, t: { ...alertCfg.t, [k]: { ...(alertCfg.t[k] || {}), snd, sndName: String(d.name || 'ses').slice(0, 40) } } });
+    } catch (e) {
+      setError('Ses eklenemedi: ' + String(e?.message || e));
+    }
+  };
+  const resetAlertSound = (k) => {
+    const old = (alertCfg.t[k] || {}).snd;
+    if (old) live?.deleteImage(old).catch(() => {});
+    const { snd, sndName, ...rest } = alertCfg.t[k] || {}; // eslint-disable-line no-unused-vars
+    saveAlertCfg({ ...alertCfg, t: { ...alertCfg.t, [k]: rest } });
   };
   const resetAlertMedia = (k) => {
     const old = (alertCfg.t[k] || {}).src;
@@ -937,7 +961,7 @@ export default function LiveScreen({ C, onClose, userAgent, unlocked = true, cha
                 </Pressable>
               </View>
               <Text style={{ color: C.muted, fontSize: 12 }}>Abone, hediye abone, bit, Kicks ve bağış gelince yayında PenguLive logosu (ya da seçtiğin GIF) ve yazı çıkar. Link gerekmez. Yerini ve boyutunu 🖼️ düzenleme ekranında "🔔 Alertler" kutusunu sürükleyerek ayarlarsın.</Text>
-              <Text style={{ color: C.muted, fontSize: 12 }}>GIF / resim: internetten indirdiğini "📁 Dosyalardan" (İndirilenler), fotoğraflarındakini "🖼️ Galeriden" seç. Yazıda {'{isim}'} yerine kişinin adı (sarı), {'{miktar}'} yerine miktar yazılır. Bağışlar için Streamlabs bağlı olmalı (🔔 Etkinlikler).</Text>
+              <Text style={{ color: C.muted, fontSize: 12 }}>Ses: "🎵 Ses seç" ile Dosyalar'dan MP3 / WAV / M4A seç (en fazla 10 saniyesi çalar). GIF / resim: internetten indirdiğini "📁 Dosyalardan" (İndirilenler), fotoğraflarındakini "🖼️ Galeriden" seç. Yazıda {'{isim}'} yerine kişinin adı (sarı), {'{miktar}'} yerine miktar yazılır. Bağışlar için Streamlabs bağlı olmalı (🔔 Etkinlikler).</Text>
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
                 <Pressable onPress={() => saveAlertCfg({ ...alertCfg, sound: !alertCfg.sound })} style={{ paddingHorizontal: 12, height: 36, borderRadius: 8, justifyContent: 'center', backgroundColor: alertCfg.sound ? '#16a34a' : '#dc2626' }}>
                   <Text style={{ color: '#fff', fontWeight: '700' }}>{alertCfg.sound ? '🔊 Ses açık' : '🔇 Ses kapalı'}</Text>
@@ -996,6 +1020,17 @@ export default function LiveScreen({ C, onClose, userAgent, unlocked = true, cha
                       {t.text != null && t.text !== tp.def && (
                         <Pressable onPress={() => setT({ text: undefined })} style={{ paddingHorizontal: 10, height: 32, borderRadius: 8, justifyContent: 'center', borderWidth: 1, borderColor: C.border }}>
                           <Text style={{ color: C.text, fontWeight: '700', fontSize: 12 }}>↺ Yazıyı sıfırla</Text>
+                        </Pressable>
+                      )}
+                    </View>
+                    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
+                      <Text style={{ color: C.muted, fontSize: 12, maxWidth: 150 }} numberOfLines={1}>🔊 {t.snd ? t.sndName || 'Özel ses' : 'Varsayılan ses'}</Text>
+                      <Pressable onPress={() => pickAlertSound(tp.k)} style={{ paddingHorizontal: 10, height: 32, borderRadius: 8, justifyContent: 'center', backgroundColor: '#0e8f8a' }}>
+                        <Text style={{ color: '#fff', fontWeight: '700', fontSize: 12 }}>🎵 {t.snd ? 'Sesi değiştir' : 'Ses seç'}</Text>
+                      </Pressable>
+                      {!!t.snd && (
+                        <Pressable onPress={() => resetAlertSound(tp.k)} style={{ paddingHorizontal: 10, height: 32, borderRadius: 8, justifyContent: 'center', borderWidth: 1, borderColor: C.border }}>
+                          <Text style={{ color: C.text, fontWeight: '700', fontSize: 12 }}>🔔 Varsayılan ses</Text>
                         </Pressable>
                       )}
                       <View style={{ flex: 1 }} />
