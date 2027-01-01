@@ -1511,8 +1511,11 @@ async function gql(q,v){var t=ck('auth-token'); if(!t) throw new Error('login');
   if(r.status===401) throw new Error('login');
   var j=await r.json(); if(j.errors&&j.errors.length) throw new Error(j.errors[0].message||'Twitch hatası'); return j.data||{};}
 async function kk(path,method,body){var t=ck('session_token'); if(!t) throw new Error('login');
-  var h={Accept:'application/json',Authorization:'Bearer '+t}; var x=ck('XSRF-TOKEN'); if(x) h['X-XSRF-TOKEN']=x; if(body) h['Content-Type']='application/json';
-  var r=await fetch(path,{method:method||'GET',credentials:'include',headers:h,body:body?JSON.stringify(body):undefined});
+  var x=ck('XSRF-TOKEN');
+  function go(auth){ var h={Accept:'application/json',Authorization:'Bearer '+auth}; if(x) h['X-XSRF-TOKEN']=x; if(body) h['Content-Type']='application/json';
+    return fetch(path,{method:method||'GET',credentials:'include',headers:h,body:body?JSON.stringify(body):undefined}); }
+  var r=await go(x||t);
+  if((r.status===401||r.status===403)&&x&&x!==t) r=await go(t);
   if(r.status===401) throw new Error('login'); if(!r.ok) throw new Error('Kick kabul etmedi ('+r.status+')');
   var tx=await r.text(); return tx?JSON.parse(tx):{};}
 var me=null;
@@ -1536,7 +1539,7 @@ var ops={
       var e=null; try{ var d=await gql('mutation($input:UpdateBroadcastSettingsInput!){updateBroadcastSettings(input:$input){error}}',{input:inp}); e=d.updateBroadcastSettings&&d.updateBroadcastSettings.error; }catch(er){ if(er.message==='login') throw er; e=er.message; }
       if(e) throw (d0.user.id!==u.id?noPerm(d0.user.login):new Error(String(e))); return true; }
     var sl=a.ch||(await kkMe()).slug; var body={stream_title:a.title}; if(a.cat) body.category_id=Number(a.cat.id);
-    try{ await kk('/api/v2/channels/'+sl+'/stream-info','PATCH',body); }catch(er){ if(/\\((401|403)\\)/.test(er.message)) throw noPerm(sl); throw er; }
+    try{ await kk('/api/v2/channels/'+sl+'/stream-info','PATCH',body); }catch(er){ if(/\\((401|403)\\)/.test(er.message)){ var mine=''; try{ mine=(await kkMe()).slug; }catch(_){} throw (mine&&mine===sl)?new Error('Kick kaydetmedi. Kick hesabından çıkış yapıp tekrar giriş yap, sonra yeniden dene.'):noPerm(sl); } throw er; }
     return true; }
 };
 window.__penguInfo=function(id,op,a){ ops[op](a||{}).then(function(r){send({id:id,ok:true,data:r});},function(e){send({id:id,ok:false,err:String((e&&e.message)||e)});}); };

@@ -303,11 +303,16 @@
     const kk = async (path, method, body) => {
       const t = cookie('session_token');
       if (!t) throw new Error('login');
-      const h = { Accept: 'application/json', Authorization: 'Bearer ' + t };
+      // Kick sitesi artık XSRF anahtarını "Bearer" olarak gönderiyor (eski yol: session_token). Önce sitenin yolu, olmazsa eskisi.
       const x = cookie('XSRF-TOKEN');
-      if (x) h['X-XSRF-TOKEN'] = x;
-      if (body) h['Content-Type'] = 'application/json';
-      const r = await fetch(path, { method: method || 'GET', credentials: 'include', headers: h, body: body ? JSON.stringify(body) : undefined });
+      const go = (auth) => {
+        const h = { Accept: 'application/json', Authorization: 'Bearer ' + auth };
+        if (x) h['X-XSRF-TOKEN'] = x;
+        if (body) h['Content-Type'] = 'application/json';
+        return fetch(path, { method: method || 'GET', credentials: 'include', headers: h, body: body ? JSON.stringify(body) : undefined });
+      };
+      let r = await go(x || t);
+      if ((r.status === 401 || r.status === 403) && x && x !== t) r = await go(t);
       if (r.status === 401) throw new Error('login');
       if (!r.ok) throw new Error('Kick kabul etmedi (' + r.status + ')');
       const tx = await r.text();
@@ -388,7 +393,12 @@
         try {
           await kk('/api/v2/channels/' + sl + '/stream-info', 'PATCH', body);
         } catch (er) {
-          if (/\((401|403)\)/.test(er.message)) throw noPerm(sl);
+          if (/\((401|403)\)/.test(er.message)) {
+            // Kendi kanalıysa yetki sorunu değil: Kick girişi eskimiş olabilir
+            let mine = '';
+            try { mine = (await kkMe()).slug; } catch {}
+            throw mine && mine === sl ? new Error('Kick kaydetmedi (' + er.message.replace(/\D/g, '') + '). Kick hesabından çıkış yapıp tekrar giriş yap, sonra yeniden dene.') : noPerm(sl);
+          }
           throw er;
         }
         return true;
