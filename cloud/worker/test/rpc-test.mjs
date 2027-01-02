@@ -338,6 +338,8 @@ r=await rpc('kick_cikis',{p_c:CIH}); ok(r.s===200&&r.b===true,'kick_cikis');
 { const p=await raw('/baglan/kick/basla?c=kisa'); const t=await p.text(); ok(p.status>=400&&/<html/.test(t),'baglan/kick/basla hatalı numara'); }
 { const p=await raw('/baglan/kick/donus?state=yok&code=x'); ok(p.status>=400,'baglan/kick/donus bilinmeyen state'); }
 { const p=await raw('/baglan/kick/olay',{method:'POST',body:'{}'}); ok(p.status===200,'baglan/kick/olay'); }
+r=await rpc('kick_ara',{p_q:'a'}); ok(r.s===200&&Array.isArray(r.b)&&r.b.length===0,'kick_ara kısa arama');
+r=await rpc('tw_ara',{p_c:CIH,p_q:'just'}); ok(r.s===400,'tw_ara bağlantısız');
 r=await rpc('tw_durum',{p_c:CIH}); ok(r.s===200&&r.b.bagli===false,'tw_durum bağlı değil');
 r=await rpc('tw_kaydet',{p_c:CIH,p_title:'x'}); ok(r.s===400&&/bağlantı yok/.test(JSON.stringify(r.b)),'tw_kaydet bağlantısız reddedilir');
 r=await rpc('tw_cikis',{p_c:CIH}); ok(r.s===200&&r.b===true,'tw_cikis');

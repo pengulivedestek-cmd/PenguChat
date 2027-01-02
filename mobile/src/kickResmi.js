@@ -48,6 +48,9 @@ export async function bilgi(p) {
 export async function kaydet(p, title, cat) {
   return rpc(OP[p] + '_kaydet', { p_c: await cihaz(false), p_title: title, p_cat: cat && cat.id ? String(cat.id) : '' });
 }
+export async function ara(p, q) {
+  return rpc(OP[p] + '_ara', p === 'twitch' ? { p_c: await cihaz(false), p_q: q } : { p_q: q });
+}
 export async function cikis(p) {
   const c = await cihaz(false);
   if (c) await rpc(OP[p] + '_cikis', { p_c: c }).catch(() => {});

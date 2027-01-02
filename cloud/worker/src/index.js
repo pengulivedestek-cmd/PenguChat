@@ -1235,6 +1235,23 @@ const OPS = {
     }
     return true;
   },
+  // Kategori arama (resmi API)
+  async kick_ara(db, a, env) {
+    const q = String(a.p_q || '').trim().slice(0, 50);
+    if (q.length < 2) return [];
+    const tok = await kickToken(db, env);
+    if (!tok) throw new Fail('Kick şu an cevap vermiyor', 503);
+    const r = await fetch(KICK_API + '/categories?q=' + encodeURIComponent(q), { headers: { Authorization: 'Bearer ' + tok, Accept: 'application/json' } });
+    if (!r.ok) throw new Fail('Kick kabul etmedi (' + r.status + ')', 400);
+    const j = await r.json().catch(() => ({}));
+    return ((j && j.data) || []).slice(0, 8).map((c) => ({ id: c.id, name: String(c.name || '') }));
+  },
+  async tw_ara(db, a, env) {
+    const q = String(a.p_q || '').trim().slice(0, 50);
+    if (q.length < 2) return [];
+    const j = await twApi(db, env, a.p_c, '/search/categories?first=8&query=' + encodeURIComponent(q));
+    return ((j && j.data) || []).map((c) => ({ id: String(c.id), name: String(c.name || '') }));
+  },
   async tw_durum(db, a) {
     if (!CIHAZ_RE.test(String(a.p_c || ''))) return { bagli: false };
     const row = await db.prepare("SELECT ad, slug FROM oauth_link WHERE cihaz = ? AND platform = 'twitch'").bind(a.p_c).first();

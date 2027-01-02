@@ -1609,9 +1609,11 @@ export function InfoSheet({ C, ins, platform, setPlatform, userAgent, onClose, o
       const r = await KR.durum(platform);
       setResmi(r);
       if (resmiOk(r)) {
-        try { return await KR.bilgi(platform); } catch (e) { if (KR.baglantiYok(e)) setResmi({ bagli: false }); }
+        try { return await KR.bilgi(platform); } catch (e) { if (KR.baglantiYok(e)) { setResmi({ bagli: false }); return {}; } throw e; }
       }
-      return call('get', { ch });
+      // Başkasının kanalı (editör olarak): resmi yol sadece kendi kanalına izin veriyor, o zaman sitenin yolu
+      if (r && r.bagli) return call('get', { ch });
+      return {}; // bağlı değil: önce resmi bağlanmalı (taslak gösterilir)
     })()
       .then(async (d) => {
         const dr = await draft;
@@ -1634,23 +1636,36 @@ export function InfoSheet({ C, ins, platform, setPlatform, userAgent, onClose, o
     const text = q.trim();
     if (text.length < 2) return setHits([]);
     const t = setTimeout(() => {
-      call('search', { q: text }).then(setHits).catch(() => setHits([]));
+      (resmi && resmi.bagli && !resmiOk(resmi) ? call('search', { q: text }) : KR.ara(platform, text)).then(setHits).catch(() => setHits([]));
     }, 350);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [q, platform]);
+  }, [q, platform, resmi]);
 
+  // 🔗 Resmi bağlantı sayfasını aç (Kick / Twitch girişi + izin)
+  const startConnect = async () => {
+    try { setBaglan(KR.baglanUrl(platform, await KR.cihaz(true))); }
+    catch (e) { setMsg({ t: String(e.message || e), ok: false }); }
+  };
   const save = async () => {
     if (!title.trim()) return setMsg({ t: 'Başlığı yaz.', ok: false });
     setBusy(true);
     setMsg(null);
     try {
-      let done = false;
-      if (resmiOk(resmi)) {
-        try { await KR.kaydet(platform, title.trim(), cat); done = true; }
-        catch (e) { if (KR.baglantiYok(e)) setResmi({ bagli: false }); else throw e; }
+      if (!resmi || !resmi.bagli) {
+        // Bağlı değil: yazılanlar saklanır, bağlantı sayfası açılır; bağlanınca tekrar Kaydet'e basılır
+        keep(title.trim(), cat, true);
+        setMsg({ t: `Bir kere ${LABEL[platform]}'e bağlan, sonra tekrar Kaydet'e bas.`, ok: false });
+        startConnect();
+        return;
       }
-      if (!done) await call('save', { title: title.trim(), cat, ch });
+      if (resmiOk(resmi)) {
+        try { await KR.kaydet(platform, title.trim(), cat); }
+        catch (e) {
+          if (KR.baglantiYok(e)) { setResmi({ bagli: false }); throw new Error(`${LABEL[platform]} bağlantısı düştü. "🔗 Resmi bağlan" ile tekrar bağlan.`); }
+          throw e;
+        }
+      } else await call('save', { title: title.trim(), cat, ch }); // editör: başkasının kanalı
       keep(title.trim(), cat, false);
       setMsg({ t: `✓ ${LABEL[platform]}'te kaydedildi`, ok: true });
     } catch (e) {
@@ -1711,10 +1726,7 @@ export function InfoSheet({ C, ins, platform, setPlatform, userAgent, onClose, o
           </View>
         ) : (
           <Pressable
-            onPress={async () => {
-              try { setBaglan(KR.baglanUrl(platform, await KR.cihaz(true))); }
-              catch (e) { setMsg({ t: String(e.message || e), ok: false }); }
-            }}
+            onPress={startConnect}
             style={{ paddingHorizontal: 12, paddingVertical: 8, borderRadius: 8, backgroundColor: color, alignSelf: 'flex-start' }}
           >
             <Text style={{ color: '#fff', fontWeight: '700' }}>🔗 {LABEL[platform]}'e resmi bağlan (önerilen)</Text>
@@ -1749,7 +1761,7 @@ export function InfoSheet({ C, ins, platform, setPlatform, userAgent, onClose, o
             <Text style={{ color: C.text, fontWeight: '700' }}>Kapat</Text>
           </Pressable>
           <Pressable onPress={save} disabled={busy} style={{ flex: 2, height: 42, borderRadius: 10, justifyContent: 'center', alignItems: 'center', backgroundColor: color, opacity: busy ? 0.6 : 1 }}>
-            <Text style={{ color: '#fff', fontWeight: '700' }}>{busy ? 'Bekle…' : `${LABEL[platform]}'te kaydet`}</Text>
+            <Text style={{ color: '#fff', fontWeight: '700' }}>{busy ? 'Bekle…' : resmi && !resmi.bagli ? `🔗 Önce ${LABEL[platform]}'e bağlan` : `${LABEL[platform]}'te kaydet`}</Text>
           </Pressable>
         </View>
         {!!onWeb && (
