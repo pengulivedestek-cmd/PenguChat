@@ -150,6 +150,47 @@
     $('[data-act="compose"]', panes[p].el)?.classList.toggle('on', compose[p]);
   }
 
+  // ---- 🔗 Resmi hesap bağlantısı (Kick / Twitch resmi API) ----
+  // Bilgisayarda sadece bağlantı numarası saklanır; kendi kanalında başlık / kategori bununla kaydedilir
+  const RES_KEY = 'penguchat:resmiCihaz';
+  const RES_OP = { kick: 'kick', twitch: 'tw' };
+  const resmi = {
+    st: { twitch: null, kick: null },
+    async cihaz(create) {
+      let c = ''; try { c = localStorage.getItem(RES_KEY) || ''; } catch {}
+      if (!c && create) {
+        const r = await window.dualChat.resmiRpc('baglan_oturum', {});
+        if (!r.ok || !r.data || !r.data.c) throw new Error(r.err || 'Sunucuya ulaşılamadı');
+        c = r.data.c; try { localStorage.setItem(RES_KEY, c); } catch {}
+      }
+      return c;
+    },
+    async durum(p) {
+      const c = await this.cihaz(false);
+      if (!c) return (this.st[p] = { bagli: false });
+      const r = await window.dualChat.resmiRpc(RES_OP[p] + '_durum', { p_c: c });
+      return (this.st[p] = r.ok ? r.data : { bagli: false, hata: true });
+    },
+    async op(p, name, a = {}) {
+      const r = await window.dualChat.resmiRpc(RES_OP[p] + '_' + name, { p_c: await this.cihaz(false), ...a });
+      if (!r.ok) { if (/bağlantı yok/.test(r.err || '')) this.st[p] = { bagli: false }; throw new Error(r.err || 'hata'); }
+      return r.data;
+    },
+    async baglan(p) {
+      const ok = await window.dualChat.resmiBaglan(p, await this.cihaz(true));
+      await this.durum(p);
+      return ok && this.st[p] && this.st[p].bagli;
+    },
+    async cikis(p) { try { await this.op(p, 'cikis'); } catch {} this.st[p] = { bagli: false }; },
+  };
+  // Açık kanal bağlı hesabın kendi kanalı mı (resmi yol sadece kendi kanalına izin veriyor)
+  const resmiOwn = (p) => {
+    const r = resmi.st[p];
+    if (!r || !r.bagli) return false;
+    const ch = String(state[p] || '').toLowerCase().replace(p === 'kick' ? /_/g : /$^/, '-');
+    return !ch || ch === String(r.slug || '').toLowerCase();
+  };
+
   // ---- 🏷️ Yayın başlığı / kategori: giriş yapılmış hesabın kendi kanalı (chat sayfası üzerinden) ----
   const info = { p: null, cat: null, timer: null };
   const infoName = { twitch: 'Twitch', kick: 'Kick' };
@@ -181,8 +222,17 @@
     infoSetCat(null);
     infoMsg('Okunuyor…');
     $('#infoDlg').classList.remove('hidden');
-    const r = await infoRun('get');
+    await resmi.durum(p);
     const dr = infoDraftGet(p);
+    let r;
+    if (resmiOwn(p)) {
+      try { const d = await resmi.op(p, 'bilgi'); r = { ok: true, data: { ...d, me: d.ch } }; } catch (e) { r = { ok: false, err: e.message }; }
+    } else if (resmi.st[p] && resmi.st[p].bagli) r = await infoRun('get'); // editör: başkasının kanalı
+    else {
+      if (dr) { $('#infoTitleIn').value = dr.title || ''; infoSetCat(dr.cat || null); }
+      $('#infoSave').textContent = `🔗 Önce ${infoName[p]}'e bağlan`;
+      return infoMsg(`Başlık / kategori için bir kere ${infoName[p]}'e resmi bağlan (Kaydet'e bas, açılan pencerede "İzin ver").`, '');
+    }
     if (!r.ok) {
       if (dr) { $('#infoTitleIn').value = dr.title || ''; infoSetCat(dr.cat || null); }
       return infoMsg(infoErr(r.err), 'err');
@@ -199,7 +249,9 @@
     const q = $('#infoQ').value.trim();
     if (q.length < 2) { $('#infoHits').innerHTML = ''; return; }
     info.timer = setTimeout(async () => {
-      const r = await infoRun('search', { q });
+      let r;
+      if (resmi.st[info.p] && resmi.st[info.p].bagli && !resmiOwn(info.p)) r = await infoRun('search', { q });
+      else { try { r = { ok: true, data: await resmi.op(info.p, 'ara', { p_q: q }) }; } catch { r = { ok: false }; } }
       const box = $('#infoHits');
       box.innerHTML = '';
       (r.ok ? r.data : []).forEach((h) => {
@@ -214,8 +266,23 @@
     const title = $('#infoTitleIn').value.trim();
     if (!title) return infoMsg('Başlığı yaz.', 'err');
     $('#infoSave').disabled = true;
+    const p = info.p;
+    if (!resmi.st[p] || !resmi.st[p].bagli) {
+      infoKeep(true);
+      infoMsg(`${infoName[p]} izin penceresi açıldı…`);
+      let ok = false;
+      try { ok = await resmi.baglan(p); } catch (e) { infoMsg(String(e.message || e), 'err'); }
+      $('#infoSave').disabled = false;
+      if (!ok) return infoMsg(`${infoName[p]}'e bağlanılmadı. Tekrar Kaydet'e basıp açılan pencerede "İzin ver" de.`, 'err');
+      $('#infoSave').textContent = `${infoName[p]}'te kaydet`;
+      return infoMsg(`✓ ${infoName[p]}'e bağlandın. Şimdi Kaydet'e bas.`, 'ok');
+    }
     infoMsg('Kaydediliyor…');
-    const r = await infoRun('save', { title, cat: info.cat });
+    let r;
+    if (resmiOwn(p)) {
+      try { await resmi.op(p, 'kaydet', { p_title: title, p_cat: info.cat && info.cat.id ? String(info.cat.id) : '' }); r = { ok: true }; }
+      catch (e) { r = { ok: false, err: /bağlantı yok/.test(e.message) ? `${infoName[p]} bağlantısı düştü. Kaydet'e tekrar bas, yeniden bağlan.` : e.message }; }
+    } else r = await infoRun('save', { title, cat: info.cat }); // editör: başkasının kanalı
     $('#infoSave').disabled = false;
     if (r.ok) { infoKeep(false); infoMsg(`✓ ${infoName[info.p]}'te kaydedildi`, 'ok'); }
     else infoMsg(infoErr(r.err), 'err');
@@ -349,6 +416,15 @@
         await window.dualChat.logoutOne(p); accounts[p] = ''; saveAccounts(); openChat(p);
       }
       if (action === 'switch-' + p) { await window.dualChat.logoutOne(p); accounts[p] = ''; saveAccounts(); window.dualChat.openLogin(p); }
+    }
+    for (const p of ['twitch', 'kick']) {
+      if (action !== 'resmi-' + p) continue;
+      const name = p === 'kick' ? 'Kick' : 'Twitch';
+      if (resmi.st[p] && resmi.st[p].bagli) {
+        if (confirm(name + ' resmi bağlantısı kaldırılsın mı? Başlık / kategori için tekrar bağlanman gerekir.')) await resmi.cikis(p);
+      } else {
+        try { if (await resmi.baglan(p)) alert('✅ ' + name + ' hesabın resmi olarak bağlandı.'); } catch (err) { alert(String(err.message || err)); }
+      }
     }
     if (action === 'logout' && confirm('Twitch ve Kick hesaplarından çıkış yapılsın mı?')) {
       await window.dualChat.logoutAll();
@@ -496,9 +572,14 @@
     $('#accKick').textContent = accounts.kick ? '✓ Bağlı: ' + accounts.kick : 'Giriş yap (bir kez yeter, her kanalda geçerli)';
     $('#accTwSwitch').classList.toggle('hidden', !accounts.twitch); $('#accTwOut').classList.toggle('hidden', !accounts.twitch);
     $('#accKkSwitch').classList.toggle('hidden', !accounts.kick); $('#accKkOut').classList.toggle('hidden', !accounts.kick);
+    for (const [p, id] of [['twitch', 'Tw'], ['kick', 'Kk']]) {
+      const r = resmi.st[p], name = p === 'kick' ? 'Kick' : 'Twitch';
+      $('#res' + id).querySelector('b').textContent = r && r.bagli ? `✅ ${name}: resmi bağlı` : `🔗 ${name}: resmi bağlan`;
+      $('#res' + id + 'S').textContent = r && r.bagli ? `${r.ad || r.slug} · kaldırmak için tıkla` : 'Başlık / kategori için (bir kere)';
+    }
   };
   window.dualChat.onLoginClosed((p) => { openChat(p); });
-  $('#settingsBtn').addEventListener('click', () => { accLabel(); settingsDlg.classList.remove('hidden'); });
+  $('#settingsBtn').addEventListener('click', () => { accLabel(); settingsDlg.classList.remove('hidden'); Promise.all([resmi.durum('twitch'), resmi.durum('kick')]).then(accLabel); });
   settingsDlg.addEventListener('click', (e) => {
     const item = e.target.closest('.set-item');
     if (!item) return;

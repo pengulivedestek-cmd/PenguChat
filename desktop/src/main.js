@@ -115,9 +115,11 @@ app.on('web-contents-created', (_e, contents) => {
 // 🔒 Hesap güvenliği: chat panelleri ve giriş pencereleri (adres çubuğu yok) sadece Twitch / Kick /
 // giriş sayfalarını açabilir. Başka bir siteye gidilmek istenirse uygulamada değil tarayıcıda açılır;
 // böylece uygulamanın içinde sahte bir "giriş yap" sayfası gösterilemez.
+// Resmi hesap bağlantısının dönüş sayfaları (kendi sitemiz, sadece /baglan/…)
+const isLinkPage = (url) => /^https:\/\/pengulive\.com\/baglan\/(kick|twitch)\/(basla|donus|tamam)(\?|$)/.test(String(url));
 function guardNavigation(contents) {
   const block = (e, url) => {
-    if (isInternal(url) || /^(about:blank|data:|blob:)/.test(url)) return;
+    if (isInternal(url) || isLinkPage(url) || /^(about:blank|data:|blob:)/.test(url)) return;
     e.preventDefault();
     if (/^https?:/.test(url)) shell.openExternal(url);
   };
@@ -144,6 +146,35 @@ app.on('web-contents-created', (_e, contents) => {
     params.partition = PARTITION;
   });
 });
+
+// 🔗 Resmi hesap bağlantısı (Kick / Twitch resmi API, pengulive.com sunucusu üzerinden).
+// Bilgisayarda sadece bir "bağlantı numarası" saklanır; platform anahtarları sunucuda şifreli durur.
+const PL_API = 'https://pengulive.com/api/';
+ipcMain.handle('resmi-rpc', async (_e, { op, args } = {}) => {
+  if (!/^(baglan_oturum|(kick|tw)_(durum|bilgi|kaydet|ara|cikis))$/.test(String(op))) return { ok: false, err: 'izin yok' };
+  try {
+    const r = await fetch(PL_API + op, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(args || {}) });
+    const t = await r.text();
+    let j = null;
+    try { j = t ? JSON.parse(t) : null; } catch {}
+    return r.ok ? { ok: true, data: j } : { ok: false, err: (j && j.message) || 'Sunucu hatası (' + r.status + ')' };
+  } catch {
+    return { ok: false, err: 'İnternet bağlantısı yok' };
+  }
+});
+// Kick / Twitch izin sayfası küçük bir pencerede (aynı oturum: girişliyse sadece "İzin ver"); "bağlandı" gelince kapanır
+ipcMain.handle('resmi-baglan', (_e, { p, c } = {}) => new Promise((resolve) => {
+  if (!['kick', 'twitch'].includes(p) || !/^[A-Za-z0-9_-]{40,64}$/.test(String(c || '')) || !mainWindow) return resolve(false);
+  const w = new BrowserWindow({ width: 520, height: 760, parent: mainWindow, autoHideMenuBar: true, backgroundColor: '#f0f0f0', title: (p === 'kick' ? 'Kick' : 'Twitch') + ' resmi bağlantı', webPreferences: { partition: PARTITION } });
+  let ok = false;
+  const chk = (_ev, u) => {
+    if (!ok && String(u).startsWith('https://pengulive.com/baglan/' + p + '/tamam')) { ok = true; setTimeout(() => !w.isDestroyed() && w.close(), 1200); }
+  };
+  w.webContents.on('did-navigate', chk);
+  w.webContents.on('did-redirect-navigation', chk);
+  w.on('closed', () => resolve(ok));
+  w.loadURL('https://pengulive.com/baglan/' + p + '/basla?c=' + encodeURIComponent(c));
+}));
 
 ipcMain.handle('set-always-on-top', (_e, value) => {
   if (!mainWindow) return false;

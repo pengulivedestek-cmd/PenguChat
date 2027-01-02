@@ -24,4 +24,6 @@ contextBridge.exposeInMainWorld('dualChat', {
   focusHost: () => ipcRenderer.invoke('focus-host'),
   focusGuest: (id) => ipcRenderer.invoke('focus-guest', id),
   onUpdate: (cb) => ipcRenderer.on('update-status', (_e, s) => cb(s)),
+  resmiRpc: (op, args) => ipcRenderer.invoke('resmi-rpc', { op, args }),
+  resmiBaglan: (p, c) => ipcRenderer.invoke('resmi-baglan', { p, c }),
 });
