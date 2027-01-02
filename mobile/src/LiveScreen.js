@@ -318,6 +318,8 @@ export default function LiveScreen({ C, onClose, userAgent, unlocked = true, cha
   };
   // ---- 🔔 Alertler ----
   const saveAlertCfg = (c) => { setAlertCfg(c); AsyncStorage.setItem(ALERT_STORE, JSON.stringify(c)).catch(() => {}); };
+  // Art arda gelen değişiklikler (kumandadan) birbirini ezmesin: her zaman en son ayarın üstüne yazılır
+  const updAlertCfg = (fn) => setAlertCfg((prev) => { const n = fn(prev); AsyncStorage.setItem(ALERT_STORE, JSON.stringify(n)).catch(() => {}); return n; });
   const alertOf = (k, user, amt, preview) => {
     const tp = ALERT_TYPES.find((x) => x.k === k);
     const t = alertCfg.t[k] || {};
@@ -399,6 +401,59 @@ export default function LiveScreen({ C, onClose, userAgent, unlocked = true, cha
     ];
   })();
   const alertNativeKey = JSON.stringify(alertNative);
+
+  // ---- 🎛️ Yayın kumandası: aynı hesaba resmi bağlı başka bir telefon bu yayını yönetebilir ----
+  // 2 sn'de bir durum sunucuya bildirilir, gelen komutlar uygulanır (sadece aynı hesap; başkası göremez)
+  const kumandaRef = useRef({});
+  kumandaRef.current = {
+    state: () => {
+      const ao = overlays.find((o) => o.id === 'alert') || {};
+      const cam = overlays.find((o) => o.id === 'cam');
+      const sent = platforms.filter((p) => status[p] === 'live').map((p) => (stats.sm || {})[p] || 0).filter((v) => v > 0);
+      return {
+        basladi: running, canli: running && anyLive, bas: running && startedAt ? startedAt : 0,
+        kbps: sent.length ? Math.round(Math.min(...sent) / 1000) : 0,
+        izleyici: { twitch: ownViewers.twitch ?? viewers.twitch ?? null, kick: ownViewers.kick ?? viewers.kick ?? null },
+        mic: !muted, cam: cam ? !!cam.on : null,
+        ov: overlays.filter((o) => o.type === 'logo' || o.type === 'image').slice(0, 20).map((o) => ({ id: o.id, ad: String(o.name || '').slice(0, 40), on: !!o.on })),
+        alert: { on: !!ao.on, ses: alertCfg.sound !== false, tur: ALERT_TYPES.map((t) => ({ k: t.k, ad: t.label, off: !!(alertCfg.t[t.k] || {}).off, yazi: (alertCfg.t[t.k] || {}).text ?? t.def })) },
+      };
+    },
+    run: (c) => {
+      const say = (t) => showToast('🎛️ Kumanda: ' + t);
+      switch (c.t) {
+        case 'ov': if (c.id === 'cam' || overlays.some((o) => o.id === c.id)) { updOv(String(c.id), { on: !!c.on }); say((c.on ? 'gösterildi: ' : 'gizlendi: ') + ((overlays.find((o) => o.id === c.id) || {}).name || '')); } break;
+        case 'test': if (ALERT_TYPES.some((x) => x.k === c.k)) { testAlert(c.k); say('test alerti'); } break;
+        case 'alertOn': updOv('alert', { on: !!c.on }); say(c.on ? 'alertler açıldı' : 'alertler kapatıldı'); break;
+        case 'sound': updAlertCfg((p) => ({ ...p, sound: !!c.on })); say(c.on ? 'alert sesi açıldı' : 'alert sesi kapatıldı'); break;
+        case 'alertType': if (ALERT_TYPES.some((x) => x.k === c.k)) updAlertCfg((p) => ({ ...p, t: { ...p.t, [c.k]: { ...(p.t[c.k] || {}), off: !!c.off } } })); break;
+        case 'alertText': if (ALERT_TYPES.some((x) => x.k === c.k)) { updAlertCfg((p) => ({ ...p, t: { ...p.t, [c.k]: { ...(p.t[c.k] || {}), text: String(c.text || '').slice(0, 100) || undefined } } })); say('alert yazısı değişti'); } break;
+        case 'mic': if (!!c.on === muted) toggleMic(); break;
+        case 'cam': ref.current?.switchCamera(); say('kamera çevrildi'); break;
+        default: break;
+      }
+    },
+  };
+  useEffect(() => {
+    let stop = false, busyK = false, last = '', lastAt = 0;
+    const tick = async () => {
+      if (stop || busyK) return;
+      busyK = true;
+      try {
+        // Durum değiştiyse ya da 8 sn geçtiyse gönderilir; yoksa sadece komut var mı diye bakılır
+        const st = kumandaRef.current.state();
+        const js = JSON.stringify({ ...st, kbps: 0, izleyici: 0 }); // bitrate / izleyici en geç 8 sn'de bir
+        const send = js !== last || Date.now() - lastAt > 8000;
+        if (send) { last = js; lastAt = Date.now(); }
+        const r = await KR.kumandaYayinda(send ? st : undefined);
+        for (const c of (r && r.cmds) || []) kumandaRef.current.run(c);
+      } catch {}
+      busyK = false;
+    };
+    tick();
+    const iv = setInterval(tick, 2000);
+    return () => { stop = true; clearInterval(iv); KR.kumandaKapat(); };
+  }, []);
 
   const ovJson = useMemo(() => JSON.stringify(overlays
     .filter((o) => o.type !== 'alert' && o.type !== 'web')

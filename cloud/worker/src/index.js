@@ -405,6 +405,16 @@ async function twLinkRoute(url, env) {
   return htmlPage('Bulunamadı', '', 404);
 }
 
+// ---- 🎛️ Yayın kumandası: aynı Kick / Twitch hesabına resmi bağlı başka bir telefon yayını yönetir ----
+// Yayın telefonu 2 sn'de bir durumunu bildirir ve bekleyen komutları alır; kumanda telefonu durumu okur, komut gönderir.
+// Kimlik: resmi bağlantıdaki platform + hesap numarası (uid). Aynı hesaba bağlı olmayan kimse kumanda edemez.
+const KUMANDA_CMD = /^(ov|test|alertOn|alertType|alertText|sound|mic|cam)$/;
+async function kimlikler(db, cihaz) {
+  if (!CIHAZ_RE.test(String(cihaz || ''))) return [];
+  const { results } = await db.prepare("SELECT platform, uid FROM oauth_link WHERE cihaz = ? AND uid != ''").bind(cihaz).all();
+  return results.map((r) => r.platform + ':' + r.uid);
+}
+
 async function kickLive(slug) {
   try {
     const r = await fetch('https://kick.com/api/v2/channels/' + encodeURIComponent(slug), { headers: { Accept: 'application/json', 'User-Agent': 'Mozilla/5.0' } });
@@ -567,7 +577,7 @@ function slugify(t) {
     .replace(/['’`]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').split('-').slice(0, 10).join('-').slice(0, 70).replace(/-+$/, '');
 }
 // ---- 💾 Yedek: bütün tablolar JSON olarak KV'ye (son 8 yedek tutulur) ----
-const BACKUP_SKIP = ['site_video_parts', 'sqlite_sequence', '_cf_KV', 'd1_migrations', 'oauth_state', 'oauth_link']; // giriş anahtarları yedeğe girmez
+const BACKUP_SKIP = ['site_video_parts', 'sqlite_sequence', '_cf_KV', 'd1_migrations', 'oauth_state', 'oauth_link', 'remote_state', 'remote_cmd']; // giriş anahtarları yedeğe girmez
 async function makeBackup(env) {
   const db = env.DB, t = new Date().toISOString();
   const tabs = (await db.prepare("SELECT name FROM sqlite_master WHERE type = 'table'").all()).results.map((x) => x.name).filter((n) => !BACKUP_SKIP.includes(n) && !n.startsWith('_cf'));
@@ -1277,6 +1287,60 @@ const OPS = {
     if (tok && env.TWITCH_CLIENT_ID) {
       try { await fetch('https://id.twitch.tv/oauth2/revoke', { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ client_id: env.TWITCH_CLIENT_ID, token: tok }).toString() }); } catch {}
     }
+    return true;
+  },
+  // 🎛️ Yayın telefonu: durumunu bildirir, bekleyen komutları alır (komutlar alınınca silinir)
+  async kumanda_yayinda(db, a) {
+    const ids = await kimlikler(db, a.p_c);
+    if (!ids.length) return { cmds: [] };
+    const t = Math.floor(Date.now() / 1000);
+    const q = ids.map(() => '?').join(',');
+    // Durum sadece değişince ya da birkaç saniyede bir gelir (veritabanı her 2 sn'de yazılmasın)
+    if (a.p_state !== undefined) {
+      let st = '';
+      try { st = JSON.stringify(a.p_state || {}); } catch {}
+      if (st.length > 8000) st = '{}';
+      await db.batch(ids.map((k) => db.prepare('INSERT OR REPLACE INTO remote_state (kim, cihaz, state, at) VALUES (?, ?, ?, ?)').bind(k, a.p_c, st, t)));
+    }
+    const { results } = await db.prepare(`SELECT id, cmd FROM remote_cmd WHERE kim IN (${q}) AND at >= ? ORDER BY id`).bind(...ids, t - 30).all();
+    const maxId = results.length ? results[results.length - 1].id : 0;
+    await db.prepare(`DELETE FROM remote_cmd WHERE (kim IN (${q}) AND id <= ?) OR at < ?`).bind(...ids, maxId, t - 60).run();
+    const cmds = [];
+    for (const r of results) { try { cmds.push(JSON.parse(r.cmd)); } catch {} }
+    return { cmds };
+  },
+  // Yayın ekranı kapanınca: kumandada "yayın ekranı kapalı" görünsün
+  async kumanda_kapat(db, a) {
+    const ids = await kimlikler(db, a.p_c);
+    for (const k of ids) await db.prepare('DELETE FROM remote_state WHERE kim = ? AND cihaz = ?').bind(k, a.p_c).run();
+    return true;
+  },
+  // 🎛️ Kumanda telefonu: aynı hesaba bağlı yayın telefonunun durumu (son 15 sn içinde haber verdiyse açık)
+  async kumanda_durum(db, a) {
+    const ids = await kimlikler(db, a.p_c);
+    if (!ids.length) return { bagli: false };
+    const q = ids.map(() => '?').join(',');
+    const row = await db.prepare(`SELECT state, at, cihaz FROM remote_state WHERE kim IN (${q}) AND cihaz != ? ORDER BY at DESC LIMIT 1`).bind(...ids, a.p_c).first();
+    const t = Math.floor(Date.now() / 1000);
+    if (!row || row.at < t - 15) return { bagli: true, acik: false };
+    let state = {};
+    try { state = JSON.parse(row.state || '{}'); } catch {}
+    return { bagli: true, acik: true, state, once: t - row.at };
+  },
+  async kumanda_komut(db, a) {
+    const ids = await kimlikler(db, a.p_c);
+    if (!ids.length) throw new Fail('bağlantı yok', 400);
+    const c = a.p_cmd && typeof a.p_cmd === 'object' ? a.p_cmd : null;
+    if (!c || !KUMANDA_CMD.test(String(c.t || ''))) throw new Fail('komut hatalı', 400);
+    const cmd = JSON.stringify(c);
+    if (cmd.length > 1000) throw new Fail('komut çok büyük', 400);
+    const t = Math.floor(Date.now() / 1000);
+    const q = ids.map(() => '?').join(',');
+    const on = await db.prepare(`SELECT kim FROM remote_state WHERE kim IN (${q}) AND cihaz != ? AND at >= ?`).bind(...ids, a.p_c, t - 15).all();
+    if (!on.results.length) throw new Fail('Yayın telefonunda yayın ekranı açık değil', 400);
+    const n = await db.prepare('SELECT COUNT(*) AS n FROM remote_cmd WHERE kim = ?').bind(on.results[0].kim).first();
+    if (n && n.n > 30) throw new Fail('çok fazla komut, biraz bekle', 429);
+    await db.prepare('INSERT INTO remote_cmd (kim, cmd, at) VALUES (?, ?, ?)').bind(on.results[0].kim, cmd, t).run();
     return true;
   },
   // Yönetici: Kick resmi API bağlantısını dener

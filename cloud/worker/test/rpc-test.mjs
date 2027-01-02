@@ -340,6 +340,9 @@ r=await rpc('kick_cikis',{p_c:CIH}); ok(r.s===200&&r.b===true,'kick_cikis');
 { const p=await raw('/baglan/kick/olay',{method:'POST',body:'{}'}); ok(p.status===200,'baglan/kick/olay'); }
 r=await rpc('kick_ara',{p_q:'a'}); ok(r.s===200&&Array.isArray(r.b)&&r.b.length===0,'kick_ara kısa arama');
 r=await rpc('tw_ara',{p_c:CIH,p_q:'just'}); ok(r.s===400,'tw_ara bağlantısız');
+r=await rpc('kumanda_durum',{p_c:CIH}); ok(r.s===200&&r.b.bagli===false,'kumanda_durum bağlantısız');
+r=await rpc('kumanda_yayinda',{p_c:CIH,p_state:{a:1}}); ok(r.s===200&&Array.isArray(r.b.cmds)&&r.b.cmds.length===0,'kumanda_yayinda bağlantısız');
+r=await rpc('kumanda_komut',{p_c:CIH,p_cmd:{t:'test',k:'sub'}}); ok(r.s===400,'kumanda_komut bağlantısız');
 r=await rpc('tw_durum',{p_c:CIH}); ok(r.s===200&&r.b.bagli===false,'tw_durum bağlı değil');
 r=await rpc('tw_kaydet',{p_c:CIH,p_title:'x'}); ok(r.s===400&&/bağlantı yok/.test(JSON.stringify(r.b)),'tw_kaydet bağlantısız reddedilir');
 r=await rpc('tw_cikis',{p_c:CIH}); ok(r.s===200&&r.b===true,'tw_cikis');

@@ -26,6 +26,7 @@ import { WS_SNIFF_JS } from './src/wsSniff';
 import LiveScreen, { InfoSheet } from './src/LiveScreen';
 import { ResmiBaglanView, useResmi } from './src/ResmiBaglan';
 import * as KR from './src/kickResmi';
+import Kumanda from './src/Kumanda';
 import ReportModal, { applyModalTheme, countNew, hasMineNews, loadAdmin, storeAdmin } from './src/ReportModal';
 const { themeFrom, PRESETS: THEME_PRESETS, DEFAULT: THEME_DEFAULT } = require('./src/theme');
 const EV = require('./src/events');
@@ -257,6 +258,7 @@ function PenguChat() {
   accRef.current = accounts;
   const [resmiIntro, setResmiIntro] = useState(null); // null | { twitch, kick, need }
   const [introFor, setIntroFor] = useState(null);
+  const [kumandaOpen, setKumandaOpen] = useState(false); // 🎛️ başka telefondaki yayını yönet
   const closeIntro = () => { setIntroFor(null); setResmiIntro(null); AsyncStorage.setItem('penguchat:resmiTanitim', '1').catch(() => {}); };
   useEffect(() => {
     const t = setTimeout(async () => {
@@ -901,6 +903,15 @@ function PenguChat() {
         </View>
       )}
       {liveOpen && <LiveScreen C={C} userAgent={USER_AGENT} unlocked={IOS_FREE || pro.open || pro.pro} chatChannels={{ twitch: accounts.twitch || s.twitch || '', kick: String(accounts.kick || s.kick || '').toLowerCase().replace(/_/g, '-') }} liveChat={liveChat} viewers={viewers} events={events} evNew={evToast} slToken={slToken} slState={slState} onSaveToken={saveSlToken} onClose={() => setLiveOpen(false)} />}
+      {kumandaOpen && (
+        <Modal animationType="slide" onRequestClose={() => setKumandaOpen(false)} supportedOrientations={['portrait', 'landscape']}>
+          <SafeAreaProvider>
+            <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }} edges={['top', 'bottom', 'left', 'right']}>
+              <Kumanda C={C} userAgent={USER_AGENT} onClose={() => setKumandaOpen(false)} />
+            </SafeAreaView>
+          </SafeAreaProvider>
+        </Modal>
+      )}
       {/* 🔗 Tek seferlik: güncellemeden sonra Kick / Twitch'e resmi bağlan */}
       {!!resmiIntro && (
         <Modal animationType="fade" transparent={!introFor} onRequestClose={() => (introFor ? setIntroFor(null) : closeIntro())} supportedOrientations={['portrait', 'landscape']}>
@@ -960,6 +971,8 @@ function PenguChat() {
             views.current[k]?.reload();
           }}
           items={[
+            // 🎛️ Aynı hesaptaki yayın telefonunu buradan yönet (ör. yayıncının annesi / modu)
+            { label: '🎛️ Yayın kumandası', sub: 'Aynı hesapla yayın yapan telefonu buradan yönet: logo, alert, mikrofon', onPress: () => setKumandaOpen(true) },
             // 📡 Telefondan yayın (yayıncılar için): üst sıradan buraya taşındı
             (Platform.OS === 'android' || Platform.OS === 'ios') && (IOS_FREE || roles.stream || !!admin || ownerOn.twitch || ownerOn.kick) && { label: '📡 Yayın', sub: "Telefondan Twitch ve Kick'e yayın aç", onPress: () => setLiveOpen(true) },
             { label: '🎨 Renk', sub: 'Uygulamanın rengini değiştir', onPress: () => setThemeOpen(true) },

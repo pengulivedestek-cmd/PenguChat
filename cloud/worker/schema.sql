@@ -372,3 +372,18 @@ CREATE TABLE IF NOT EXISTS oauth_link (
   at INTEGER NOT NULL,
   PRIMARY KEY (cihaz, platform)
 );
+
+-- 🎛️ Yayın kumandası: yayın telefonunun son durumu ve bekleyen komutlar (kim = platform:hesap numarası)
+CREATE TABLE IF NOT EXISTS remote_state (
+  kim TEXT NOT NULL,
+  cihaz TEXT NOT NULL,
+  state TEXT NOT NULL DEFAULT '{}',
+  at INTEGER NOT NULL,
+  PRIMARY KEY (kim, cihaz)
+);
+CREATE TABLE IF NOT EXISTS remote_cmd (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  kim TEXT NOT NULL,
+  cmd TEXT NOT NULL,
+  at INTEGER NOT NULL
+);

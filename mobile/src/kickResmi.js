@@ -55,3 +55,22 @@ export async function cikis(p) {
   const c = await cihaz(false);
   if (c) await rpc(OP[p] + '_cikis', { p_c: c }).catch(() => {});
 }
+
+// ---- 🎛️ Yayın kumandası (aynı hesaba resmi bağlı başka telefon yayını yönetir) ----
+export async function kumandaYayinda(state) {
+  const c = await cihaz(false);
+  if (!c) return { cmds: [] };
+  return rpc('kumanda_yayinda', state === undefined ? { p_c: c } : { p_c: c, p_state: state });
+}
+export async function kumandaKapat() {
+  const c = await cihaz(false);
+  if (c) await rpc('kumanda_kapat', { p_c: c }).catch(() => {});
+}
+export async function kumandaDurum() {
+  const c = await cihaz(false);
+  if (!c) return { bagli: false };
+  return rpc('kumanda_durum', { p_c: c });
+}
+export async function kumandaKomut(cmd) {
+  return rpc('kumanda_komut', { p_c: await cihaz(false), p_cmd: cmd });
+}
