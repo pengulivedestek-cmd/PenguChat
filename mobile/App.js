@@ -972,7 +972,7 @@ function PenguChat() {
           }}
           items={[
             // 🎛️ Aynı hesaptaki yayın telefonunu buradan yönet (ör. yayıncının annesi / modu)
-            { label: '🎛️ Yayın kumandası', sub: 'Aynı hesapla yayın yapan telefonu buradan yönet: logo, alert, mikrofon', onPress: () => setKumandaOpen(true) },
+            { label: '🎛️ Yayın kumandası', sub: 'Başka telefondaki yayını buradan yönet (kodla eşleştir): logo, alert, test, mikrofon', onPress: () => setKumandaOpen(true) },
             // 📡 Telefondan yayın (yayıncılar için): üst sıradan buraya taşındı
             (Platform.OS === 'android' || Platform.OS === 'ios') && (IOS_FREE || roles.stream || !!admin || ownerOn.twitch || ownerOn.kick) && { label: '📡 Yayın', sub: "Telefondan Twitch ve Kick'e yayın aç", onPress: () => setLiveOpen(true) },
             { label: '🎨 Renk', sub: 'Uygulamanın rengini değiştir', onPress: () => setThemeOpen(true) },

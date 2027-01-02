@@ -162,6 +162,11 @@ export default function LiveScreen({ C, onClose, userAgent, unlocked = true, cha
   const alertQ = useRef([]);
   const alertSeq = useRef(0);
   const alertSeen = useRef(null);
+  // 🎛️ Kumanda eşleştirme (⚙️ içinde): kod ve eşleşen telefonlar
+  const [kmKod, setKmKod] = useState(null); // { kod, until }
+  const [kmList, setKmList] = useState([]);
+  const kmLoad = () => KR.kumandaEslesmeler().then((l) => setKmList(Array.isArray(l) ? l : [])).catch(() => {});
+  useEffect(() => { if (setup) kmLoad(); }, [setup]); // eslint-disable-line react-hooks/exhaustive-deps
   const [box, setBox] = useState({ w: 0, h: 0 });
   // 💬 Ekran yarı görüntü yarı chat (sadece yayıncının ekranında; yayına gitmez)
   const [chatOn, setChatOn] = useState(false);
@@ -1173,6 +1178,35 @@ export default function LiveScreen({ C, onClose, userAgent, unlocked = true, cha
             <ScrollView contentContainerStyle={{ backgroundColor: C.panel, borderRadius: 12, borderWidth: 1, borderColor: C.border, padding: 14, gap: 8 }} keyboardShouldPersistTaps="handled">
               <Text style={{ color: C.text, fontSize: 16, fontWeight: '700' }}>📡 Yayın ayarları</Text>
               <Text style={{ color: C.muted, fontSize: 12 }}>Anahtarlar sadece bu telefonda saklanır. Kimseyle paylaşma.</Text>
+
+              {/* 🎛️ Kumanda: başka bir telefon (ör. annen) kodu girip bu yayını yönetebilir */}
+              <View style={{ borderWidth: 1, borderColor: C.border, borderRadius: 10, padding: 10, gap: 6 }}>
+                <Text style={{ color: C.text, fontWeight: '700' }}>🎛️ Kumanda: başka telefondan yönet</Text>
+                <Text style={{ color: C.muted, fontSize: 12 }}>Diğer telefonda PenguLive → 👤 Hesabım → 🎛️ Yayın kumandası → bu kodu gir. O telefon logo, alert, test, mikrofon ve kamerayı yönetebilir (kendi hesabıyla chat okumaya devam eder).</Text>
+                {kmKod && kmKod.until > Date.now() ? (
+                  <Text selectable style={{ color: C.text, fontSize: 30, fontWeight: '800', letterSpacing: 4, textAlign: 'center' }}>{kmKod.kod.slice(0, 3)} {kmKod.kod.slice(3)}</Text>
+                ) : null}
+                <View style={{ flexDirection: 'row', gap: 6, flexWrap: 'wrap' }}>
+                  <Pressable
+                    onPress={() => KR.kumandaKod().then((r) => { setKmKod({ kod: r.kod, until: Date.now() + (r.sure || 600) * 1000 }); kmLoad(); }).catch((e) => setError(String(e.message || e)))}
+                    style={{ paddingHorizontal: 12, height: 34, borderRadius: 8, justifyContent: 'center', backgroundColor: '#9146ff' }}
+                  >
+                    <Text style={{ color: '#fff', fontWeight: '700' }}>{kmKod && kmKod.until > Date.now() ? '🔄 Yeni kod' : '🔢 Kod al'}</Text>
+                  </Pressable>
+                  <Pressable onPress={kmLoad} style={{ paddingHorizontal: 12, height: 34, borderRadius: 8, justifyContent: 'center', borderWidth: 1, borderColor: C.border }}>
+                    <Text style={{ color: C.text, fontWeight: '700' }}>Bağlı kumandalar</Text>
+                  </Pressable>
+                </View>
+                {kmKod && kmKod.until > Date.now() && <Text style={{ color: C.muted, fontSize: 11 }}>Kod 10 dakika geçerli ve tek kullanımlık.</Text>}
+                {kmList.map((k) => (
+                  <View key={k.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                    <Text style={{ color: C.text, flex: 1 }}>📱 {k.ad}</Text>
+                    <Pressable onPress={() => Alert.alert('Kumandayı kaldır', `"${k.ad}" artık bu yayını yönetemesin mi?`, [{ text: 'Vazgeç', style: 'cancel' }, { text: 'Kaldır', style: 'destructive', onPress: () => KR.kumandaEslesmeSil(k.id).then(kmLoad) }])} hitSlop={8}>
+                      <Text style={{ color: '#dc2626', fontWeight: '700' }}>Kaldır</Text>
+                    </Pressable>
+                  </View>
+                ))}
+              </View>
 
               <View style={{ opacity: keys.via ? 0.4 : 1, gap: 8 }} pointerEvents={keys.via ? 'none' : 'auto'}>
               <Toggle C={C} on={!keys.via && keys.useTwitch} logo="twitch" label="Twitch'e yayın" onPress={() => saveKeys({ ...keys, useTwitch: !keys.useTwitch })} />

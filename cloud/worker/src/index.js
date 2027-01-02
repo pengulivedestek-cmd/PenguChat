@@ -409,10 +409,17 @@ async function twLinkRoute(url, env) {
 // Yayın telefonu 2 sn'de bir durumunu bildirir ve bekleyen komutları alır; kumanda telefonu durumu okur, komut gönderir.
 // Kimlik: resmi bağlantıdaki platform + hesap numarası (uid). Aynı hesaba bağlı olmayan kimse kumanda edemez.
 const KUMANDA_CMD = /^(ov|test|alertOn|alertType|alertText|sound|mic|cam)$/;
-async function kimlikler(db, cihaz) {
+// Kimlikler: yayın telefonu kendi numarası ('c:…') + resmi bağlı hesapları; kumanda telefonu resmi hesapları +
+// eşleştirme koduyla bağlandığı yayın telefonları. (Annesinin kendi hesabı olsa da kodla kumanda edebilir.)
+async function kimlikler(db, cihaz, kumanda) {
   if (!CIHAZ_RE.test(String(cihaz || ''))) return [];
   const { results } = await db.prepare("SELECT platform, uid FROM oauth_link WHERE cihaz = ? AND uid != ''").bind(cihaz).all();
-  return results.map((r) => r.platform + ':' + r.uid);
+  const ids = results.map((r) => r.platform + ':' + r.uid);
+  if (kumanda) {
+    const pr = await db.prepare('SELECT yayin FROM remote_pair WHERE kumanda = ?').bind(cihaz).all();
+    for (const r of pr.results) ids.push('c:' + r.yayin);
+  } else ids.push('c:' + cihaz);
+  return ids;
 }
 
 async function kickLive(slug) {
@@ -577,7 +584,7 @@ function slugify(t) {
     .replace(/['’`]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').split('-').slice(0, 10).join('-').slice(0, 70).replace(/-+$/, '');
 }
 // ---- 💾 Yedek: bütün tablolar JSON olarak KV'ye (son 8 yedek tutulur) ----
-const BACKUP_SKIP = ['site_video_parts', 'sqlite_sequence', '_cf_KV', 'd1_migrations', 'oauth_state', 'oauth_link', 'remote_state', 'remote_cmd']; // giriş anahtarları yedeğe girmez
+const BACKUP_SKIP = ['site_video_parts', 'sqlite_sequence', '_cf_KV', 'd1_migrations', 'oauth_state', 'oauth_link', 'remote_state', 'remote_cmd', 'remote_code', 'remote_pair']; // giriş anahtarları yedeğe girmez
 async function makeBackup(env) {
   const db = env.DB, t = new Date().toISOString();
   const tabs = (await db.prepare("SELECT name FROM sqlite_master WHERE type = 'table'").all()).results.map((x) => x.name).filter((n) => !BACKUP_SKIP.includes(n) && !n.startsWith('_cf'));
@@ -1309,26 +1316,74 @@ const OPS = {
     for (const r of results) { try { cmds.push(JSON.parse(r.cmd)); } catch {} }
     return { cmds };
   },
+  // 🔢 Eşleştirme kodu (yayın telefonu alır, 10 dk geçerli, tek kullanımlık)
+  async kumanda_kod(db, a) {
+    if (!CIHAZ_RE.test(String(a.p_c || ''))) throw new Fail('bağlantı yok', 400);
+    const t = Math.floor(Date.now() / 1000);
+    await db.prepare('DELETE FROM remote_code WHERE at < ? OR yayin = ?').bind(t - 600, a.p_c).run();
+    let kod = '';
+    for (let i = 0; i < 5 && !kod; i++) {
+      const k = String(100000 + (crypto.getRandomValues(new Uint32Array(1))[0] % 900000));
+      if (!(await db.prepare('SELECT 1 FROM remote_code WHERE kod = ?').bind(k).first())) kod = k;
+    }
+    if (!kod) throw new Fail('kod alınamadı, tekrar dene', 503);
+    await db.prepare('INSERT INTO remote_code (kod, yayin, at) VALUES (?, ?, ?)').bind(kod, a.p_c, t).run();
+    return { kod, sure: 600 };
+  },
+  // Kumanda telefonu kodu girer → eşleşir (en fazla 5 deneme / 10 dk, kaba kuvvete karşı)
+  async kumanda_eslestir(db, a, env, ip) {
+    if (!CIHAZ_RE.test(String(a.p_c || ''))) throw new Fail('bağlantı yok', 400);
+    const t = Math.floor(Date.now() / 1000);
+    const dk = 'kmd_dene:' + a.p_c;
+    let n = 0; try { const v = JSON.parse((await kvGet(db, dk)) || 'null'); if (v && v.at > t - 600) n = v.n; } catch {}
+    if (n >= 5) throw new Fail('Çok fazla yanlış deneme. 10 dakika sonra tekrar dene.', 429);
+    const kod = String(a.p_kod || '').replace(/\D/g, '');
+    const row = /^\d{6}$/.test(kod) ? await db.prepare('SELECT yayin, at FROM remote_code WHERE kod = ?').bind(kod).first() : null;
+    if (!row || row.at < t - 600) { await kvSet(db, dk, JSON.stringify({ n: n + 1, at: t })); throw new Fail('Kod yanlış ya da süresi dolmuş', 400); }
+    if (row.yayin === a.p_c) throw new Fail('Bu kod bu telefona ait: kodu diğer telefona gir', 400);
+    await db.prepare('DELETE FROM remote_code WHERE kod = ?').bind(kod).run();
+    const ad = String(a.p_ad || '').trim().slice(0, 30) || 'Kumanda';
+    await db.prepare('INSERT OR REPLACE INTO remote_pair (kumanda, yayin, ad, at) VALUES (?, ?, ?, ?)').bind(a.p_c, row.yayin, ad, t).run();
+    return true;
+  },
+  // Yayın telefonu: eşleşen kumandalar ve silme
+  async kumanda_eslesmeler(db, a) {
+    if (!CIHAZ_RE.test(String(a.p_c || ''))) return [];
+    const { results } = await db.prepare('SELECT rowid AS id, ad, at FROM remote_pair WHERE yayin = ? ORDER BY at').bind(a.p_c).all();
+    return results;
+  },
+  async kumanda_eslesme_sil(db, a) {
+    if (!CIHAZ_RE.test(String(a.p_c || ''))) return true;
+    await db.prepare('DELETE FROM remote_pair WHERE yayin = ? AND rowid = ?').bind(a.p_c, Number(a.p_id) || 0).run();
+    return true;
+  },
+  // Kumanda telefonu: eşleşmeden çık
+  async kumanda_ayril(db, a) {
+    if (!CIHAZ_RE.test(String(a.p_c || ''))) return true;
+    await db.prepare('DELETE FROM remote_pair WHERE kumanda = ?').bind(a.p_c).run();
+    return true;
+  },
   // Yayın ekranı kapanınca: kumandada "yayın ekranı kapalı" görünsün
   async kumanda_kapat(db, a) {
-    const ids = await kimlikler(db, a.p_c);
-    for (const k of ids) await db.prepare('DELETE FROM remote_state WHERE kim = ? AND cihaz = ?').bind(k, a.p_c).run();
+    if (!CIHAZ_RE.test(String(a.p_c || ''))) return true;
+    await db.prepare('DELETE FROM remote_state WHERE cihaz = ?').bind(a.p_c).run();
     return true;
   },
   // 🎛️ Kumanda telefonu: aynı hesaba bağlı yayın telefonunun durumu (son 15 sn içinde haber verdiyse açık)
   async kumanda_durum(db, a) {
-    const ids = await kimlikler(db, a.p_c);
+    const ids = await kimlikler(db, a.p_c, true);
     if (!ids.length) return { bagli: false };
+    const es = await db.prepare('SELECT COUNT(*) AS n FROM remote_pair WHERE kumanda = ?').bind(a.p_c).first();
     const q = ids.map(() => '?').join(',');
     const row = await db.prepare(`SELECT state, at, cihaz FROM remote_state WHERE kim IN (${q}) AND cihaz != ? ORDER BY at DESC LIMIT 1`).bind(...ids, a.p_c).first();
     const t = Math.floor(Date.now() / 1000);
-    if (!row || row.at < t - 15) return { bagli: true, acik: false };
+    if (!row || row.at < t - 15) return { bagli: true, acik: false, eslesme: !!(es && es.n) };
     let state = {};
     try { state = JSON.parse(row.state || '{}'); } catch {}
-    return { bagli: true, acik: true, state, once: t - row.at };
+    return { bagli: true, acik: true, state, once: t - row.at, eslesme: !!(es && es.n) };
   },
   async kumanda_komut(db, a) {
-    const ids = await kimlikler(db, a.p_c);
+    const ids = await kimlikler(db, a.p_c, true);
     if (!ids.length) throw new Fail('bağlantı yok', 400);
     const c = a.p_cmd && typeof a.p_cmd === 'object' ? a.p_cmd : null;
     if (!c || !KUMANDA_CMD.test(String(c.t || ''))) throw new Fail('komut hatalı', 400);

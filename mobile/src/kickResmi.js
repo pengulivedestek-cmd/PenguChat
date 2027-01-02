@@ -74,3 +74,21 @@ export async function kumandaDurum() {
 export async function kumandaKomut(cmd) {
   return rpc('kumanda_komut', { p_c: await cihaz(false), p_cmd: cmd });
 }
+// Eşleştirme kodu (annesinin kendi hesabı olsa da kodla kumanda edebilir)
+export async function kumandaKod() {
+  return rpc('kumanda_kod', { p_c: await cihaz(true) });
+}
+export async function kumandaEslestir(kod, ad) {
+  return rpc('kumanda_eslestir', { p_c: await cihaz(true), p_kod: kod, p_ad: ad });
+}
+export async function kumandaEslesmeler() {
+  const c = await cihaz(false);
+  return c ? rpc('kumanda_eslesmeler', { p_c: c }) : [];
+}
+export async function kumandaEslesmeSil(id) {
+  return rpc('kumanda_eslesme_sil', { p_c: await cihaz(false), p_id: id });
+}
+export async function kumandaAyril() {
+  const c = await cihaz(false);
+  if (c) await rpc('kumanda_ayril', { p_c: c });
+}

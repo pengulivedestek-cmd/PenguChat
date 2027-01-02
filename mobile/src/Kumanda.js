@@ -16,6 +16,14 @@ export default function Kumanda({ C, userAgent, onClose }) {
   const pend = useRef({});
   const [, force] = useState(0);
   const [texts, setTexts] = useState({});
+  const [kod, setKod] = useState('');
+  const [ad, setAd] = useState('');
+  const [bekle, setBekle] = useState(false);
+  const eslestir = async () => {
+    setBekle(true);
+    try { await KR.kumandaEslestir(kod, ad); setKod(''); setErr(''); await load(); } catch (e) { setErr(String(e.message || e)); }
+    setBekle(false);
+  };
 
   const load = async () => {
     try { setD(await KR.kumandaDurum()); setErr(''); } catch (e) { setErr(String(e.message || e)); }
@@ -52,17 +60,23 @@ export default function Kumanda({ C, userAgent, onClose }) {
           <Text style={{ color: C.muted }}>Bakılıyor…</Text>
         ) : !d.bagli ? (
           <View style={card}>
-            <Text style={{ ...t, fontWeight: '700' }}>Önce yayın yapılan hesaba resmi bağlan</Text>
-            <Text style={{ color: C.muted, fontSize: 13 }}>Kumanda, yayın yapan telefonla aynı Kick ya da Twitch hesabına resmi bağlı telefonlarda çalışır. Başka hesaplar yayına karışamaz.</Text>
+            <Text style={{ ...t, fontWeight: '700' }}>Yayın telefonuyla eşleştir</Text>
+            <Text style={{ color: C.muted, fontSize: 13 }}>Yayın yapan telefonda: 📡 Yayın → ⚙️ → 🎛️ Kumanda → 🔢 Kod al. Çıkan 6 haneli kodu buraya yaz. Bir kere yapman yeterli.</Text>
+            <TextInput value={kod} onChangeText={(v) => setKod(v.replace(/\D/g, '').slice(0, 6))} keyboardType="number-pad" placeholder="123456" placeholderTextColor={C.muted} style={{ height: 50, borderRadius: 10, borderWidth: 1, borderColor: C.border, backgroundColor: C.input, color: C.text, fontSize: 24, fontWeight: '800', letterSpacing: 6, textAlign: 'center' }} />
+            <TextInput value={ad} onChangeText={(v) => setAd(v.slice(0, 30))} placeholder="Bu telefonun adı (ör. Annem)" placeholderTextColor={C.muted} style={{ height: 40, borderRadius: 8, borderWidth: 1, borderColor: C.border, backgroundColor: C.input, color: C.text, paddingHorizontal: 10 }} />
+            <Pressable onPress={eslestir} disabled={kod.length !== 6 || bekle} style={[btn('#9146ff'), { opacity: kod.length !== 6 || bekle ? 0.5 : 1 }]}>
+              <Text style={{ color: '#fff', fontWeight: '800' }}>{bekle ? 'Bekle…' : 'Eşleştir'}</Text>
+            </Pressable>
+            <Text style={{ color: C.muted, fontSize: 12 }}>Ya da yayın yapılan Kick / Twitch hesabıyla aynı hesaba resmi bağlıysan kod gerekmez:</Text>
             <View style={{ flexDirection: 'row', gap: 8 }}>
-              <Pressable onPress={() => setBaglan('twitch')} style={btn('#9146ff')}><Text style={{ color: '#fff', fontWeight: '700' }}>🔗 Twitch'e bağlan</Text></Pressable>
-              <Pressable onPress={() => setBaglan('kick')} style={btn('#16a34a')}><Text style={{ color: '#fff', fontWeight: '700' }}>🔗 Kick'e bağlan</Text></Pressable>
+              <Pressable onPress={() => setBaglan('twitch')} style={btn('#9146ff')}><Text style={{ color: '#fff', fontWeight: '700' }}>🔗 Twitch</Text></Pressable>
+              <Pressable onPress={() => setBaglan('kick')} style={btn('#16a34a')}><Text style={{ color: '#fff', fontWeight: '700' }}>🔗 Kick</Text></Pressable>
             </View>
           </View>
         ) : !st ? (
           <View style={card}>
             <Text style={{ ...t, fontWeight: '700' }}>Yayın telefonu bulunamadı</Text>
-            <Text style={{ color: C.muted, fontSize: 13 }}>Yayın yapacak telefonda PenguLive'da 📡 Yayın ekranını aç. O telefonun da aynı hesaba resmi bağlı olması gerekiyor (👤 Hesabım → 🔗 Resmi bağlan). Açılınca burası kendiliğinden dolar.</Text>
+            <Text style={{ color: C.muted, fontSize: 13 }}>Yayın yapacak telefonda PenguLive'da 📡 Yayın ekranını aç. Açılınca burası kendiliğinden dolar.</Text>
           </View>
         ) : (
           <>
@@ -155,6 +169,11 @@ export default function Kumanda({ C, userAgent, onClose }) {
           </>
         )}
         {!!err && <Text style={{ color: '#dc2626' }}>{err}</Text>}
+        {!!(d && d.eslesme) && (
+          <Pressable onPress={() => KR.kumandaAyril().then(load)} style={{ alignSelf: 'center', padding: 8 }}>
+            <Text style={{ color: C.muted, textDecorationLine: 'underline', fontSize: 12 }}>Yayın telefonuyla eşleşmeyi kaldır</Text>
+          </Pressable>
+        )}
       </ScrollView>
     </View>
   );

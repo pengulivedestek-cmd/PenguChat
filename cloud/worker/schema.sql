@@ -387,3 +387,15 @@ CREATE TABLE IF NOT EXISTS remote_cmd (
   cmd TEXT NOT NULL,
   at INTEGER NOT NULL
 );
+CREATE TABLE IF NOT EXISTS remote_code (
+  kod TEXT PRIMARY KEY,
+  yayin TEXT NOT NULL,
+  at INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS remote_pair (
+  kumanda TEXT NOT NULL,
+  yayin TEXT NOT NULL,
+  ad TEXT NOT NULL DEFAULT '',
+  at INTEGER NOT NULL,
+  PRIMARY KEY (kumanda, yayin)
+);
