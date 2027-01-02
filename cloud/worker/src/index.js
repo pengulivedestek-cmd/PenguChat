@@ -326,6 +326,85 @@ async function kickLinkRoute(url, env) {
   return htmlPage('Bulunamadı', '', 404);
 }
 
+// ---- 🔗 Resmi hesap bağlantısı: Twitch (OAuth, gizli anahtar sunucuda) ----
+const TW_REDIRECT = 'https://pengulive.com/baglan/twitch/donus';
+// Başlık / kategori; ileride resmi alertler (abone, bit) ve mod işlemleri için gereken izinler de şimdiden istenir
+const TW_SCOPES = 'channel:manage:broadcast user:write:chat moderator:manage:banned_users moderator:manage:chat_messages channel:read:subscriptions bits:read moderator:read:followers';
+const HELIX = 'https://api.twitch.tv/helix';
+async function twTokenReq(env, params) {
+  const r = await fetch('https://id.twitch.tv/oauth2/token', {
+    method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({ client_id: env.TWITCH_CLIENT_ID, client_secret: env.TWITCH_CLIENT_SECRET, ...params }).toString(),
+  });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok || !j.access_token) throw new Fail('Twitch girişi kabul etmedi' + (j.message ? ' (' + j.message + ')' : ''), 400);
+  if (Array.isArray(j.scope)) j.scope = j.scope.join(' ');
+  return j;
+}
+async function twUserToken(db, env, cihaz) {
+  if (!CIHAZ_RE.test(String(cihaz || ''))) throw new Fail('bağlantı yok', 400);
+  const row = await db.prepare("SELECT * FROM oauth_link WHERE cihaz = ? AND platform = 'twitch'").bind(cihaz).first();
+  if (!row) throw new Fail('bağlantı yok', 400);
+  const t = Math.floor(Date.now() / 1000);
+  if (row.exp > t + 60) { const a = await unseal(env, row.access); if (a) return { tok: a, row }; }
+  const rt = await unseal(env, row.refresh);
+  if (!rt) throw new Fail('bağlantı yok', 400);
+  let j;
+  try { j = await twTokenReq(env, { grant_type: 'refresh_token', refresh_token: rt }); }
+  catch { await db.prepare("DELETE FROM oauth_link WHERE cihaz = ? AND platform = 'twitch'").bind(cihaz).run(); throw new Fail('bağlantı yok', 400); }
+  await saveLink(db, env, cihaz, 'twitch', j);
+  return { tok: j.access_token, row };
+}
+async function twApi(db, env, cihaz, path, init = {}) {
+  let { tok, row } = await twUserToken(db, env, cihaz);
+  const go = (t) => fetch(HELIX + path.replace('{uid}', encodeURIComponent(row.uid)), { ...init, headers: { Authorization: 'Bearer ' + t, 'Client-Id': env.TWITCH_CLIENT_ID, Accept: 'application/json', ...(init.body ? { 'content-type': 'application/json' } : {}) } });
+  let r = await go(tok);
+  if (r.status === 401) {
+    await db.prepare("UPDATE oauth_link SET exp = 0 WHERE cihaz = ? AND platform = 'twitch'").bind(cihaz).run();
+    ({ tok, row } = await twUserToken(db, env, cihaz));
+    r = await go(tok);
+  }
+  const text = await r.text();
+  let j = null; try { j = text ? JSON.parse(text) : null; } catch {}
+  if (!r.ok) throw new Fail('Twitch kabul etmedi (' + r.status + ')' + (j && j.message ? ': ' + String(j.message).slice(0, 120) : ''), r.status === 403 ? 403 : 400);
+  return j;
+}
+async function twLinkRoute(url, env) {
+  const db = env.DB;
+  const step = url.pathname.split('/')[3];
+  if (!env.TWITCH_CLIENT_ID || !env.TWITCH_CLIENT_SECRET) return htmlPage('Şu an bağlanılamıyor', 'Twitch bağlantısı henüz açılmadı. Biraz sonra tekrar dene.', 503);
+  if (step === 'basla') {
+    const c = url.searchParams.get('c') || '';
+    if (!CIHAZ_RE.test(c)) return htmlPage('Bağlantı hatalı', 'Uygulamadan tekrar "Twitch\'e bağlan" tuşuna bas.', 400);
+    const state = oauthTok(24), t = Math.floor(Date.now() / 1000);
+    await db.prepare('DELETE FROM oauth_state WHERE at < ?').bind(t - 900).run();
+    await db.prepare('INSERT INTO oauth_state (state, platform, verifier, cihaz, at) VALUES (?, ?, ?, ?, ?)').bind(state, 'twitch', '', c, t).run();
+    const q = new URLSearchParams({ response_type: 'code', client_id: env.TWITCH_CLIENT_ID, redirect_uri: TW_REDIRECT, scope: TW_SCOPES, state, force_verify: 'true' });
+    return Response.redirect('https://id.twitch.tv/oauth2/authorize?' + q.toString(), 302);
+  }
+  if (step === 'donus') {
+    const state = url.searchParams.get('state') || '', code = url.searchParams.get('code') || '';
+    const st = state ? await db.prepare("SELECT * FROM oauth_state WHERE state = ? AND platform = 'twitch'").bind(state).first() : null;
+    if (st) await db.prepare('DELETE FROM oauth_state WHERE state = ?').bind(state).run();
+    if (url.searchParams.get('error')) return htmlPage('Bağlantı iptal edildi', 'İzin verilmedi. İstersen uygulamadan tekrar deneyebilirsin.', 400);
+    if (!st || !code || st.at < Math.floor(Date.now() / 1000) - 900) return htmlPage('Bağlantı süresi doldu', 'Uygulamadan tekrar "Twitch\'e bağlan" tuşuna bas.', 400);
+    let j;
+    try { j = await twTokenReq(env, { grant_type: 'authorization_code', code, redirect_uri: TW_REDIRECT }); }
+    catch { return htmlPage('Bağlanamadı', 'Twitch girişi kabul etmedi. Uygulamadan tekrar dene.', 400); }
+    let uid = '', ad = '', slug = '';
+    try {
+      const u = await (await fetch(HELIX + '/users', { headers: { Authorization: 'Bearer ' + j.access_token, 'Client-Id': env.TWITCH_CLIENT_ID } })).json();
+      const me = (u && u.data && u.data[0]) || {};
+      uid = String(me.id || ''); ad = String(me.display_name || me.login || ''); slug = String(me.login || '').toLowerCase();
+    } catch {}
+    if (!uid) return htmlPage('Bağlanamadı', 'Twitch hesabı okunamadı. Uygulamadan tekrar dene.', 400);
+    await saveLink(db, env, st.cihaz, 'twitch', j, { uid, ad, slug });
+    return Response.redirect('https://pengulive.com/baglan/twitch/tamam', 302);
+  }
+  if (step === 'tamam') return htmlPage('Twitch hesabın bağlandı ✅', 'PenguLive\'a geri dönebilirsin.');
+  return htmlPage('Bulunamadı', '', 404);
+}
+
 async function kickLive(slug) {
   try {
     const r = await fetch('https://kick.com/api/v2/channels/' + encodeURIComponent(slug), { headers: { Accept: 'application/json', 'User-Agent': 'Mozilla/5.0' } });
@@ -1156,6 +1235,33 @@ const OPS = {
     }
     return true;
   },
+  async tw_durum(db, a) {
+    if (!CIHAZ_RE.test(String(a.p_c || ''))) return { bagli: false };
+    const row = await db.prepare("SELECT ad, slug FROM oauth_link WHERE cihaz = ? AND platform = 'twitch'").bind(a.p_c).first();
+    return row ? { bagli: true, ad: row.ad, slug: row.slug } : { bagli: false };
+  },
+  async tw_bilgi(db, a, env) {
+    const j = await twApi(db, env, a.p_c, '/channels?broadcaster_id={uid}');
+    const c = (j && j.data && j.data[0]) || {};
+    return { title: String(c.title || ''), cat: c.game_id ? { id: String(c.game_id), name: c.game_name || '' } : null, ch: String(c.broadcaster_login || '').toLowerCase() };
+  },
+  async tw_kaydet(db, a, env) {
+    const body = { title: String(a.p_title || '').slice(0, 140) };
+    const cat = String(a.p_cat || '');
+    if (/^\d{1,12}$/.test(cat)) body.game_id = cat;
+    await twApi(db, env, a.p_c, '/channels?broadcaster_id={uid}', { method: 'PATCH', body: JSON.stringify(body) });
+    return true;
+  },
+  async tw_cikis(db, a, env) {
+    if (!CIHAZ_RE.test(String(a.p_c || ''))) return true;
+    const row = await db.prepare("SELECT access FROM oauth_link WHERE cihaz = ? AND platform = 'twitch'").bind(a.p_c).first();
+    await db.prepare("DELETE FROM oauth_link WHERE cihaz = ? AND platform = 'twitch'").bind(a.p_c).run();
+    const tok = row ? await unseal(env, row.access) : '';
+    if (tok && env.TWITCH_CLIENT_ID) {
+      try { await fetch('https://id.twitch.tv/oauth2/revoke', { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ client_id: env.TWITCH_CLIENT_ID, token: tok }).toString() }); } catch {}
+    }
+    return true;
+  },
   // Yönetici: Kick resmi API bağlantısını dener
   async site_kick_check(db, a, env, ip) {
     await needAdmin(db, env, a, ip);
@@ -1727,6 +1833,9 @@ export default {
     // 🔗 Resmi hesap bağlantısı sayfaları (pengulive.com/baglan/… buraya yönlenir)
     if (/^\/baglan\/kick\/(basla|donus|tamam)$/.test(url.pathname) && req.method === 'GET') {
       try { return await kickLinkRoute(url, env); } catch { return htmlPage('Bir sorun oldu', 'Biraz sonra uygulamadan tekrar dene.', 500); }
+    }
+    if (/^\/baglan\/twitch\/(basla|donus|tamam)$/.test(url.pathname) && req.method === 'GET') {
+      try { return await twLinkRoute(url, env); } catch { return htmlPage('Bir sorun oldu', 'Biraz sonra uygulamadan tekrar dene.', 500); }
     }
     // Kick bildirimleri (webhook): şimdilik sadece alındı denir (alertler sonraki adımda)
     if (url.pathname === '/baglan/kick/olay' && req.method === 'POST') return json({ ok: true });

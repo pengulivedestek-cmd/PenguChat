@@ -1,11 +1,12 @@
-// 🔗 Kick resmi hesap bağlantısı (Kick'in resmi API'si, pengulive.com sunucusu üzerinden).
-// Telefonda sadece bir "bağlantı numarası" saklanır; Kick anahtarları sunucuda şifreli durur, telefona gelmez.
-// Kick sitesinin iç yolları değişse de başlık / kategori kaydetme bozulmaz. Bağlı değilse eski yol kullanılır.
+// 🔗 Resmi hesap bağlantısı (Kick ve Twitch'in resmi API'si, pengulive.com sunucusu üzerinden).
+// Telefonda sadece bir "bağlantı numarası" saklanır; Kick / Twitch anahtarları sunucuda şifreli durur, telefona gelmez.
+// Platformların site içi yolları değişse de başlık / kategori kaydetme bozulmaz. Bağlı değilse eski yol kullanılır.
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 const API = 'https://pengulive.com/api/';
-const KEY = 'penguchat:kickResmi';
-export const KICK_TAMAM = 'https://pengulive.com/baglan/kick/tamam';
+const KEY = 'penguchat:kickResmi'; // aynı numara iki platform için de kullanılır
+const OP = { kick: 'kick', twitch: 'tw' };
+export const TAMAM = (p) => 'https://pengulive.com/baglan/' + p + '/tamam';
 
 async function rpc(op, args) {
   let r;
@@ -25,7 +26,7 @@ async function rpc(op, args) {
   return j;
 }
 // Bağlantı numarası (yoksa ve isteniyorsa yeni alınır)
-export async function kickCihaz(create) {
+export async function cihaz(create) {
   let c = await AsyncStorage.getItem(KEY).catch(() => null);
   if (!c && create) {
     c = (await rpc('baglan_oturum')).c;
@@ -33,21 +34,21 @@ export async function kickCihaz(create) {
   }
   return c || '';
 }
-export const kickBaglanUrl = (c) => 'https://pengulive.com/baglan/kick/basla?c=' + encodeURIComponent(c);
-export async function kickDurum() {
-  const c = await kickCihaz(false);
+export const baglanUrl = (p, c) => 'https://pengulive.com/baglan/' + p + '/basla?c=' + encodeURIComponent(c);
+export async function durum(p) {
+  if (!OP[p]) return { bagli: false };
+  const c = await cihaz(false);
   if (!c) return { bagli: false };
-  try { return await rpc('kick_durum', { p_c: c }); } catch { return { bagli: false, hata: true }; }
+  try { return await rpc(OP[p] + '_durum', { p_c: c }); } catch { return { bagli: false, hata: true }; }
 }
 export const baglantiYok = (e) => /bağlantı yok/.test(String((e && e.message) || ''));
-export async function kickBilgi() {
-  return rpc('kick_bilgi', { p_c: await kickCihaz(false) });
+export async function bilgi(p) {
+  return rpc(OP[p] + '_bilgi', { p_c: await cihaz(false) });
 }
-export async function kickKaydet(title, cat) {
-  return rpc('kick_kaydet', { p_c: await kickCihaz(false), p_title: title, p_cat: cat && cat.id ? Number(cat.id) : 0 });
+export async function kaydet(p, title, cat) {
+  return rpc(OP[p] + '_kaydet', { p_c: await cihaz(false), p_title: title, p_cat: cat && cat.id ? String(cat.id) : '' });
 }
-export async function kickCikis() {
-  const c = await kickCihaz(false);
-  if (c) await rpc('kick_cikis', { p_c: c }).catch(() => {});
-  await AsyncStorage.removeItem(KEY).catch(() => {});
+export async function cikis(p) {
+  const c = await cihaz(false);
+  if (c) await rpc(OP[p] + '_cikis', { p_c: c }).catch(() => {});
 }
