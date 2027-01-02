@@ -350,3 +350,25 @@ Going live from your phone uses more: about 0.7 GB per hour at 480p, 1.4 GB at 7
 If you stream on mobile data, pick Low (480p); use Wi-Fi for long streams. (These are estimates; your phone''s data usage settings show PenguLive''s real usage.)'
   WHERE NOT EXISTS (SELECT 1 FROM site_kv WHERE k = 'faq_internet');
 INSERT OR IGNORE INTO site_kv (k, v) VALUES ('faq_internet', '1');
+
+-- 🔗 Resmi hesap bağlantısı (Kick / Twitch OAuth). Anahtarlar şifreli durur, yedeğe girmez.
+CREATE TABLE IF NOT EXISTS oauth_state (
+  state TEXT PRIMARY KEY,
+  platform TEXT NOT NULL,
+  verifier TEXT NOT NULL,
+  cihaz TEXT NOT NULL,
+  at INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS oauth_link (
+  cihaz TEXT NOT NULL,
+  platform TEXT NOT NULL,
+  uid TEXT NOT NULL DEFAULT '',
+  ad TEXT NOT NULL DEFAULT '',
+  slug TEXT NOT NULL DEFAULT '',
+  access TEXT NOT NULL,
+  refresh TEXT NOT NULL DEFAULT '',
+  exp INTEGER NOT NULL DEFAULT 0,
+  scope TEXT NOT NULL DEFAULT '',
+  at INTEGER NOT NULL,
+  PRIMARY KEY (cihaz, platform)
+);

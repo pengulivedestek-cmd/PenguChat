@@ -14,6 +14,7 @@ import { PLATFORMS, isInternalUrl } from './links';
 import { PICK_USER_JS } from './injected';
 import { WS_SNIFF_JS } from './wsSniff';
 const { describe: evDescribe, ICON: EV_ICON } = require('./events');
+const KR = require('./kickResmi');
 
 const HAS_LIVE = Platform.OS === 'android' || Platform.OS === 'ios';
 const live = HAS_LIVE ? require('../modules/pengu-live/src') : null;
@@ -1565,6 +1566,10 @@ export function InfoSheet({ C, ins, platform, setPlatform, userAgent, onClose, o
   const [hits, setHits] = useState([]);
   const [busy, setBusy] = useState(true);
   const [msg, setMsg] = useState(null); // { t, ok }
+  // 🔗 Kick resmi bağlantısı: bağlıysa ve kendi kanalıysa başlık / kategori Kick'in resmi yoluyla kaydedilir
+  const [resmi, setResmi] = useState(null); // null (bakılıyor) | { bagli, ad, slug }
+  const [baglan, setBaglan] = useState(''); // açık bağlantı sayfasının adresi
+  const resmiOk = (r) => platform === 'kick' && r && r.bagli && (!ch || ch === String(r.slug || '').toLowerCase());
   // Yazılan başlık / kategori telefonda saklanır: pencere kapanıp açılınca kaybolmasın
   const draftKey = 'penguchat:liveInfo:' + platform;
   const keep = (t, c, dirty) => AsyncStorage.setItem(draftKey, JSON.stringify({ title: t, cat: c, dirty })).catch(() => {});
@@ -1599,7 +1604,15 @@ export function InfoSheet({ C, ins, platform, setPlatform, userAgent, onClose, o
     setMsg(null);
     setBusy(true);
     const draft = AsyncStorage.getItem(draftKey).then((v) => (v ? JSON.parse(v) : null)).catch(() => null);
-    call('get', { ch })
+    setResmi(null);
+    (async () => {
+      const r = platform === 'kick' ? await KR.kickDurum() : { bagli: false };
+      setResmi(r);
+      if (resmiOk(r)) {
+        try { return await KR.kickBilgi(); } catch (e) { if (KR.baglantiYok(e)) setResmi({ bagli: false }); }
+      }
+      return call('get', { ch });
+    })()
       .then(async (d) => {
         const dr = await draft;
         // Kaydedilmemiş yazı varsa o gelir; yoksa platformdaki, o da boşsa son kaydedilen
@@ -1632,7 +1645,12 @@ export function InfoSheet({ C, ins, platform, setPlatform, userAgent, onClose, o
     setBusy(true);
     setMsg(null);
     try {
-      await call('save', { title: title.trim(), cat, ch });
+      let done = false;
+      if (resmiOk(resmi)) {
+        try { await KR.kickKaydet(title.trim(), cat); done = true; }
+        catch (e) { if (KR.baglantiYok(e)) setResmi({ bagli: false }); else throw e; }
+      }
+      if (!done) await call('save', { title: title.trim(), cat, ch });
       keep(title.trim(), cat, false);
       setMsg({ t: `✓ ${LABEL[platform]}'te kaydedildi`, ok: true });
     } catch (e) {
@@ -1684,6 +1702,25 @@ export function InfoSheet({ C, ins, platform, setPlatform, userAgent, onClose, o
         </View>
 
         {!!ch && <Text style={{ color: C.muted, fontSize: 12 }}>Kanal: {ch}</Text>}
+        {platform === 'kick' && resmi && (resmi.bagli ? (
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+            <Text style={{ color: '#22c55e', fontSize: 12, fontWeight: '700', flexShrink: 1 }}>✅ Resmi Kick bağlantısı: {resmi.ad || resmi.slug}{resmiOk(resmi) ? '' : ' (bu kanal senin değil: eski yol kullanılır)'}</Text>
+            <Pressable onPress={() => Alert.alert('Bağlantıyı kaldır', 'Resmi Kick bağlantısı kaldırılsın mı? Başlık yine eski yolla kaydedilir.', [{ text: 'Vazgeç', style: 'cancel' }, { text: 'Kaldır', style: 'destructive', onPress: () => KR.kickCikis().then(() => setResmi({ bagli: false })) }])} hitSlop={8}>
+              <Text style={{ color: C.muted, fontSize: 12, textDecorationLine: 'underline' }}>Kaldır</Text>
+            </Pressable>
+          </View>
+        ) : (
+          <Pressable
+            onPress={async () => {
+              try { setBaglan(KR.kickBaglanUrl(await KR.kickCihaz(true))); }
+              catch (e) { setMsg({ t: String(e.message || e), ok: false }); }
+            }}
+            style={{ paddingHorizontal: 12, paddingVertical: 8, borderRadius: 8, backgroundColor: '#16a34a', alignSelf: 'flex-start' }}
+          >
+            <Text style={{ color: '#fff', fontWeight: '700' }}>🔗 Kick'e resmi bağlan (önerilen)</Text>
+            <Text style={{ color: '#dcfce7', fontSize: 11 }}>Kick güncellense de başlık kaydetme bozulmaz</Text>
+          </Pressable>
+        ))}
         <Text style={{ color: C.muted, fontSize: 13 }}>Başlık</Text>
         <TextInput style={input} value={title} onChangeText={editTitle} placeholder="Yayın başlığı" placeholderTextColor={C.muted} maxLength={140} editable={!busy} />
 
@@ -1721,6 +1758,35 @@ export function InfoSheet({ C, ins, platform, setPlatform, userAgent, onClose, o
           </Pressable>
         )}
       </ScrollView>
+      {/* 🔗 Kick resmi bağlantı sayfası: Kick girişi + izin → "bağlandı" sayfası gelince kendiliğinden kapanır */}
+      {!!baglan && (
+        <View style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, backgroundColor: C.panel, paddingTop: ins.top, paddingBottom: ins.bottom, paddingLeft: ins.left, paddingRight: ins.right }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', padding: 8, gap: 8, borderBottomWidth: 1, borderBottomColor: C.border }}>
+            <Logo k="kick" />
+            <Text style={{ color: C.text, fontWeight: '700', flex: 1 }}>Kick'e resmi bağlan</Text>
+            <Pressable onPress={() => setBaglan('')} hitSlop={10} style={{ paddingHorizontal: 12, height: 32, borderRadius: 8, justifyContent: 'center', borderWidth: 1, borderColor: C.border }}>
+              <Text style={{ color: C.text, fontWeight: '700' }}>Kapat</Text>
+            </Pressable>
+          </View>
+          <WebView
+            source={{ uri: baglan }}
+            style={{ flex: 1 }}
+            userAgent={userAgent}
+            sharedCookiesEnabled
+            thirdPartyCookiesEnabled
+            domStorageEnabled
+            javaScriptEnabled
+            onNavigationStateChange={(n) => {
+              if (!String(n.url || '').startsWith(KR.KICK_TAMAM)) return;
+              setTimeout(() => setBaglan(''), 1200);
+              KR.kickDurum().then((r) => {
+                setResmi(r);
+                if (r.bagli) setMsg({ t: '✓ Kick hesabın resmi olarak bağlandı' + (r.ad ? ': ' + r.ad : ''), ok: true });
+              });
+            }}
+          />
+        </View>
+      )}
     </View>
   );
 }

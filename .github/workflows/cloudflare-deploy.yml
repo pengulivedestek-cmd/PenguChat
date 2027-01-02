@@ -83,6 +83,8 @@ jobs:
           GMAIL_PW: ${{ secrets.GMAIL_APP_PASSWORD }}
           KICK_ID: ${{ secrets.KICK_CLIENT_ID }}
           KICK_SECRET: ${{ secrets.KICK_CLIENT_SECRET }}
+          TWITCH_ID: ${{ secrets.TWITCH_CLIENT_ID }}
+          TWITCH_SECRET: ${{ secrets.TWITCH_CLIENT_SECRET }}
         run: |
           $WR d1 execute pengulive --remote --file schema.sql -y
           $WR deploy
@@ -102,6 +104,10 @@ jobs:
           if [ -n "$KICK_ID" ] && [ -n "$KICK_SECRET" ]; then
             printf '%s' "$KICK_ID" | $WR secret put KICK_CLIENT_ID; printf '%s' "$KICK_SECRET" | $WR secret put KICK_CLIENT_SECRET; echo "Kick anahtarı ayarlandı"
           fi
+          # Twitch resmi API (geliştirici uygulaması): resmi hesap bağlantısı
+          if [ -n "$TWITCH_ID" ] && [ -n "$TWITCH_SECRET" ]; then
+            printf '%s' "$TWITCH_ID" | $WR secret put TWITCH_CLIENT_ID; printf '%s' "$TWITCH_SECRET" | $WR secret put TWITCH_CLIENT_SECRET; echo "Twitch anahtarı ayarlandı"
+          else echo "::warning::TWITCH_CLIENT_ID / TWITCH_CLIENT_SECRET yok"; fi
           # Discord botu kaldırıldı: eski gizli ayar varsa sil
           $WR secret delete DISCORD_BOT_TOKEN 2>/dev/null <<< y || true
           sleep 10

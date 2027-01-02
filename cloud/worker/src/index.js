@@ -206,6 +206,126 @@ async function kickLiveMany(db, env, slugs) {
     return out;
   } catch { return null; }
 }
+// ---- 🔗 Resmi hesap bağlantısı: Kick (OAuth 2.1 + PKCE) ----
+// Akış: uygulama bir "bağlantı numarası" alır (baglan_oturum) → /baglan/kick/basla?c=… → Kick izin ekranı →
+// /baglan/kick/donus → sunucu anahtarları alır ve şifreli saklar → /baglan/kick/tamam. Kick anahtarları
+// telefona hiç gitmez; uygulama sadece bağlantı numarasıyla "başlığı kaydet" gibi işleri ister.
+const KICK_REDIRECT = 'https://pengulive.com/baglan/kick/donus';
+const KICK_SCOPES = 'user:read channel:read channel:write chat:write streamkey:read events:subscribe moderation:ban moderation:chat_message:manage';
+const KICK_API = 'https://api.kick.com/public/v1';
+const b64url = (buf) => { let s = ''; for (const x of new Uint8Array(buf)) s += String.fromCharCode(x); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
+const oauthTok = (n = 32) => b64url(crypto.getRandomValues(new Uint8Array(n)));
+const CIHAZ_RE = /^[A-Za-z0-9_-]{40,64}$/;
+// Anahtarlar veritabanında AES-GCM ile şifreli durur (şifre: sunucunun gizli ayarından türetilir)
+async function oauthKey(env) {
+  const base = String(env.OAUTH_KEY || env.PROXY_KEY || env.KICK_CLIENT_SECRET || 'pengulive-dev');
+  const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('pl-oauth:' + base));
+  return crypto.subtle.importKey('raw', h, 'AES-GCM', false, ['encrypt', 'decrypt']);
+}
+async function seal(env, text) {
+  if (!text) return '';
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await oauthKey(env), new TextEncoder().encode(String(text)));
+  return b64url(iv) + '.' + b64url(ct);
+}
+async function unseal(env, v) {
+  try {
+    const [a, b] = String(v || '').split('.');
+    if (!a || !b) return '';
+    const dec = (x) => Uint8Array.from(atob(x.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((x.length + 3) % 4)), (c) => c.charCodeAt(0));
+    const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: dec(a) }, await oauthKey(env), dec(b));
+    return new TextDecoder().decode(pt);
+  } catch { return ''; }
+}
+async function kickTokenReq(env, params) {
+  const r = await fetch('https://id.kick.com/oauth/token', {
+    method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({ client_id: env.KICK_CLIENT_ID, client_secret: env.KICK_CLIENT_SECRET, ...params }).toString(),
+  });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok || !j.access_token) throw new Fail('Kick girişi kabul etmedi' + (j.error ? ' (' + j.error + ')' : ''), 400);
+  return j;
+}
+async function saveLink(db, env, cihaz, platform, j, extra = {}) {
+  const t = Math.floor(Date.now() / 1000);
+  const old = await db.prepare('SELECT uid, ad, slug, refresh FROM oauth_link WHERE cihaz = ? AND platform = ?').bind(cihaz, platform).first();
+  const refresh = j.refresh_token ? await seal(env, j.refresh_token) : (old && old.refresh) || '';
+  await db.prepare('INSERT OR REPLACE INTO oauth_link (cihaz, platform, uid, ad, slug, access, refresh, exp, scope, at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+    .bind(cihaz, platform, String(extra.uid ?? (old && old.uid) ?? ''), String(extra.ad ?? (old && old.ad) ?? ''), String(extra.slug ?? (old && old.slug) ?? ''),
+      await seal(env, j.access_token), refresh, t + (Number(j.expires_in) || 3600), String(j.scope || ''), t).run();
+}
+// Bağlı hesabın geçerli Kick anahtarı (süresi dolmak üzereyse yenilenir)
+async function kickUserToken(db, env, cihaz) {
+  if (!CIHAZ_RE.test(String(cihaz || ''))) throw new Fail('bağlantı yok', 400);
+  const row = await db.prepare("SELECT * FROM oauth_link WHERE cihaz = ? AND platform = 'kick'").bind(cihaz).first();
+  if (!row) throw new Fail('bağlantı yok', 400);
+  const t = Math.floor(Date.now() / 1000);
+  if (row.exp > t + 60) { const a = await unseal(env, row.access); if (a) return { tok: a, row }; }
+  const rt = await unseal(env, row.refresh);
+  if (!rt) throw new Fail('bağlantı yok', 400);
+  let j;
+  try { j = await kickTokenReq(env, { grant_type: 'refresh_token', refresh_token: rt }); }
+  catch (e) { await db.prepare("DELETE FROM oauth_link WHERE cihaz = ? AND platform = 'kick'").bind(cihaz).run(); throw new Fail('bağlantı yok', 400); }
+  await saveLink(db, env, cihaz, 'kick', j);
+  return { tok: j.access_token, row };
+}
+async function kickApi(db, env, cihaz, path, init = {}) {
+  let { tok } = await kickUserToken(db, env, cihaz);
+  const go = (t) => fetch(KICK_API + path, { ...init, headers: { Authorization: 'Bearer ' + t, Accept: 'application/json', ...(init.body ? { 'content-type': 'application/json' } : {}), ...(init.headers || {}) } });
+  let r = await go(tok);
+  if (r.status === 401) {
+    // Anahtar erken geçersiz olduysa bir kez yenileyip tekrar dene
+    await env.DB.prepare("UPDATE oauth_link SET exp = 0 WHERE cihaz = ? AND platform = 'kick'").bind(cihaz).run();
+    ({ tok } = await kickUserToken(db, env, cihaz));
+    r = await go(tok);
+  }
+  const text = await r.text();
+  let j = null; try { j = text ? JSON.parse(text) : null; } catch {}
+  if (!r.ok) throw new Fail('Kick kabul etmedi (' + r.status + ')' + (j && j.message ? ': ' + String(j.message).slice(0, 120) : ''), r.status === 403 ? 403 : 400);
+  return j;
+}
+const htmlPage = (title, body, status = 200) => new Response(`<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title><style>body{font-family:system-ui,sans-serif;background:#0f1115;color:#fff;display:flex;min-height:90vh;align-items:center;justify-content:center;text-align:center;padding:20px}h1{font-size:22px}p{color:#cbd5e1}</style></head><body><div><div style="font-size:54px">🐧</div><h1>${title}</h1><p>${body}</p></div></body></html>`, { status, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'x-frame-options': 'DENY', 'referrer-policy': 'no-referrer', 'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'" } });
+const escHtml = (t) => String(t || '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+async function kickLinkRoute(url, env) {
+  const db = env.DB;
+  const step = url.pathname.split('/')[3];
+  if (!env.KICK_CLIENT_ID || !env.KICK_CLIENT_SECRET) return htmlPage('Şu an bağlanılamıyor', 'Kick bağlantısı henüz açılmadı. Biraz sonra tekrar dene.', 503);
+  if (step === 'basla') {
+    const c = url.searchParams.get('c') || '';
+    if (!CIHAZ_RE.test(c)) return htmlPage('Bağlantı hatalı', 'Uygulamadan tekrar "Kick\'e bağlan" tuşuna bas.', 400);
+    const state = oauthTok(24), verifier = oauthTok(48);
+    const challenge = b64url(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier)));
+    const t = Math.floor(Date.now() / 1000);
+    await db.prepare('DELETE FROM oauth_state WHERE at < ?').bind(t - 900).run();
+    await db.prepare('INSERT INTO oauth_state (state, platform, verifier, cihaz, at) VALUES (?, ?, ?, ?, ?)').bind(state, 'kick', verifier, c, t).run();
+    const q = new URLSearchParams({ response_type: 'code', client_id: env.KICK_CLIENT_ID, redirect_uri: KICK_REDIRECT, scope: KICK_SCOPES, code_challenge: challenge, code_challenge_method: 'S256', state });
+    return Response.redirect('https://id.kick.com/oauth/authorize?' + q.toString(), 302);
+  }
+  if (step === 'donus') {
+    const state = url.searchParams.get('state') || '', code = url.searchParams.get('code') || '';
+    const st = state ? await db.prepare("SELECT * FROM oauth_state WHERE state = ? AND platform = 'kick'").bind(state).first() : null;
+    if (st) await db.prepare('DELETE FROM oauth_state WHERE state = ?').bind(state).run();
+    if (url.searchParams.get('error')) return htmlPage('Bağlantı iptal edildi', 'İzin verilmedi. İstersen uygulamadan tekrar deneyebilirsin.', 400);
+    if (!st || !code || st.at < Math.floor(Date.now() / 1000) - 900) return htmlPage('Bağlantı süresi doldu', 'Uygulamadan tekrar "Kick\'e bağlan" tuşuna bas.', 400);
+    let j;
+    try { j = await kickTokenReq(env, { grant_type: 'authorization_code', code, redirect_uri: KICK_REDIRECT, code_verifier: st.verifier }); }
+    catch { return htmlPage('Bağlanamadı', 'Kick girişi kabul etmedi. Uygulamadan tekrar dene.', 400); }
+    let uid = '', ad = '', slug = '';
+    try {
+      const h = { Authorization: 'Bearer ' + j.access_token, Accept: 'application/json' };
+      const u = await (await fetch(KICK_API + '/users', { headers: h })).json();
+      const me = (u && u.data && u.data[0]) || {};
+      uid = String(me.user_id || ''); ad = String(me.name || '');
+      const ch = await (await fetch(KICK_API + '/channels', { headers: h })).json();
+      slug = String(((ch && ch.data && ch.data[0]) || {}).slug || '').toLowerCase();
+    } catch {}
+    await saveLink(db, env, st.cihaz, 'kick', j, { uid, ad, slug });
+    return Response.redirect('https://pengulive.com/baglan/kick/tamam', 302);
+  }
+  if (step === 'tamam') return htmlPage('Kick hesabın bağlandı ✅', 'PenguLive\'a geri dönebilirsin.');
+  return htmlPage('Bulunamadı', '', 404);
+}
+
 async function kickLive(slug) {
   try {
     const r = await fetch('https://kick.com/api/v2/channels/' + encodeURIComponent(slug), { headers: { Accept: 'application/json', 'User-Agent': 'Mozilla/5.0' } });
@@ -368,7 +488,7 @@ function slugify(t) {
     .replace(/['’`]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').split('-').slice(0, 10).join('-').slice(0, 70).replace(/-+$/, '');
 }
 // ---- 💾 Yedek: bütün tablolar JSON olarak KV'ye (son 8 yedek tutulur) ----
-const BACKUP_SKIP = ['site_video_parts', 'sqlite_sequence', '_cf_KV', 'd1_migrations'];
+const BACKUP_SKIP = ['site_video_parts', 'sqlite_sequence', '_cf_KV', 'd1_migrations', 'oauth_state', 'oauth_link']; // giriş anahtarları yedeğe girmez
 async function makeBackup(env) {
   const db = env.DB, t = new Date().toISOString();
   const tabs = (await db.prepare("SELECT name FROM sqlite_master WHERE type = 'table'").all()).results.map((x) => x.name).filter((n) => !BACKUP_SKIP.includes(n) && !n.startsWith('_cf'));
@@ -1000,6 +1120,42 @@ const OPS = {
     await db.batch(ids.map((id, k) => db.prepare('UPDATE site_faq SET sira = ? WHERE id = ?').bind(k + 1, id)));
     return null;
   },
+  // ---- 🔗 Resmi hesap bağlantısı (uygulama) ----
+  // Yeni bir bağlantı numarası (telefonda saklanır; Kick / Twitch anahtarı değildir)
+  async baglan_oturum() {
+    return { c: oauthTok(32) };
+  },
+  async kick_durum(db, a) {
+    if (!CIHAZ_RE.test(String(a.p_c || ''))) return { bagli: false };
+    const row = await db.prepare("SELECT ad, slug FROM oauth_link WHERE cihaz = ? AND platform = 'kick'").bind(a.p_c).first();
+    return row ? { bagli: true, ad: row.ad, slug: row.slug } : { bagli: false };
+  },
+  async kick_bilgi(db, a, env) {
+    const j = await kickApi(db, env, a.p_c, '/channels');
+    const c = (j && j.data && j.data[0]) || {};
+    return { title: String(c.stream_title || ''), cat: c.category && c.category.id ? { id: c.category.id, name: c.category.name || '' } : null, ch: String(c.slug || '').toLowerCase() };
+  },
+  async kick_kaydet(db, a, env) {
+    const body = { stream_title: String(a.p_title || '').slice(0, 140) };
+    const cat = Number(a.p_cat);
+    if (Number.isInteger(cat) && cat > 0) body.category_id = cat;
+    await kickApi(db, env, a.p_c, '/channels', { method: 'PATCH', body: JSON.stringify(body) });
+    return true;
+  },
+  async kick_cikis(db, a, env) {
+    if (!CIHAZ_RE.test(String(a.p_c || ''))) return true;
+    const row = await db.prepare("SELECT access, refresh FROM oauth_link WHERE cihaz = ? AND platform = 'kick'").bind(a.p_c).first();
+    await db.prepare("DELETE FROM oauth_link WHERE cihaz = ? AND platform = 'kick'").bind(a.p_c).run();
+    if (row && env.KICK_CLIENT_ID) {
+      const tok = (await unseal(env, row.refresh)) || (await unseal(env, row.access));
+      if (tok) {
+        try {
+          await fetch('https://id.kick.com/oauth/revoke', { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded', Authorization: 'Basic ' + btoa(env.KICK_CLIENT_ID + ':' + env.KICK_CLIENT_SECRET) }, body: new URLSearchParams({ token: tok }).toString() });
+        } catch {}
+      }
+    }
+    return true;
+  },
   // Yönetici: Kick resmi API bağlantısını dener
   async site_kick_check(db, a, env, ip) {
     await needAdmin(db, env, a, ip);
@@ -1568,6 +1724,12 @@ export default {
         return json({ message: 'sunucu hatası' }, 500);
       }
     }
+    // 🔗 Resmi hesap bağlantısı sayfaları (pengulive.com/baglan/… buraya yönlenir)
+    if (/^\/baglan\/kick\/(basla|donus|tamam)$/.test(url.pathname) && req.method === 'GET') {
+      try { return await kickLinkRoute(url, env); } catch { return htmlPage('Bir sorun oldu', 'Biraz sonra uygulamadan tekrar dene.', 500); }
+    }
+    // Kick bildirimleri (webhook): şimdilik sadece alındı denir (alertler sonraki adımda)
+    if (url.pathname === '/baglan/kick/olay' && req.method === 'POST') return json({ ok: true });
     const m = url.pathname.match(/^\/rest\/v1\/rpc\/([a-z_]+)$/);
     if (!m || req.method !== 'POST') return json({ message: 'bulunamadı' }, 404);
     const op = OPS[m[1]];

@@ -328,4 +328,14 @@ r=await rpc('site_avatar',{p_twitch:'feyzask'}); ok(r.s===200&&typeof r.b==='str
 }
 ok((await rpc('ping',{})).s===200,'ping');
 if (!REMOTE) { for(let i=0;i<20;i++) await rpc('is_admin',{p_password:'yanlis'+i}); r=await rpc('is_admin',{p_password:PW}); ok(r.s===429,'şifre deneme kilidi'); }
+// 🔗 Resmi hesap bağlantısı (Kick)
+r=await rpc('baglan_oturum'); ok(r.s===200&&/^[A-Za-z0-9_-]{43}$/.test(r.b.c),'baglan_oturum');
+const CIH=r.b.c;
+r=await rpc('kick_durum',{p_c:CIH}); ok(r.s===200&&r.b.bagli===false,'kick_durum bağlı değil');
+r=await rpc('kick_durum',{p_c:'kisa'}); ok(r.s===200&&r.b.bagli===false,'kick_durum hatalı numara');
+r=await rpc('kick_kaydet',{p_c:CIH,p_title:'x'}); ok(r.s===400&&/bağlantı yok/.test(JSON.stringify(r.b)),'kick_kaydet bağlantısız reddedilir');
+r=await rpc('kick_cikis',{p_c:CIH}); ok(r.s===200&&r.b===true,'kick_cikis');
+{ const p=await raw('/baglan/kick/basla?c=kisa'); const t=await p.text(); ok(p.status>=400&&/<html/.test(t),'baglan/kick/basla hatalı numara'); }
+{ const p=await raw('/baglan/kick/donus?state=yok&code=x'); ok(p.status>=400,'baglan/kick/donus bilinmeyen state'); }
+{ const p=await raw('/baglan/kick/olay',{method:'POST',body:'{}'}); ok(p.status===200,'baglan/kick/olay'); }
 TAMAM=true;
