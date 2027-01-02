@@ -24,6 +24,8 @@ import { PLATFORMS, cleanChannel, hasLink, isInternalUrl, parseTargets } from '.
 import { FIT_POPUPS_JS, PICK_USER_JS } from './src/injected';
 import { WS_SNIFF_JS } from './src/wsSniff';
 import LiveScreen, { InfoSheet } from './src/LiveScreen';
+import { ResmiBaglanView, useResmi } from './src/ResmiBaglan';
+import * as KR from './src/kickResmi';
 import ReportModal, { applyModalTheme, countNew, hasMineNews, loadAdmin, storeAdmin } from './src/ReportModal';
 const { themeFrom, PRESETS: THEME_PRESETS, DEFAULT: THEME_DEFAULT } = require('./src/theme');
 const EV = require('./src/events');
@@ -250,6 +252,27 @@ function PenguChat() {
   }, []);
   const [ownerOn, setOwnerOn] = useState({ twitch: false, kick: false }); // sahibin hesabıyla girilmiş mi
   const [accounts, setAccounts] = useState({ twitch: '', kick: '' }); // giriş yapılmış hesap adları
+  // 🔗 Güncellemeden sonra tek seferlik: "Kick / Twitch'e resmi bağlan" ekranı (hesabına giriş yapmış olanlara)
+  const accRef = useRef(accounts);
+  accRef.current = accounts;
+  const [resmiIntro, setResmiIntro] = useState(null); // null | { twitch, kick, need }
+  const [introFor, setIntroFor] = useState(null);
+  const closeIntro = () => { setIntroFor(null); setResmiIntro(null); AsyncStorage.setItem('penguchat:resmiTanitim', '1').catch(() => {}); };
+  useEffect(() => {
+    const t = setTimeout(async () => {
+      try {
+        if ((await AsyncStorage.getItem('penguchat:resmiTanitim')) === '1') return;
+        const acc = accRef.current;
+        if (!acc.twitch && !acc.kick) return; // giriş yapmamış: giriş yapınca Hesabım'da zaten sorulur
+        const [tw, kk] = await Promise.all([KR.durum('twitch'), KR.durum('kick')]);
+        if (tw.hata || kk.hata) return; // sunucuya ulaşılamadı: sonraki açılışta tekrar bakılır
+        const need = { twitch: !!acc.twitch && !tw.bagli, kick: !!acc.kick && !kk.bagli };
+        if (need.twitch || need.kick) setResmiIntro({ twitch: tw, kick: kk, need });
+        else AsyncStorage.setItem('penguchat:resmiTanitim', '1').catch(() => {});
+      } catch {}
+    }, 6000);
+    return () => clearTimeout(t);
+  }, []);
   // Hesap adları telefonda saklanır: uygulama kapanıp açılınca "Bağlı değil" görünmesin
   const accLoaded = useRef(false);
   useEffect(() => {
@@ -878,6 +901,48 @@ function PenguChat() {
         </View>
       )}
       {liveOpen && <LiveScreen C={C} userAgent={USER_AGENT} unlocked={IOS_FREE || pro.open || pro.pro} chatChannels={{ twitch: accounts.twitch || s.twitch || '', kick: String(accounts.kick || s.kick || '').toLowerCase().replace(/_/g, '-') }} liveChat={liveChat} viewers={viewers} events={events} evNew={evToast} slToken={slToken} slState={slState} onSaveToken={saveSlToken} onClose={() => setLiveOpen(false)} />}
+      {/* 🔗 Tek seferlik: güncellemeden sonra Kick / Twitch'e resmi bağlan */}
+      {!!resmiIntro && (
+        <Modal animationType="fade" transparent={!introFor} onRequestClose={() => (introFor ? setIntroFor(null) : closeIntro())} supportedOrientations={['portrait', 'landscape']}>
+          {introFor ? (
+            <SafeAreaProvider>
+              <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }} edges={['top', 'bottom', 'left', 'right']}>
+                <ResmiBaglanView
+                  C={C}
+                  platform={introFor}
+                  userAgent={USER_AGENT}
+                  onClose={() => setIntroFor(null)}
+                  onDone={(d) => {
+                    const n = { ...resmiIntro, [introFor]: d || resmiIntro[introFor] };
+                    setIntroFor(null);
+                    if (KEYS.every((k) => !n.need[k] || (n[k] && n[k].bagli))) closeIntro();
+                    else setResmiIntro(n);
+                  }}
+                />
+              </SafeAreaView>
+            </SafeAreaProvider>
+          ) : (
+            <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,.6)', justifyContent: 'center', padding: 20 }}>
+              <View style={{ backgroundColor: C.panel, borderRadius: 14, borderWidth: 1, borderColor: C.border, padding: 18, gap: 10, maxWidth: 480, width: '100%', alignSelf: 'center' }}>
+                <Text style={{ color: C.text, fontSize: 18, fontWeight: '800' }}>PenguLive güncellendi 🎉</Text>
+                <Text style={{ color: C.muted, fontSize: 14 }}>Yayın başlığı ve kategori artık Kick ve Twitch'in resmi bağlantısıyla kaydediliyor. Platformlar güncellense de bozulmaz. Bir kere bağlanman yeterli: çoğu zaman sadece "İzin ver" demen gerekir.</Text>
+                {KEYS.filter((k) => resmiIntro.need[k]).map((k) =>
+                  resmiIntro[k] && resmiIntro[k].bagli ? (
+                    <Text key={k} style={{ color: '#16a34a', fontWeight: '700' }}>✅ {PLATFORMS[k].label} bağlandı</Text>
+                  ) : (
+                    <Pressable key={k} onPress={() => setIntroFor(k)} style={{ height: 44, borderRadius: 10, justifyContent: 'center', alignItems: 'center', backgroundColor: PLATFORMS[k].color }}>
+                      <Text style={{ color: k === 'kick' ? '#111' : '#fff', fontWeight: '800' }}>🔗 {PLATFORMS[k].label}'e resmi bağlan</Text>
+                    </Pressable>
+                  ),
+                )}
+                <Pressable onPress={closeIntro} style={{ alignSelf: 'center', paddingVertical: 8, paddingHorizontal: 16 }}>
+                  <Text style={{ color: C.muted, fontWeight: '700' }}>Sonra (👤 Hesabım'dan da bağlanabilirsin)</Text>
+                </Pressable>
+              </View>
+            </View>
+          )}
+        </Modal>
+      )}
       {/* 👤 Hesabım: Twitch / Kick girişi + eski Ayarlar (renk, rehber, gizlilik, şikayet, güncelleme) */}
       {accOpen && (
         <AccountsSheet
@@ -1170,12 +1235,22 @@ function LoginView({ platform, onDone }) {
 const LOGIN_URL = { twitch: 'https://www.twitch.tv/login', kick: 'https://kick.com/terms-of-service' };
 function AccountsSheet({ accounts, onClose, onLoggedIn, onLogout, items = [] }) {
   const [login, setLogin] = useState(null); // 'twitch' | 'kick'
-  const done = (k, name) => { setLogin(null); onLoggedIn(k, name); };
+  // 🔗 Resmi bağlantı (başlık / kategori ve ileride alertler için): Hesabım'da durumu ve tuşu
+  const [resmi, refreshResmi] = useResmi();
+  const [resmiFor, setResmiFor] = useState(null);
+  const done = (k, name) => {
+    setLogin(null);
+    onLoggedIn(k, name);
+    // Giriş yapılınca resmi bağlantı da hemen arkasından istenir (zaten bağlıysa sorulmaz)
+    if (name && !(resmi[k] && resmi[k].bagli)) setTimeout(() => setResmiFor(k), 400);
+  };
   return (
-    <Modal animationType="slide" onRequestClose={() => (login ? setLogin(null) : onClose())} supportedOrientations={['portrait', 'landscape']}>
+    <Modal animationType="slide" onRequestClose={() => (resmiFor ? setResmiFor(null) : login ? setLogin(null) : onClose())} supportedOrientations={['portrait', 'landscape']}>
       <SafeAreaProvider>
         <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }} edges={['top', 'bottom', 'left', 'right']}>
-          {login ? (
+          {resmiFor ? (
+            <ResmiBaglanView C={C} platform={resmiFor} userAgent={USER_AGENT} onClose={() => { setResmiFor(null); refreshResmi(); }} onDone={() => { setResmiFor(null); refreshResmi(); }} />
+          ) : login ? (
             <LoginView platform={login} onDone={(name) => done(login, name)} />
           ) : (
             <ScrollView contentContainerStyle={{ padding: 16, gap: 12 }}>
@@ -1190,6 +1265,18 @@ function AccountsSheet({ accounts, onClose, onLoggedIn, onLogout, items = [] }) 
                   <View style={{ flex: 1 }}>
                     <Text style={{ color: C.text, fontWeight: '800', fontSize: 16 }}>{PLATFORMS[k].label}</Text>
                     <Text style={{ color: accounts[k] ? '#16a34a' : C.muted, fontSize: 13 }}>{accounts[k] ? `✓ Bağlı: ${accounts[k]}` : 'Bağlı değil'}</Text>
+                    {resmi[k] && (resmi[k].bagli ? (
+                      <Pressable
+                        onPress={() => Alert.alert('Resmi bağlantı', `${PLATFORMS[k].label} resmi bağlantısı kaldırılsın mı? Başlık / kategori kaydetmek için tekrar bağlanman gerekir.`, [{ text: 'Vazgeç', style: 'cancel' }, { text: 'Kaldır', style: 'destructive', onPress: () => KR.cikis(k).then(refreshResmi) }])}
+                        hitSlop={6}
+                      >
+                        <Text style={{ color: '#16a34a', fontSize: 12, marginTop: 2 }}>✅ Resmi bağlı: {resmi[k].ad || resmi[k].slug}</Text>
+                      </Pressable>
+                    ) : (
+                      <Pressable onPress={() => setResmiFor(k)} hitSlop={6} style={{ marginTop: 6, alignSelf: 'flex-start', paddingHorizontal: 10, height: 30, borderRadius: 8, justifyContent: 'center', backgroundColor: PLATFORMS[k].color }}>
+                        <Text style={{ color: k === 'kick' ? '#111' : '#fff', fontWeight: '700', fontSize: 12 }}>🔗 Resmi bağlan</Text>
+                      </Pressable>
+                    ))}
                   </View>
                   {accounts[k] ? (
                     <View style={{ gap: 6 }}>
@@ -1225,7 +1312,7 @@ function AccountsSheet({ accounts, onClose, onLoggedIn, onLogout, items = [] }) 
                   {!!it.sub && <Text style={{ color: C.muted, fontSize: 13, marginTop: 2 }}>{it.sub}</Text>}
                 </Pressable>
               ))}
-              <Text style={{ color: C.muted, fontSize: 12 }}>• Twitch'te Google ile giriş çalışmaz: kullanıcı adı ve şifre kullan.{'\n'}• "Bağlı" yazısı, bir sohbet açıkken hesabın algılanınca görünür.</Text>
+              <Text style={{ color: C.muted, fontSize: 12 }}>• Twitch'te Google ile giriş çalışmaz: kullanıcı adı ve şifre kullan.{'\n'}• "Bağlı" yazısı, bir sohbet açıkken hesabın algılanınca görünür.{'\n'}• 🔗 Resmi bağlan: Kick / Twitch'in resmi izniyle bağlanır; yayın başlığı ve kategori bununla kaydedilir, platform güncellense de bozulmaz. Bir kere yapılır.</Text>
             </ScrollView>
           )}
         </SafeAreaView>
