@@ -165,6 +165,7 @@ export default function LiveScreen({ C, onClose, userAgent, unlocked = true, cha
   // 🎛️ Kumanda eşleştirme (⚙️ içinde): kod ve eşleşen telefonlar
   const [kmKod, setKmKod] = useState(null); // { kod, until }
   const [kmList, setKmList] = useState([]);
+  const [kmErr, setKmErr] = useState('');
   const kmLoad = () => KR.kumandaEslesmeler().then((l) => setKmList(Array.isArray(l) ? l : [])).catch(() => {});
   useEffect(() => { if (setup) kmLoad(); }, [setup]); // eslint-disable-line react-hooks/exhaustive-deps
   const [box, setBox] = useState({ w: 0, h: 0 });
@@ -1182,13 +1183,13 @@ export default function LiveScreen({ C, onClose, userAgent, unlocked = true, cha
               {/* 🎛️ Kumanda: başka bir telefon (ör. annen) kodu girip bu yayını yönetebilir */}
               <View style={{ borderWidth: 1, borderColor: C.border, borderRadius: 10, padding: 10, gap: 6 }}>
                 <Text style={{ color: C.text, fontWeight: '700' }}>🎛️ Kumanda: başka telefondan yönet</Text>
-                <Text style={{ color: C.muted, fontSize: 12 }}>Diğer telefonda PenguLive → 👤 Hesabım → 🎛️ Yayın kumandası → bu kodu gir. O telefon logo, alert, test, mikrofon ve kamerayı yönetebilir (kendi hesabıyla chat okumaya devam eder).</Text>
+                <Text style={{ color: C.muted, fontSize: 12 }}>Diğer telefonda PenguLive → 👤 Hesabım → 🎛️ Yayın kumandası → bu kodu gir. O telefon logo, alert, test, mikrofon ve kamerayı yönetebilir (kendi hesabıyla chat okumaya devam eder). En fazla 2 kumanda.</Text>
                 {kmKod && kmKod.until > Date.now() ? (
                   <Text selectable style={{ color: C.text, fontSize: 30, fontWeight: '800', letterSpacing: 4, textAlign: 'center' }}>{kmKod.kod.slice(0, 3)} {kmKod.kod.slice(3)}</Text>
                 ) : null}
                 <View style={{ flexDirection: 'row', gap: 6, flexWrap: 'wrap' }}>
                   <Pressable
-                    onPress={() => KR.kumandaKod().then((r) => { setKmKod({ kod: r.kod, until: Date.now() + (r.sure || 600) * 1000 }); kmLoad(); }).catch((e) => setError(String(e.message || e)))}
+                    onPress={() => { setKmErr(''); KR.kumandaKod().then((r) => { setKmKod({ kod: r.kod, until: Date.now() + (r.sure || 600) * 1000 }); kmLoad(); }).catch((e) => { setKmKod(null); setKmErr(String(e.message || e)); kmLoad(); }); }}
                     style={{ paddingHorizontal: 12, height: 34, borderRadius: 8, justifyContent: 'center', backgroundColor: '#9146ff' }}
                   >
                     <Text style={{ color: '#fff', fontWeight: '700' }}>{kmKod && kmKod.until > Date.now() ? '🔄 Yeni kod' : '🔢 Kod al'}</Text>
@@ -1198,6 +1199,7 @@ export default function LiveScreen({ C, onClose, userAgent, unlocked = true, cha
                   </Pressable>
                 </View>
                 {kmKod && kmKod.until > Date.now() && <Text style={{ color: C.muted, fontSize: 11 }}>Kod 10 dakika geçerli ve tek kullanımlık.</Text>}
+                {!!kmErr && <Text style={{ color: '#dc2626', fontSize: 12 }}>{kmErr}</Text>}
                 {kmList.map((k) => (
                   <View key={k.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                     <Text style={{ color: C.text, flex: 1 }}>📱 {k.ad}</Text>

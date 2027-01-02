@@ -1319,6 +1319,8 @@ const OPS = {
   // 🔢 Eşleştirme kodu (yayın telefonu alır, 10 dk geçerli, tek kullanımlık)
   async kumanda_kod(db, a) {
     if (!CIHAZ_RE.test(String(a.p_c || ''))) throw new Fail('bağlantı yok', 400);
+    const say = await db.prepare('SELECT COUNT(*) AS n FROM remote_pair WHERE yayin = ?').bind(a.p_c).first();
+    if (say && say.n >= 2) throw new Fail('En fazla 2 kumanda bağlanabilir. Yeni kumanda için önce aşağıdan birini kaldır.', 400);
     const t = Math.floor(Date.now() / 1000);
     await db.prepare('DELETE FROM remote_code WHERE at < ? OR yayin = ?').bind(t - 600, a.p_c).run();
     let kod = '';
@@ -1341,6 +1343,9 @@ const OPS = {
     const row = /^\d{6}$/.test(kod) ? await db.prepare('SELECT yayin, at FROM remote_code WHERE kod = ?').bind(kod).first() : null;
     if (!row || row.at < t - 600) { await kvSet(db, dk, JSON.stringify({ n: n + 1, at: t })); throw new Fail('Kod yanlış ya da süresi dolmuş', 400); }
     if (row.yayin === a.p_c) throw new Fail('Bu kod bu telefona ait: kodu diğer telefona gir', 400);
+    // Bir yayına en fazla 2 kumanda (bu telefon zaten bağlıysa sayılmaz)
+    const say = await db.prepare('SELECT COUNT(*) AS n FROM remote_pair WHERE yayin = ? AND kumanda != ?').bind(row.yayin, a.p_c).first();
+    if (say && say.n >= 2) throw new Fail('Bu yayına zaten 2 kumanda bağlı. Yayın telefonunda ⚙️ → Bağlı kumandalar\'dan birini kaldır, sonra tekrar dene.', 400);
     await db.prepare('DELETE FROM remote_code WHERE kod = ?').bind(kod).run();
     const ad = String(a.p_ad || '').trim().slice(0, 30) || 'Kumanda';
     await db.prepare('INSERT OR REPLACE INTO remote_pair (kumanda, yayin, ad, at) VALUES (?, ?, ?, ?)').bind(a.p_c, row.yayin, ad, t).run();
